@@ -8,6 +8,7 @@ export type MotivoIdUffs =
 	| "informado"
 	| "email"
 	| "ldap"
+	| "nao_existe_ldap"
 	| "nao_encontrado"
 	| "ambiguo"
 	| "ldap_indisponivel"
@@ -16,7 +17,18 @@ export type MotivoIdUffs =
 /** Resposta de criação/edição de discente ou docente: usuário vinculado e, sem ele, o aviso. */
 export interface ResultadoUsuario {
 	id_usuario?: string | null;
+	/** false: ID obtido do e-mail, mas o LDAP estava indisponível para confirmá-lo. */
+	id_confirmado?: boolean;
 	aviso?: string;
+}
+
+/** Situação do usuário de um discente/docente: sem usuário, ID não confirmado no LDAP ou ok. */
+export function situacaoUsuario(registro: {
+	id_usuario: string | null;
+	usuario?: { id_confirmado: boolean } | null;
+}): "sem_usuario" | "nao_confirmado" | "ok" {
+	if (!registro.id_usuario) return "sem_usuario";
+	return registro.usuario?.id_confirmado === false ? "nao_confirmado" : "ok";
 }
 
 const DOMINIO_ID_UFFS: Record<TipoPessoa, string> = {
@@ -44,8 +56,8 @@ export async function buscarIdUffs(params: {
 	email: string;
 	nome: string;
 	tipo: TipoPessoa;
-}): Promise<{ id_usuario: string | null; motivo: MotivoIdUffs }> {
-	return axiosInstance.get<{ id_usuario: string | null; motivo: MotivoIdUffs }>("/usuarios/id-uffs", {
+}): Promise<{ id_usuario: string | null; motivo: MotivoIdUffs; confirmado: boolean }> {
+	return axiosInstance.get<{ id_usuario: string | null; motivo: MotivoIdUffs; confirmado: boolean }>("/usuarios/id-uffs", {
 		params,
 	});
 }

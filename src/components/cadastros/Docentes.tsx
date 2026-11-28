@@ -6,12 +6,12 @@ import { contemBusca, useListaLocal } from "../../hooks/useListaLocal";
 import bancaCursoService from "../../services/banca-curso-service";
 import docentesService, { type PapelDocente } from "../../services/docentes-service";
 import orientadoresService from "../../services/orientadores-service";
-import type { ResultadoUsuario } from "../../services/usuarios-service";
+import { situacaoUsuario, type ResultadoUsuario } from "../../services/usuarios-service";
 import type { Docente } from "../../types/docente";
 import { getErrorMessage } from "../../utils/apiError";
 import {
 	Avatar,
-	AvisoSemUsuario,
+	AvisoUsuario,
 	Button,
 	CampoUsuario,
 	ConfirmDialog,
@@ -88,8 +88,11 @@ export default function Docentes() {
 	const [carregando, setCarregando] = useState(true);
 	const [recarregar, setRecarregar] = useState(0);
 
-	// `temUsuario`: o docente já tem usuário, então o campo Usuário fica travado.
-	const [drawer, setDrawer] = useState<{ modo: Modo; dados: Formulario; temUsuario: boolean } | null>(null);
+	// `temUsuario`: o docente já tem usuário confirmado, então o campo Usuário fica travado.
+	// `naoConfirmado`: tem usuário, mas o ID não foi confirmado no LDAP (pode ser corrigido).
+	const [drawer, setDrawer] = useState<{ modo: Modo; dados: Formulario; temUsuario: boolean; naoConfirmado: boolean } | null>(
+		null,
+	);
 	const [salvando, setSalvando] = useState(false);
 	const [desvincular, setDesvincular] = useState<{ docente: Docente; papel: PapelDocente } | null>(null);
 	const [removerGrupo, setRemoverGrupo] = useState(false);
@@ -178,7 +181,8 @@ export default function Docentes() {
 	const abrir = (modo: Modo, docente?: Docente) =>
 		setDrawer({
 			modo,
-			temUsuario: Boolean(docente?.id_usuario),
+			temUsuario: docente ? situacaoUsuario(docente) === "ok" : false,
+			naoConfirmado: docente ? situacaoUsuario(docente) === "nao_confirmado" : false,
 			dados: docente
 				? {
 						...FORM_VAZIO,
@@ -318,7 +322,7 @@ export default function Docentes() {
 						<strong>
 							<Realce texto={d.nome ?? d.codigo} busca={busca} />
 						</strong>
-						{!d.id_usuario && <AvisoSemUsuario />}
+						<AvisoUsuario situacao={situacaoUsuario(d)} />
 						{ehAdministracao && (
 							<small className="cell-subtitle mono">
 								<Realce texto={d.codigo} busca={busca} />
@@ -559,6 +563,7 @@ export default function Docentes() {
 								valor={drawer.dados.id_usuario}
 								onChange={alterar("id_usuario")}
 								bloqueado={drawer.temUsuario}
+								naoConfirmado={drawer.naoConfirmado}
 								email={drawer.dados.email}
 								nome={drawer.dados.nome}
 								tipo="docente"

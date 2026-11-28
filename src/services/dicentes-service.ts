@@ -95,6 +95,27 @@ export async function updateDicente(
 	}
 }
 
+/** TCC do período e orientação para um discente já cadastrado. */
+export interface OrientacaoDicentePayload {
+	ano: number;
+	semestre: number;
+	fase: number;
+	id_curso: number;
+	codigo_docente: string;
+}
+
+// POST - Criar TCC + orientação para o discente
+export async function criarOrientacao(matricula: string, data: OrientacaoDicentePayload): Promise<{ status?: string }> {
+	try {
+		return await axiosInstance.post<{ status?: string }>(`/dicentes/${encodeURIComponent(matricula)}/orientacao`, {
+			formData: data,
+		});
+	} catch (error) {
+		console.error("Erro ao criar orientação do dicente:", error);
+		throw error;
+	}
+}
+
 // DELETE - Remover dicente
 export async function deleteDicente(matricula: string): Promise<unknown> {
 	try {
@@ -116,6 +137,7 @@ const dicentesService = {
 	createDicente,
 	updateDicente,
 	deleteDicente,
+	criarOrientacao,
 };
 
 export default dicentesService;

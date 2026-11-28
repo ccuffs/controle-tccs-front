@@ -20,5 +20,5 @@ export { NoticeProvider, useNotice } from "./Notice";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { Realce, trechosEncontrados } from "./Realce";
 export { AvisoPeriodoUnico } from "./AvisoPeriodoUnico";
-export { AvisoSemUsuario } from "./AvisoSemUsuario";
+export { AvisoUsuario } from "./AvisoUsuario";
 export { CampoUsuario } from "./CampoUsuario";
