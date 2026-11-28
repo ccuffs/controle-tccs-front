@@ -43,7 +43,8 @@ const normalizar = (texto: string) =>
  */
 export function SeletorDiscente({ perfil, tela, idTcc }: SeletorDiscenteProps) {
 	const navigate = useNavigate();
-	const { search } = useLocation();
+	// O estado da navegação leva a origem do "Voltar" da jornada: trocar de discente o mantém.
+	const { search, state } = useLocation();
 	const { filtro, carregando: carregandoPeriodos } = usePeriodo();
 	const { ano, semestre, desde_ano, desde_semestre } = filtroComoTexto(filtro);
 	const orientador = perfil === "orientador";
@@ -84,7 +85,7 @@ export function SeletorDiscente({ perfil, tela, idTcc }: SeletorDiscenteProps) {
 				chaveAnterior.current = chave;
 				const primeiro = lista[0];
 				if (periodoMudou && primeiro && !lista.some((i) => i.id_tcc === idAtual.current)) {
-					navigate(`/${perfil}/${tela}/tcc/${primeiro.id_tcc}${search}`, { replace: true });
+					navigate(`/${perfil}/${tela}/tcc/${primeiro.id_tcc}${search}`, { replace: true, state });
 				}
 			})
 			.catch(() => ativo && setItens([]))
@@ -117,7 +118,7 @@ export function SeletorDiscente({ perfil, tela, idTcc }: SeletorDiscenteProps) {
 	};
 	const escolher = (i: ItemAcompanhamento) => {
 		fechar();
-		if (i.id_tcc !== idTcc) navigate(`/${perfil}/${tela}/tcc/${i.id_tcc}${search}`);
+		if (i.id_tcc !== idTcc) navigate(`/${perfil}/${tela}/tcc/${i.id_tcc}${search}`, { state });
 	};
 
 	return (

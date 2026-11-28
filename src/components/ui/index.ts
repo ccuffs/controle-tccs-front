@@ -3,6 +3,7 @@ export { Button, ActionIconButton, PlainButton, type ButtonVariant } from "./But
 export { Input, Textarea, Select } from "./fields";
 export { Card, Surface } from "./Card";
 export { PageHeader } from "./PageHeader";
+export { BotaoVoltar } from "./BotaoVoltar";
 export { EmptyState } from "./EmptyState";
 export { PhaseChip, StatusChip, type StatusTone } from "./Chips";
 export { RowActions } from "./RowActions";

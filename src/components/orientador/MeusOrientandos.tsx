@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { filtroComoTexto, usePeriodo } from "../../contexts/PeriodoContext";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
+import { useOrigem } from "../../hooks/useVoltar";
 import acompanhamentoService from "../../services/acompanhamento-service";
 import orientacaoService from "../../services/orientacao-service";
 import type { ItemAcompanhamento } from "../../types/acompanhamento";
@@ -34,6 +35,7 @@ interface Edicao {
 
 /** Orientandos do docente (imagens Meus_orientandos_orientador.png e meus_orientandos_editar.png). */
 export default function MeusOrientandos() {
+	const origem = useOrigem("Meus orientandos");
 	const notificar = useNotice();
 	const { filtro } = usePeriodo();
 	const { ano, semestre, desde_ano, desde_semestre } = filtroComoTexto(filtro);
@@ -143,7 +145,7 @@ export default function MeusOrientandos() {
 						Ver orientação
 					</Button>
 					{/* Jornada do TCC como o discente a vê (somente leitura). */}
-					<Button variant="tertiary" className="compact" to={`/orientador/orientandos/tcc/${i.id_tcc}`}>
+					<Button variant="tertiary" className="compact" to={`/orientador/orientandos/tcc/${i.id_tcc}`} state={origem}>
 						Ver jornada
 					</Button>
 				</div>

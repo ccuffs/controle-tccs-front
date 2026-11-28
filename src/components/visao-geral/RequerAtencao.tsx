@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Alert } from "@mui/material";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
+import { useEstadoNavegacao, useOrigem } from "../../hooks/useVoltar";
 import type { DocenteSemDisponibilidade, EstudantePendenteBanca } from "../../types/dashboard";
 import { diaMes } from "../../utils/formatos";
 import { ActionIconButton, Avatar, Button, Icon, PlainButton, SideDrawer, Surface } from "../ui";
 
 const EM_BREVE = "Envio de lembretes por e-mail em breve";
+
+type Painel = "estudantes" | "docentes";
 
 interface RequerAtencaoProps {
 	estudantes: EstudantePendenteBanca[];
@@ -18,7 +21,20 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 	const navigate = useNavigate();
 	// Coordenador ou Administrador (mesmas telas): os atalhos ficam no perfil em que se está.
 	const perfil = usePerfilAtual() ?? "coordenacao";
-	const [aberto, setAberto] = useState<"estudantes" | "docentes" | null>(null);
+	const location = useLocation();
+	const estadoNav = useEstadoNavegacao();
+	// Ao voltar de uma tela aberta pelo painel, ele reabre (o painel aberto vai na origem).
+	const [aberto, setAberto] = useState<Painel | null>(() =>
+		estadoNav.atencao === "estudantes" || estadoNav.atencao === "docentes" ? estadoNav.atencao : null,
+	);
+	const origem = useOrigem("Visão geral", { extra: { atencao: aberto ?? undefined } });
+	const fechar = () => {
+		setAberto(null);
+		// Tira o painel do estado da página para ele não reabrir ao recarregar.
+		if (estadoNav.atencao) {
+			navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: { ...estadoNav, atencao: undefined } });
+		}
+	};
 	const prazoMaisProximo = estudantes
 		.map((e) => e.prazo)
 		.filter((p): p is string => Boolean(p))
@@ -37,7 +53,7 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 							<p>Pendências que podem impactar o andamento do período.</p>
 						</div>
 					</div>
-					<PlainButton onClick={() => navigate(`/${perfil}/orientacoes`)}>
+					<PlainButton onClick={() => navigate(`/${perfil}/orientacoes`, { state: origem })}>
 						Ver todas <Icon name="arrow_forward" size={17} />
 					</PlainButton>
 				</div>
@@ -71,14 +87,14 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 
 			<SideDrawer
 				open={Boolean(aberto)}
-				onClose={() => setAberto(null)}
+				onClose={fechar}
 				eyebrow="REQUER ATENÇÃO"
 				title={aberto === "estudantes" ? "Discentes sem convite de banca" : "Docentes sem disponibilidade"}
 				className="attention-drawer"
 				footer={
 					aberto === "docentes" ? (
 						<>
-							<Button variant="secondary" onClick={() => setAberto(null)}>
+							<Button variant="secondary" onClick={fechar}>
 								Fechar
 							</Button>
 							<span title={EM_BREVE}>
@@ -113,7 +129,7 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 								</div>
 								<Button
 									variant="tertiary"
-									onClick={() => navigate(`/${perfil}/orientacoes?q=${encodeURIComponent(e.matricula)}`)}
+									onClick={() => navigate(`/${perfil}/orientacoes?q=${encodeURIComponent(e.matricula)}`, { state: origem })}
 								>
 									Ver orientação
 								</Button>

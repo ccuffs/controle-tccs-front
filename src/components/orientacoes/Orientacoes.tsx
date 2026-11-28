@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
+import { useOrigem, useVoltar } from "../../hooks/useVoltar";
 import { filtroComoTexto, rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import acompanhamentoService from "../../services/acompanhamento-service";
@@ -42,9 +43,10 @@ export default function Orientacoes() {
 
 	const [busca, setBusca] = useState(params.get("q") ?? "");
 	const [buscaAplicada, setBuscaAplicada] = useState(busca);
-	const [curso, setCurso] = useState<string | null>(null);
+	// Filtros iniciais pela URL: atalhos (ex.: Visão geral) e o "Voltar" da jornada abrem a lista já filtrada.
+	const [curso, setCurso] = useState<string | null>(params.get("curso"));
 	const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-	const [fase, setFase] = useState("");
+	const [fase, setFase] = useState(params.get("fase") ?? "");
 	const [pagina, setPagina] = useState(1);
 
 	const [resposta, setResposta] = useState<{ total: number; itens: ItemAcompanhamento[] }>({ total: 0, itens: [] });
@@ -56,6 +58,15 @@ export default function Orientacoes() {
 	const [novaAberta, setNovaAberta] = useState(false);
 
 	const cursoEfetivo = curso ?? padrao;
+
+	// Origem para o "Voltar" das telas abertas daqui: esta lista com os filtros atuais.
+	const voltar = useVoltar();
+	const filtrosUrl = new URLSearchParams();
+	if (busca) filtrosUrl.set("q", busca);
+	if (curso !== null) filtrosUrl.set("curso", curso);
+	if (fase) filtrosUrl.set("fase", fase);
+	const consulta = filtrosUrl.toString();
+	const origem = useOrigem("Orientações", { para: `/${perfil}/orientacoes${consulta ? `?${consulta}` : ""}` });
 
 	// Busca com pequeno atraso para não consultar a API a cada tecla.
 	useEffect(() => {
@@ -151,6 +162,7 @@ export default function Orientacoes() {
 						variant="tertiary"
 						className="compact"
 						to={`/${perfil}/orientacoes/tcc/${i.id_tcc}${cursoEfetivo ? `?curso=${cursoEfetivo}` : ""}`}
+						state={origem}
 					>
 						Ver jornada
 					</Button>
@@ -167,6 +179,7 @@ export default function Orientacoes() {
 			<PageHeader
 				title="Orientações"
 				description="Acompanhe o progresso de todos os TCCs do curso."
+				voltar={voltar}
 				action={
 					<Button icon="add" onClick={() => setNovaAberta(true)}>
 						Nova orientação
@@ -218,6 +231,7 @@ export default function Orientacoes() {
 				item={editando}
 				orientadores={editando ? (orientadoresPorCurso[editando.id_curso] ?? []) : []}
 				onClose={() => setEditando(null)}
+				origem={origem}
 				onSalvo={() => {
 					setEditando(null);
 					setRecarregar((x) => x + 1);

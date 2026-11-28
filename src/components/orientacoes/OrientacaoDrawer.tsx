@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
+import type { EstadoComOrigem } from "../../hooks/useVoltar";
 import acompanhamentoService from "../../services/acompanhamento-service";
 import orientacaoService from "../../services/orientacao-service";
 import type { ItemAcompanhamento } from "../../types/acompanhamento";
@@ -27,6 +28,8 @@ interface OrientacaoDrawerProps {
 	orientadores: OrientadorCurso[];
 	onClose: () => void;
 	onSalvo: () => void;
+	/** Estado de navegação dos atalhos (a origem para o "Voltar" da tela de destino). */
+	origem?: EstadoComOrigem;
 }
 
 const statusConvite = (c: Convite) =>
@@ -37,7 +40,7 @@ const statusConvite = (c: Convite) =>
 			: { rotulo: "Recusado", tom: "danger" as const };
 
 /** Painel "Editar orientação" (imagem orientacoes.png). */
-export default function OrientacaoDrawer({ item, orientadores, onClose, onSalvo }: OrientacaoDrawerProps) {
+export default function OrientacaoDrawer({ item, orientadores, onClose, onSalvo, origem }: OrientacaoDrawerProps) {
 	const notificar = useNotice();
 	const navigate = useNavigate();
 	// Coordenador ou Administrador (mesmas telas): os atalhos ficam no perfil em que se está.
@@ -257,7 +260,7 @@ export default function OrientacaoDrawer({ item, orientadores, onClose, onSalvo 
 							</>
 						)}
 						<div className="inline-actions">
-							<Button variant="tertiary" icon="co_present" onClick={() => navigate(`/${perfil}/defesas`)}>
+							<Button variant="tertiary" icon="co_present" onClick={() => navigate(`/${perfil}/defesas`, { state: origem })}>
 								Gerenciar em Defesas
 							</Button>
 						</div>

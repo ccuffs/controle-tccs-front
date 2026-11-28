@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useMemo, useState } from "react";
 import { useBlocker } from "react-router";
+import { useVoltar } from "../../hooks/useVoltar";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { useGerenciarDisponibilidadeBanca, type GerenciarDisponibilidadeHandle } from "../../hooks/useGerenciarDisponibilidadeBanca";
 import { addMinutesToTime } from "../../controllers/disponibilidade-banca-controller";
@@ -55,6 +56,7 @@ function rotuloSemana(datas: string[]): string {
  */
 const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function GradeDisponibilidade(_, ref) {
 	const notificar = useNotice();
+	const voltar = useVoltar();
 	const { periodoEfetivo: selecionado } = usePeriodo();
 	const h = useGerenciarDisponibilidadeBanca(ref);
 	const [semana, setSemana] = useState(0);
@@ -108,6 +110,7 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 	return (
 		<>
 			<PageHeader
+				voltar={voltar}
 				title="Disponibilidade para bancas"
 				description="Marque os horários em que você pode participar de defesas."
 				action={

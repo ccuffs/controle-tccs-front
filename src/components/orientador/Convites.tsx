@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Tab, Tabs } from "@mui/material";
+import { useVoltar } from "../../hooks/useVoltar";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { usePeriodo } from "../../contexts/PeriodoContext";
@@ -56,6 +57,7 @@ function Resposta({ convite }: { convite: Convite }) {
 /** Convites recebidos pelo docente (imagem convites_orientador.png). Também usada no perfil Banca. */
 export default function Convites() {
 	const notificar = useNotice();
+	const voltar = useVoltar();
 	const perfil = usePerfilAtual();
 	const { codigo } = useDocenteAtual();
 	const { filtro, escolha } = usePeriodo();
@@ -124,6 +126,7 @@ export default function Convites() {
 	return (
 		<>
 			<PageHeader
+				voltar={voltar}
 				title="Convites recebidos"
 				description={
 					perfil === "banca"

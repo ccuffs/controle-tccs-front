@@ -16,6 +16,8 @@ interface ButtonProps {
 	title?: string;
 	/** Rota interna: o botão vira link (clique abre na mesma aba; Ctrl/Cmd+clique, em aba nova). */
 	to?: string;
+	/** Estado de navegação levado pelo link (ex.: a origem para o botão "Voltar" da próxima tela). */
+	state?: unknown;
 }
 
 /** Botão do design: primary (contained), secondary (outlined), tertiary (texto) e danger. */
@@ -29,6 +31,7 @@ export function Button({
 	type = "button",
 	title,
 	to,
+	state,
 }: ButtonProps) {
 	const muiVariant: "text" | "outlined" | "contained" =
 		variant === "tertiary" ? "text" : variant === "secondary" ? "outlined" : "contained";
@@ -44,7 +47,7 @@ export function Button({
 	};
 	if (to) {
 		return (
-			<MuiButton {...comum} component={Link} to={to}>
+			<MuiButton {...comum} component={Link} to={to} state={state}>
 				{children}
 			</MuiButton>
 		);

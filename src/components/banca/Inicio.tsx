@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import { usePeriodo } from "../../contexts/PeriodoContext";
+import { useOrigem } from "../../hooks/useVoltar";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import { useConvitesPorMes } from "../../hooks/useVisaoGeral";
 import convitesService from "../../services/convites-service";
@@ -27,6 +28,8 @@ const nomeDiscente = (c: Convite) => c.trabalhoConclusao?.dicente?.nome ?? c.tra
  */
 export default function Inicio() {
 	const navigate = useNavigate();
+	// Atalhos para outras telas levam a origem: o "Voltar" de lá retorna ao Início.
+	const origem = useOrigem("Início");
 	const notificar = useNotice();
 	const { usuario } = useAuth();
 	const { periodoEfetivo: selecionado } = usePeriodo();
@@ -136,7 +139,7 @@ export default function Inicio() {
 						</p>
 					)}
 					{acoes.map((a) => (
-						<PlainButton key={a.texto} onClick={() => navigate(a.destino)}>
+						<PlainButton key={a.texto} onClick={() => navigate(a.destino, { state: origem })}>
 							<span className="task-icon">
 								<Icon name={a.icone} />
 							</span>
@@ -194,7 +197,7 @@ export default function Inicio() {
 						.sort((a, b) => new Date(a.data_envio).getTime() - new Date(b.data_envio).getTime())
 						.slice(0, 4)
 						.map((c) => (
-							<PlainButton key={`${c.id_tcc}-${c.fase}`} onClick={() => navigate("/banca/convites")}>
+							<PlainButton key={`${c.id_tcc}-${c.fase}`} onClick={() => navigate("/banca/convites", { state: origem })}>
 								<span className="task-icon">
 									<Icon name="groups" />
 								</span>
@@ -228,7 +231,7 @@ export default function Inicio() {
 						<Button variant="secondary" onClick={fechar}>
 							Fechar
 						</Button>
-						<Button icon="fact_check" onClick={() => navigate("/banca/avaliacoes")}>
+						<Button icon="fact_check" onClick={() => navigate("/banca/avaliacoes", { state: origem })}>
 							Ver avaliação
 						</Button>
 					</>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useVoltar } from "../../hooks/useVoltar";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import acompanhamentoService from "../../services/acompanhamento-service";
@@ -56,6 +57,7 @@ function Historico({ defesa }: { defesa: DefesaAgenda }) {
 /** Agenda de defesas do curso (imagem defesas_coordenador.png). */
 export default function Defesas() {
 	const notificar = useNotice();
+	const voltar = useVoltar();
 	const { filtro, periodoEfetivo: selecionado } = usePeriodo();
 	const { padrao } = useCursosCoordenacao();
 
@@ -134,6 +136,7 @@ export default function Defesas() {
 	return (
 		<>
 			<PageHeader
+				voltar={voltar}
 				title="Defesas"
 				description="Acompanhe agendamentos, bancas e resultados do curso."
 				action={

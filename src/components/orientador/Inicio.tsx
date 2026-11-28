@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import { usePeriodo } from "../../contexts/PeriodoContext";
+import { useOrigem } from "../../hooks/useVoltar";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import { useConvitesPorMes } from "../../hooks/useVisaoGeral";
 import acompanhamentoService from "../../services/acompanhamento-service";
@@ -27,6 +28,8 @@ const quando = (d: DefesaAgenda) => new Date(`${d.data}T${d.hora}:00`);
 /** Página inicial do orientador (imagem visão_geral_orientador.png). */
 export default function Inicio() {
 	const navigate = useNavigate();
+	// Atalhos para outras telas levam a origem: o "Voltar" de lá retorna ao Início.
+	const origem = useOrigem("Início");
 	const notificar = useNotice();
 	const { usuario } = useAuth();
 	const { periodoEfetivo: selecionado } = usePeriodo();
@@ -165,7 +168,7 @@ export default function Inicio() {
 						</p>
 					)}
 					{acoes.map((a) => (
-						<PlainButton key={a.texto} onClick={() => navigate(a.destino)}>
+						<PlainButton key={a.texto} onClick={() => navigate(a.destino, { state: origem })}>
 							<span className="task-icon">
 								<Icon name={a.icone} />
 							</span>
@@ -267,7 +270,7 @@ export default function Inicio() {
 							<Button variant="secondary" onClick={fechar}>
 								Fechar
 							</Button>
-							<Button icon="fact_check" onClick={() => navigate("/orientador/avaliacoes")}>
+							<Button icon="fact_check" onClick={() => navigate("/orientador/avaliacoes", { state: origem })}>
 								Registrar avaliação
 							</Button>
 						</>

@@ -3,9 +3,10 @@ import { useParams } from "react-router";
 import { mesmoPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
 import type { AnoSemestre } from "../../types/dashboard";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
+import { useVoltar } from "../../hooks/useVoltar";
 import JornadaTcc from "../discente/JornadaTcc";
 import type { ContextoTcc } from "../modulo-dicente/TccStepper";
-import { Button, Icon } from "../ui";
+import { BotaoVoltar, Icon } from "../ui";
 
 /**
  * Jornada do TCC de um discente vista pela equipe (Administração, Coordenação e Orientador):
@@ -18,8 +19,12 @@ export default function JornadaDiscente() {
 	const { escolha, periodos, selecionar, carregando: carregandoPeriodos } = usePeriodo();
 	const [etapaAtual, setEtapaAtual] = useState(0);
 
-	const voltar = perfil === "orientador" ? "/orientador/orientandos" : `/${perfil ?? "coordenacao"}/orientacoes`;
-	const rotuloVoltar = perfil === "orientador" ? "Meus orientandos" : "Orientações";
+	// Volta à tela de onde se abriu a jornada (com os filtros dela); aberta direto, à lista do perfil.
+	const voltar = useVoltar(
+		perfil === "orientador"
+			? { para: "/orientador/orientandos", rotulo: "Meus orientandos" }
+			: { para: `/${perfil ?? "coordenacao"}/orientacoes`, rotulo: "Orientações" },
+	);
 
 	// Aberta em outra aba, a tela começa no período atual: na 1ª carga, passa ao período do TCC
 	// para que o seletor de discente do topo já liste os colegas dele.
@@ -48,9 +53,7 @@ export default function JornadaDiscente() {
 					<span style={{ flex: 1, minWidth: 200 }}>
 						Visualização somente leitura da jornada do discente. Troque de discente no seletor do topo.
 					</span>
-					<Button variant="tertiary" icon="arrow_back" className="compact" to={voltar}>
-						{rotuloVoltar}
-					</Button>
+					<BotaoVoltar origem={voltar} />
 				</div>
 			}
 		/>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Tab, Tabs } from "@mui/material";
+import { useVoltar } from "../../hooks/useVoltar";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import acompanhamentoService from "../../services/acompanhamento-service";
@@ -39,6 +40,7 @@ const lerNota = (texto: string): number | null => {
 /** Avaliações das defesas em que o docente participa (imagens avaliacao_defesa_orientador*.png). */
 export default function Avaliacoes() {
 	const notificar = useNotice();
+	const voltar = useVoltar();
 	const { filtro, escolha } = usePeriodo();
 	const { codigo } = useDocenteAtual();
 
@@ -86,7 +88,7 @@ export default function Avaliacoes() {
 
 	return (
 		<>
-			<PageHeader title="Avaliações de defesa" description="Registre notas e pareceres das bancas em que você participa." />
+			<PageHeader voltar={voltar} title="Avaliações de defesa" description="Registre notas e pareceres das bancas em que você participa." />
 			<Tabs className="segments" value={aba} onChange={(_, v: Aba) => setAba(v)}>
 				<Tab value="pendentes" label={`Pendentes · ${contagem.pendentes}`} />
 				<Tab value="concluidas" label={`Concluídas · ${contagem.concluidas}`} />

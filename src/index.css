@@ -180,6 +180,10 @@
    escapava da rolagem horizontal da tabela e alargava a página no celular. */
 .table-scroll{position:relative}
 
+/* Extensão do design: "← <tela anterior>" acima do título quando a tela foi aberta por um atalho
+   (volta à origem com os filtros que ela tinha). */
+.page-back{margin:0 0 10px -8px}
+
 /* Extensão do design: barra Voltar/Continuar da jornada do discente. No computador fica
    abaixo do conteúdo da etapa; no celular, fixa acima da navegação inferior (como
    .mobile-journey-actions do protótipo). */
