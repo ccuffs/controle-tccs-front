@@ -48,7 +48,7 @@ export default function Discentes() {
 	// Perfil Administrador: mostra também o nome de usuário (login) de cada discente.
 	const ehAdministracao = usePerfilAtual() === "administracao";
 	const { filtro, escolha, todos } = usePeriodo();
-	const { cursos, padrao } = useCursosCoordenacao();
+	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
 
 	const [curso, setCurso] = useState<string | null>(null);
 	const [busca, setBusca] = useState("");
@@ -74,7 +74,8 @@ export default function Discentes() {
 		setCarregando(true);
 		dicentesService
 			.getDicentesFiltrados(
-				porPeriodo ? { ...filtro, id_curso: cursoEfetivo } : {},
+				// A coordenação sempre consulta o próprio curso (a API exige quando há mais de um).
+				porPeriodo ? { ...filtro, id_curso: cursoEfetivo } : podeVerTodos ? {} : { id_curso: cursoEfetivo },
 			)
 			.then((lista) => ativo && setDiscentes(lista))
 			.catch((e) => {
@@ -86,7 +87,7 @@ export default function Discentes() {
 		return () => {
 			ativo = false;
 		};
-	}, [porPeriodo, escolha, filtro, cursoEfetivo, recarregar, notificar]);
+	}, [porPeriodo, escolha, filtro, cursoEfetivo, podeVerTodos, recarregar, notificar]);
 
 	const filtrosAtivos = (fase ? 1 : 0) + (porPeriodo ? 0 : 1);
 	const { filtrados, visiveis, pagina, setPagina, porPagina } = useListaLocal(
@@ -239,7 +240,7 @@ export default function Discentes() {
 					aria-label="Filtrar por curso"
 					disabled={!porPeriodo}
 				>
-					{cursos.length !== 1 && <option value={TODOS}>Todos os cursos</option>}
+					{podeVerTodos && cursos.length !== 1 && <option value={TODOS}>Todos os cursos</option>}
 					{cursos.map((c) => (
 						<option key={c.id} value={String(c.id)}>
 							{nomeCurso(c)}

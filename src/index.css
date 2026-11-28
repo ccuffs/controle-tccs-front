@@ -71,6 +71,10 @@
 .app-main{margin-left:248px;min-height:100vh;transition:margin .2s}.sidebar.collapsed+.app-main{margin-left:68px}
 .topbar{height:68px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:20}.topbar-left,.top-actions{display:flex;align-items:center;gap:12px}.breadcrumb{display:flex;align-items:center;gap:8px;font-size:12px}.breadcrumb span{color:var(--muted)}.breadcrumb strong{font-weight:600}.desktop-collapse{display:none!important}
 .period{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--surface-2);height:42px;border-radius:8px;padding:0 10px;color:var(--text)}.period span{display:flex;flex-direction:column;text-align:left;line-height:1.2}.period small{font-size:8px;color:var(--subtle);letter-spacing:.1em}.period strong{font-size:12px}
+/* Seletor de discente (jornada vista pela equipe): nome longo cortado com reticências. */
+.period.discente span{min-width:0}.period.discente strong{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1000px){.period.discente strong{max-width:130px}}
+.horario-opcao:disabled{cursor:default}
 .icon-button{border:0;background:transparent;color:var(--muted);width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}.icon-button:hover{background:var(--surface-2);color:var(--text)}.icon-button:disabled{opacity:.35}.icon-button.bordered{border:1px solid var(--border)}
 .theme-toggle{border:1px solid var(--border)}
 .profile-menu{display:flex;align-items:center;gap:8px;position:relative}.profile-menu>span{display:flex;flex-direction:column;line-height:1.25}.profile-menu strong{font-size:12px}.profile-menu small{font-size:10px;color:var(--muted)}.profile-menu select{position:absolute;inset:0;opacity:0;cursor:pointer}.avatar{width:38px;height:38px;border-radius:50%;background:var(--teal-100);color:var(--teal-800);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none}.avatar.small{width:34px;height:34px}

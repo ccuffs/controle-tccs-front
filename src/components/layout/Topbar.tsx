@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { Divider, ListItemIcon, Menu, MenuItem } from "@mui/material";
 import { mesmoPeriodo, rotuloPeriodo, type EscolhaPeriodo } from "../../contexts/PeriodoContext";
 import type { AnoSemestre } from "../../types/dashboard";
@@ -12,6 +12,8 @@ interface TopbarProps {
 	perfisDisponiveis: Perfil[];
 	periodos: AnoSemestre[];
 	periodoSelecionado: EscolhaPeriodo | null;
+	/** Seletor extra ao lado do período (ex.: discente, na jornada vista pela equipe). */
+	seletorExtra?: ReactNode;
 	escuro: boolean;
 	onAbrirMenu: () => void;
 	onSelecionarPeriodo: (periodo: EscolhaPeriodo) => void;
@@ -27,6 +29,7 @@ export function Topbar({
 	perfisDisponiveis,
 	periodos,
 	periodoSelecionado,
+	seletorExtra,
 	escuro,
 	onAbrirMenu,
 	onSelecionarPeriodo,
@@ -59,6 +62,7 @@ export function Topbar({
 				</div>
 			</div>
 			<div className="top-actions">
+				{seletorExtra}
 				<PlainButton
 					className="period"
 					onClick={(event: MouseEvent<HTMLElement>) => setAncoraPeriodo(event.currentTarget)}

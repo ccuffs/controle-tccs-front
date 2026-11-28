@@ -7,9 +7,13 @@ interface EtapaEscolherOrientadorProps {
 	/** Convite de orientação mais recente da fase (pendente, aceito ou recusado). */
 	convite: Convite | null;
 	idCurso: number | null;
+	/** Tema já informado no TCC (mostrado depois do aceite). */
+	tema?: string;
 	/** Abre o diálogo de convite; com código, o docente já vem selecionado. */
 	onConvidar: (codigoDocente?: string) => void;
 	onVerConvite: () => void;
+	/** Consulta da equipe: só a situação do convite, sem catálogo nem botões. */
+	somenteLeitura?: boolean;
 }
 
 /**
@@ -17,7 +21,14 @@ interface EtapaEscolherOrientadorProps {
  * Usa o mesmo catálogo da tela Temas disponíveis (curso vindo do TCC), o que também
  * corrige a lista antiga, que dependia de GET /usuarios/:id/cursos (inexistente na API).
  */
-export default function EtapaEscolherOrientador({ convite, idCurso, onConvidar, onVerConvite }: EtapaEscolherOrientadorProps) {
+export default function EtapaEscolherOrientador({
+	convite,
+	idCurso,
+	tema,
+	onConvidar,
+	onVerConvite,
+	somenteLeitura = false,
+}: EtapaEscolherOrientadorProps) {
 	const nome = convite?.docente?.nome ?? convite?.codigo_docente ?? "";
 	const pendente = Boolean(convite && convite.data_feedback === null);
 	const aceito = Boolean(convite?.aceito);
@@ -25,45 +36,59 @@ export default function EtapaEscolherOrientador({ convite, idCurso, onConvidar, 
 
 	if (aceito) {
 		return (
+			<>
 			<div className="readonly-box success-box">
 				<Icon name="check_circle" />
 				<span>
-					{nome} aceitou sua orientação{convite?.data_feedback ? ` em ${dataBr(convite.data_feedback)}` : ""}
-					{convite ? ` (convite enviado em ${dataBr(convite.data_envio)})` : ""}. Continue para
-					preencher tema, título e resumo.
+					{nome} aceitou {somenteLeitura ? "a" : "sua"} orientação{convite?.data_feedback ? ` em ${dataBr(convite.data_feedback)}` : ""}
+					{convite ? ` (convite enviado em ${dataBr(convite.data_envio)})` : ""}.
+					{!somenteLeitura && " Continue para preencher tema, título e resumo."}
 				</span>
+			</div>
+			{tema?.trim() && (
+				<div className="readonly-box">
+					<Icon name="lightbulb" size={18} />
+					<span>Tema: {tema}</span>
+				</div>
+			)}
+			</>
+		);
+	}
+
+	// Convite pendente: a situação e o histórico ficam no passo "Aguardar aceite".
+	if (pendente && convite) {
+		return (
+			<div className="status-card">
+				<div className="person-line">
+					<Avatar nome={nome} />
+					<div>
+						<strong>{nome}</strong>
+						<span>Orientador {somenteLeitura ? "convidado" : "escolhido"} · convite enviado em {dataBr(convite.data_envio)}</span>
+					</div>
+				</div>
+				<StatusChip type="warning">Pendente</StatusChip>
+				<p className="section-description" style={{ marginTop: 12 }}>
+					Acompanhe a resposta no passo “Aguardar aceite”.
+				</p>
+				{!somenteLeitura && (
+					<PlainButton className="text-link" onClick={onVerConvite}>
+						Ver convite enviado
+					</PlainButton>
+				)}
 			</div>
 		);
 	}
 
-	if (pendente && convite) {
+	if (somenteLeitura) {
 		return (
-			<>
-				<div className="journey-icon waiting">
-					<Icon name="hourglass_top" size={30} />
-				</div>
-				<div className="status-card">
-					<div className="person-line">
-						<Avatar nome={nome} />
-						<div>
-							<strong>{nome}</strong>
-							<span>Convite de orientação</span>
-						</div>
-					</div>
-					<StatusChip type="warning">Pendente</StatusChip>
-					<div className="timeline">
-						<i />
-						<div>
-							<strong>Convite enviado</strong>
-							<span>{dataBr(convite.data_envio)}</span>
-						</div>
-					</div>
-				</div>
-				<p className="section-description">Você receberá a resposta aqui assim que o docente responder.</p>
-				<PlainButton className="text-link" onClick={onVerConvite}>
-					Ver convite enviado
-				</PlainButton>
-			</>
+			<div className={`readonly-box ${recusado ? "warning-box" : ""}`} style={{ marginTop: 0 }}>
+				<Icon name="info" />
+				<span>
+					{recusado
+						? `${nome} recusou o convite${convite?.mensagem_feedback ? `: “${convite.mensagem_feedback}”` : ""}. O discente ainda não enviou um novo convite.`
+						: "O discente ainda não enviou convite de orientação."}
+				</span>
+			</div>
 		);
 	}
 

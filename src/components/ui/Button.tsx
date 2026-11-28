@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Button as MuiButton, IconButton as MuiIconButton } from "@mui/material";
+import { Link } from "react-router";
 import { Icon } from "./Icon";
 
 export type ButtonVariant = "primary" | "secondary" | "tertiary" | "danger";
@@ -13,6 +14,8 @@ interface ButtonProps {
 	disabled?: boolean;
 	type?: "button" | "submit" | "reset";
 	title?: string;
+	/** Rota interna: o botão vira link (clique abre na mesma aba; Ctrl/Cmd+clique, em aba nova). */
+	to?: string;
 }
 
 /** Botão do design: primary (contained), secondary (outlined), tertiary (texto) e danger. */
@@ -25,20 +28,29 @@ export function Button({
 	disabled = false,
 	type = "button",
 	title,
+	to,
 }: ButtonProps) {
-	const muiVariant = variant === "tertiary" ? "text" : variant === "secondary" ? "outlined" : "contained";
+	const muiVariant: "text" | "outlined" | "contained" =
+		variant === "tertiary" ? "text" : variant === "secondary" ? "outlined" : "contained";
+	const comum = {
+		disableElevation: true,
+		title,
+		variant: muiVariant,
+		color: variant === "danger" ? ("error" as const) : ("primary" as const),
+		className: `button ${variant} ${className}`,
+		onClick,
+		disabled,
+		startIcon: icon ? <Icon name={icon} size={18} /> : undefined,
+	};
+	if (to) {
+		return (
+			<MuiButton {...comum} component={Link} to={to}>
+				{children}
+			</MuiButton>
+		);
+	}
 	return (
-		<MuiButton
-			disableElevation
-			type={type}
-			title={title}
-			variant={muiVariant}
-			color={variant === "danger" ? "error" : "primary"}
-			className={`button ${variant} ${className}`}
-			onClick={onClick}
-			disabled={disabled}
-			startIcon={icon ? <Icon name={icon} size={18} /> : undefined}
-		>
+		<MuiButton {...comum} type={type}>
 			{children}
 		</MuiButton>
 	);

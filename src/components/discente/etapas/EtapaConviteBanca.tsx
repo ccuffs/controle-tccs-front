@@ -10,6 +10,8 @@ interface EtapaConviteBancaProps {
 	/** Fase 2: membros que aceitaram a banca do projeto (vêm sugeridos no convite). */
 	bancaProjeto?: Convite[];
 	onConvidar: () => void;
+	/** Consulta da equipe: só a situação dos convites, sem botões de convite. */
+	somenteLeitura?: boolean;
 }
 
 const MEMBROS = 2;
@@ -29,7 +31,7 @@ const nomeDe = (c: Convite) => c.docente?.nome ?? c.codigo_docente;
  * a situação do convite e libera novos convites enquanto aceitos + pendentes < 2
  * (mesma regra do diálogo de convite).
  */
-export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], onConvidar }: EtapaConviteBancaProps) {
+export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], onConvidar, somenteLeitura = false }: EtapaConviteBancaProps) {
 	const aceitos = convites.filter((c) => situacao(c) === "aceito").length;
 	const pendentes = convites.filter((c) => situacao(c) === "pendente").length;
 	const recusados = convites.filter((c) => situacao(c) === "recusado").length;
@@ -49,7 +51,9 @@ export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], o
 				</div>
 			)}
 
-			{convites.length === 0 ? (
+			{convites.length === 0 && somenteLeitura ? (
+				<EmptyState icon="groups" title="Nenhum membro convidado" text="O discente ainda não convidou membros para esta banca." />
+			) : convites.length === 0 ? (
 				<EmptyState
 					icon="groups"
 					title="Convide dois membros para sua banca"
@@ -90,7 +94,18 @@ export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], o
 				<div className="readonly-box success-box">
 					<Icon name="check_circle" />
 					<span>
-						Banca completa com {MEMBROS} membros confirmados. Continue para {fase === 1 ? "agendar a defesa" : "agendar a defesa final"}.
+						Banca completa com {MEMBROS} membros confirmados.
+						{!somenteLeitura && ` Continue para ${fase === 1 ? "agendar a defesa" : "agendar a defesa final"}.`}
+					</span>
+				</div>
+			) : convites.length > 0 && faltam > 0 && somenteLeitura ? (
+				<div className="readonly-box warning-box">
+					<Icon name="info" />
+					<span>
+						{recusados > 0
+							? `${recusados === 1 ? "Um docente recusou" : `${recusados} docentes recusaram`} o convite. `
+							: ""}
+						{`Falta convidar ${faltam === 1 ? "1 membro" : `${faltam} membros`}.`}
 					</span>
 				</div>
 			) : convites.length > 0 && faltam > 0 ? (
@@ -109,8 +124,8 @@ export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], o
 					<div className="readonly-box warning-box">
 						<Icon name="hourglass_top" />
 						<span>
-							Aguardando a resposta de {pendentes === 1 ? "1 docente" : `${pendentes} docentes`}. Você poderá continuar quando{" "}
-							{MEMBROS} membros aceitarem.
+							Aguardando a resposta de {pendentes === 1 ? "1 docente" : `${pendentes} docentes`}.
+							{!somenteLeitura && ` Você poderá continuar quando ${MEMBROS} membros aceitarem.`}
 						</span>
 					</div>
 				)

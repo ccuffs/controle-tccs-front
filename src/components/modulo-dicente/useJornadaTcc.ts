@@ -83,20 +83,32 @@ export interface ContextoTcc {
 	totalEtapas: number;
 	aprovado: boolean;
 	convitePendente: boolean;
+	/** Já houve algum convite de orientação (libera o passo "Aguardar aceite"). */
+	temConviteOrientacao: boolean;
 	/** "concluido": TCC aprovado em período anterior; "anterior": TCC antigo aguardando escolha (continuar/importar). */
 	situacao: "jornada" | "concluido" | "anterior";
+	/** Discente dono do TCC (preenchido no modo consulta, quando a equipe vê a jornada de um aluno). */
+	discente: { nome: string | null; matricula: string } | null;
+	/** Ainda buscando o TCC (no modo consulta, distingue "carregando" de "não encontrado"). */
+	carregando: boolean;
 }
 
 
 
 interface ParametrosJornada {
 	etapaInicial?: number;
+	/**
+	 * Modo consulta: carrega este TCC (em vez do TCC do usuário logado) e não grava nada.
+	 * Usado pela equipe (administração, coordenação, orientador) para ver a jornada de um discente.
+	 */
+	idTcc?: number;
 	onEtapaChange?: (etapa: number) => void;
 	onContexto?: (contexto: ContextoTcc) => void;
 }
 
-export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: ParametrosJornada) {
+export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContexto }: ParametrosJornada) {
 	const { usuario } = useContext(AuthContext) ?? {};
+	const somenteLeitura = idTcc !== undefined;
 	const [activeStep, setActiveStep] = useState(etapaInicial);
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
@@ -116,6 +128,8 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 	const [openConviteModal, setOpenConviteModal] = useState(false);
 	const [conviteExistente, setConviteExistente] = useState<ConviteLocal | null>(null);
 	const [convitesBanca, setConvitesBanca] = useState<ConviteLocal[]>([]);
+	// Todos os convites de orientação do TCC (histórico do passo "Aguardar aceite"), do mais recente ao mais antigo.
+	const [convitesOrientacao, setConvitesOrientacao] = useState<ConviteLocal[]>([]);
 	const [openConviteBancaModal, setOpenConviteBancaModal] = useState(false);
 	const [openConviteBancaFinalModal, setOpenConviteBancaFinalModal] =
 		useState(false);
@@ -133,11 +147,18 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 		useState(false);
 
 	useEffect(() => {
-		if (usuario) {
-			carregarTrabalhoConclusao();
+		if (!usuario) return;
+		if (somenteLeitura) {
+			if (Number.isInteger(idTcc) && (idTcc as number) > 0) void carregarConsulta(idTcc as number);
+			else {
+				setTrabalhoConclusao(null);
+				setLoading(false);
+			}
+			return;
 		}
+		carregarTrabalhoConclusao();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [usuario]);
+	}, [usuario, idTcc]);
 
 	useEffect(() => {
 		setActiveStep(etapaInicial);
@@ -151,17 +172,24 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 			fase,
 			ano: trabalhoConclusao?.ano ?? ofertaAtual?.ano ?? null,
 			semestre: trabalhoConclusao?.semestre ?? ofertaAtual?.semestre ?? null,
-			curso: ofertaAtual?.curso?.nome ?? null,
+			curso: ofertaAtual?.curso?.nome ?? (trabalhoConclusao?.curso as { nome?: string } | undefined)?.nome ?? null,
 			idTcc: trabalhoConclusao?.id ?? null,
 			idCurso: trabalhoConclusao?.id_curso ?? ofertaAtual?.id_curso ?? null,
 			etapaSalva: Number(trabalhoConclusao?.etapa ?? 0),
 			totalEtapas: getEtapasValidas().length,
 			aprovado: Boolean(fase === 2 ? trabalhoConclusao?.aprovado_tcc : trabalhoConclusao?.aprovado_projeto),
 			convitePendente: Boolean(conviteExistente && conviteExistente.data_feedback === null),
+			temConviteOrientacao: convitesOrientacao.length > 0 || Boolean(conviteExistente),
 			situacao: showCompletedMessage && tccAnterior ? "concluido" : !trabalhoConclusao && tccAnterior ? "anterior" : "jornada",
+			discente: (() => {
+				if (!trabalhoConclusao?.matricula) return null;
+				const d = trabalhoConclusao.dicente as DiscenteLocal | undefined;
+				return { nome: d?.nome ?? null, matricula: trabalhoConclusao.matricula };
+			})(),
+			carregando: loading,
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [trabalhoConclusao, ofertaAtual, conviteExistente, showCompletedMessage, tccAnterior]);
+	}, [trabalhoConclusao, ofertaAtual, conviteExistente, convitesOrientacao, showCompletedMessage, tccAnterior, loading]);
 
 	const isEtapaFinalBloqueada = (tcc: TrabalhoLocal | null) => {
 		if (!tcc) return false;
@@ -359,6 +387,46 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 		}
 	};
 
+	/**
+	 * Modo consulta: carrega o TCC escolhido pela equipe, com convites e defesas, sem nenhuma escrita
+	 * (sem oferta, sem criar TCC, sem propagar aprovação e sem o fluxo de TCC de período anterior).
+	 */
+	const carregarConsulta = async (id: number) => {
+		setLoading(true);
+		setTrabalhoConclusao(null);
+		setConviteExistente(null);
+		setConvitesBanca([]);
+		setConvitesOrientacao([]);
+		setDefesasFase1([]);
+		setDefesasFase2([]);
+		setSelectedHorarioBancaFase1(null);
+		setSelectedHorarioBancaFase2(null);
+		setTccAnterior(null);
+		setShowCompletedMessage(false);
+		setModalType("");
+		try {
+			const resp = await axiosInstance.get<{ trabalho?: TrabalhoLocal }>(`/trabalho-conclusao/${id}`);
+			const tcc = resp?.trabalho;
+			if (!tcc?.id) throw new Error("TCC não encontrado");
+			setTrabalhoConclusao(tcc);
+			setFormData({
+				tema: tcc.tema || "",
+				titulo: tcc.titulo || "",
+				resumo: tcc.resumo || "",
+				seminario_andamento: tcc.seminario_andamento || "",
+			});
+			const etapaBanco = tcc.etapa || 0;
+			setActiveStep(etapaBanco);
+			if (onEtapaChange) onEtapaChange(etapaBanco);
+			await Promise.all([carregarConvites(tcc.id), carregarDefesas(tcc.id)]);
+		} catch (error) {
+			console.error("Erro ao carregar o TCC do discente:", error);
+			setTrabalhoConclusao(null);
+		} finally {
+			setLoading(false);
+		}
+	};
+
 	const carregarConvites = async (idTcc: number) => {
 		try {
 			console.log("Carregando convites para TCC ID:", idTcc);
@@ -384,6 +452,11 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 				setConviteExistente(conviteOrientacao);
 			}
 			setConvitesBanca(convitesBancaArray);
+			setConvitesOrientacao(
+				convites
+					.filter((convite) => convite.orientacao === true)
+					.sort((a, b) => String(b.data_envio).localeCompare(String(a.data_envio))),
+			);
 
 			console.log("Convites carregados:", {
 				conviteOrientacao,
@@ -595,6 +668,7 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 	};
 
 	const handleNext = async () => {
+		if (somenteLeitura) return;
 		// Validar se os campos da etapa atual estão preenchidos
 		if (!validarEtapaAtual()) {
 			setMessageText(
@@ -703,6 +777,7 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 	 * e nunca volta para trás em relação à etapa já gravada.
 	 */
 	const salvarTemaTituloResumo = async (avancar: boolean): Promise<boolean> => {
+		if (somenteLeitura) return false;
 		if (!trabalhoConclusao || !trabalhoConclusao.id) {
 			setMessageText("Erro: Trabalho de conclusão não encontrado. Recarregue a página.");
 			setMessageSeverity("error");
@@ -752,6 +827,7 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 
 	/** Grava os campos de texto sem mudar a etapa (rascunho do seminário de andamento). */
 	const salvarRascunho = async (): Promise<boolean> => {
+		if (somenteLeitura) return false;
 		if (!trabalhoConclusao || !trabalhoConclusao.id) {
 			setMessageText("Erro: Trabalho de conclusão não encontrado. Recarregue a página.");
 			setMessageSeverity("error");
@@ -885,6 +961,7 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 	};
 
 	const handleOpenConviteModal = () => {
+		if (somenteLeitura) return;
 		setOpenConviteModal(true);
 	};
 
@@ -893,6 +970,7 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 	};
 
 	const handleOpenConviteBancaModal = () => {
+		if (somenteLeitura) return;
 		setOpenConviteBancaModal(true);
 	};
 
@@ -901,6 +979,7 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 	};
 
 	const handleOpenConviteBancaFinalModal = () => {
+		if (somenteLeitura) return;
 		setOpenConviteBancaFinalModal(true);
 	};
 
@@ -934,6 +1013,7 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 	const reabrirImportacao = () => setOpenImportModal(true);
 
 	const handleImportData = async (opcaoSelecionada: boolean) => {
+		if (somenteLeitura) return;
 		setOpenImportModal(false);
 
 		if (!tccAnterior || !ofertaAtual) return;
@@ -1180,6 +1260,7 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 
 
 	return {
+		somenteLeitura,
 		salvarTemaTituloResumo,
 		salvarRascunho,
 		reabrirImportacao,
@@ -1196,6 +1277,7 @@ export function useJornadaTcc({ etapaInicial = 0, onEtapaChange, onContexto }: P
 		openConviteModal,
 		conviteExistente,
 		convitesBanca,
+		convitesOrientacao,
 		openConviteBancaModal,
 		openConviteBancaFinalModal,
 		tccAnterior,

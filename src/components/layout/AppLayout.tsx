@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router";
+import { Outlet, useLocation, useMatch, useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { useThemeContext } from "../customs/CustomThemeProvider";
 import { BottomNav } from "./BottomNav";
+import { SeletorDiscente } from "./SeletorDiscente";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { useNotice } from "../ui";
@@ -38,6 +39,9 @@ export default function AppLayout() {
 	const itens = perfil ? itensVisiveis(perfil, gruposUsuario) : [];
 	const segmento = pathname.split("/")[2] ?? "";
 	const itemAtivo = itens.find((item) => item.caminho === segmento) ?? null;
+	// Jornada do discente vista pela equipe: seletor de discente ao lado do período.
+	const jornada = useMatch("/:perfil/:tela/tcc/:idTcc");
+	const idTccJornada = Number(jornada?.params.idTcc);
 
 	const navegar = useCallback(
 		(caminho: string) => {
@@ -98,6 +102,11 @@ export default function AppLayout() {
 					perfisDisponiveis={perfis}
 					periodos={periodos}
 					periodoSelecionado={escolha}
+					seletorExtra={
+						perfil && jornada?.params.tela && Number.isInteger(idTccJornada) ? (
+							<SeletorDiscente perfil={perfil} tela={jornada.params.tela} idTcc={idTccJornada} />
+						) : undefined
+					}
 					escuro={mode === "dark"}
 					onAbrirMenu={() => (ehTelaEstreita() ? setAbertoMobile(true) : alternarRecolhido())}
 					onSelecionarPeriodo={selecionar}

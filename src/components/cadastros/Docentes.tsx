@@ -75,7 +75,7 @@ export default function Docentes() {
 	const notificar = useNotice();
 	// Código do docente: só no perfil Administrador, abaixo do nome (no Coordenador não aparece).
 	const ehAdministracao = usePerfilAtual() === "administracao";
-	const { cursos, padrao } = useCursosCoordenacao();
+	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
 
 	const [curso, setCurso] = useState<string | null>(null);
 	// null = padrão do perfil: Coordenador começa em Orientador; Administrador, em Todos os papéis.
@@ -427,7 +427,7 @@ export default function Docentes() {
 					onChange={(e) => setCurso(e.target.value === TODOS ? "" : e.target.value)}
 					aria-label="Filtrar por curso"
 				>
-					{cursos.length !== 1 && <option value={TODOS}>Todos os cursos</option>}
+					{podeVerTodos && cursos.length !== 1 && <option value={TODOS}>Todos os cursos</option>}
 					{cursos.map((c) => (
 						<option key={c.id} value={String(c.id)}>
 							{nomeCurso(c)}

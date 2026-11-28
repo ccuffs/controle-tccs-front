@@ -29,6 +29,7 @@ import VisaoGeral from "./visao-geral/VisaoGeral";
 import InicioOrientador from "./orientador/Inicio";
 import ConvitesOrientador from "./orientador/Convites";
 import MeusOrientandos from "./orientador/MeusOrientandos";
+import JornadaDiscente from "./orientacoes/JornadaDiscente";
 import MeusTemas from "./orientador/MeusTemas";
 import PerfilDocente from "./orientador/Perfil";
 import DeclaracoesDocente from "./orientador/Declaracoes";
@@ -68,6 +69,7 @@ function App() {
 							<Route index element={<RedirecionarInicioPerfil perfil="coordenacao" />} />
 							<Route path="visao-geral" element={pagina("coordenacao", "visao-geral", <VisaoGeral />)} />
 							<Route path="orientacoes" element={pagina("coordenacao", "orientacoes", <Orientacoes />)} />
+							<Route path="orientacoes/tcc/:idTcc" element={pagina("coordenacao", "orientacoes", <JornadaDiscente />)} />
 							<Route path="defesas" element={pagina("coordenacao", "defesas", <Defesas />)} />
 							<Route path="discentes" element={pagina("coordenacao", "discentes", <Discentes />)} />
 							<Route path="docentes" element={pagina("coordenacao", "docentes", <Docentes />)} />
@@ -81,6 +83,7 @@ function App() {
 							<Route index element={<RedirecionarInicioPerfil perfil="orientador" />} />
 							<Route path="inicio" element={pagina("orientador", "inicio", <InicioOrientador />)} />
 							<Route path="orientandos" element={pagina("orientador", "orientandos", <MeusOrientandos />)} />
+							<Route path="orientandos/tcc/:idTcc" element={pagina("orientador", "orientandos", <JornadaDiscente />)} />
 							<Route path="temas" element={pagina("orientador", "temas", <MeusTemas />)} />
 							<Route path="convites" element={pagina("orientador", "convites", <ConvitesOrientador />)} />
 							<Route path="disponibilidade" element={pagina("orientador", "disponibilidade", <Disponibilidade />)} />
@@ -112,6 +115,7 @@ function App() {
 							<Route index element={<RedirecionarInicioPerfil perfil="administracao" />} />
 							<Route path="visao-geral" element={pagina("administracao", "visao-geral", <VisaoGeral />)} />
 							<Route path="orientacoes" element={pagina("administracao", "orientacoes", <Orientacoes />)} />
+							<Route path="orientacoes/tcc/:idTcc" element={pagina("administracao", "orientacoes", <JornadaDiscente />)} />
 							<Route path="defesas" element={pagina("administracao", "defesas", <Defesas />)} />
 							<Route path="discentes" element={pagina("administracao", "discentes", <Discentes />)} />
 							<Route path="docentes" element={pagina("administracao", "docentes", <Docentes />)} />

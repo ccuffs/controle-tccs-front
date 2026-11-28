@@ -4,6 +4,7 @@ import ConviteBancaModal from "./ConviteBancaModal";
 import { Button as BotaoDesign, EmptyState, useNotice } from "../ui";
 import EtapaTemaTituloResumo from "../discente/etapas/EtapaTemaTituloResumo";
 import EtapaEscolherOrientador from "../discente/etapas/EtapaEscolherOrientador";
+import EtapaAguardarAceite from "../discente/etapas/EtapaAguardarAceite";
 import EtapaConviteBanca from "../discente/etapas/EtapaConviteBanca";
 import EtapaAgendarDefesa from "../discente/etapas/EtapaAgendarDefesa";
 import EtapaSeminario from "../discente/etapas/EtapaSeminario";
@@ -16,6 +17,10 @@ export type { ContextoTcc };
 
 interface TccStepperProps {
 	etapaInicial?: number;
+	/** Modo consulta (equipe vendo a jornada de um discente): carrega este TCC e não permite alterações. */
+	idTcc?: number;
+	/** Etapa 0 vista pelo passo "Aguardar aceite": histórico dos convites de orientação. */
+	vistaAceite?: boolean;
 	onEtapaChange?: (etapa: number) => void;
 	onContexto?: (contexto: ContextoTcc) => void;
 }
@@ -24,8 +29,9 @@ interface TccStepperProps {
  * Conteúdo da jornada do discente (tela "Meu TCC"): cada etapa do stepper é um componente em
  * components/discente/etapas; as regras ficam em useJornadaTcc. A página exibe oferta, passos e cabeçalho.
  */
-export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto }: TccStepperProps) {
+export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = false, onEtapaChange, onContexto }: TccStepperProps) {
 	const {
+		somenteLeitura,
 		activeStep,
 		setActiveStep,
 		loading,
@@ -39,6 +45,7 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 		openConviteModal,
 		conviteExistente,
 		convitesBanca,
+		convitesOrientacao,
 		openConviteBancaModal,
 		openConviteBancaFinalModal,
 		tccAnterior,
@@ -71,7 +78,7 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 		salvarTemaTituloResumo,
 		salvarRascunho,
 		reabrirImportacao,
-	} = useJornadaTcc({ etapaInicial, onEtapaChange, onContexto });
+	} = useJornadaTcc({ etapaInicial, idTcc, onEtapaChange, onContexto });
 
 	// Docente escolhido no catálogo da etapa 0 (pré-seleciona o diálogo de convite).
 	const [orientadorSugerido, setOrientadorSugerido] = useState<string | undefined>(undefined);
@@ -102,6 +109,7 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 				defesas={fase === 1 ? defesasFase1 : defesasFase2}
 				selecionado={fase === 1 ? selectedHorarioBancaFase1 : selectedHorarioBancaFase2}
 				onSelecionar={fase === 1 ? setSelectedHorarioBancaFase1 : setSelectedHorarioBancaFase2}
+				somenteLeitura={somenteLeitura}
 			/>
 		);
 	};
@@ -109,8 +117,21 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 	const renderStepContent = (step: number) => {
 		switch (step) {
 			case 0:
+				if (vistaAceite) {
+					return (
+						<EtapaAguardarAceite
+							convites={convitesOrientacao}
+							somenteLeitura={somenteLeitura}
+							onVerConvite={() => {
+								setOrientadorSugerido(undefined);
+								handleOpenConviteModal();
+							}}
+						/>
+					);
+				}
 				return (
 					<EtapaEscolherOrientador
+						tema={formData.tema}
 						convite={conviteExistente}
 						idCurso={trabalhoConclusao?.id_curso ?? ofertaAtual?.id_curso ?? null}
 						onConvidar={(codigo) => {
@@ -121,6 +142,7 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 							setOrientadorSugerido(undefined);
 							handleOpenConviteModal();
 						}}
+						somenteLeitura={somenteLeitura}
 					/>
 				);
 			case 1:
@@ -130,6 +152,7 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 					<EtapaTemaTituloResumo
 						dados={{ tema: formData.tema ?? "", titulo: formData.titulo ?? "", resumo: formData.resumo ?? "" }}
 						onChange={(campo, valor) => handleInputChange(campo, valor)}
+						somenteLeitura={somenteLeitura}
 					/>
 				);
 			case 4:
@@ -138,6 +161,7 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 						fase={1}
 						convites={convitesBanca.filter((c) => c.fase === 1)}
 						onConvidar={handleOpenConviteBancaModal}
+						somenteLeitura={somenteLeitura}
 					/>
 				);
 			case 5: {
@@ -155,6 +179,7 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 						texto={formData.seminario_andamento ?? ""}
 						onChange={(valor) => handleInputChange("seminario_andamento", valor)}
 						projetoAprovado={Boolean(trabalhoConclusao.aprovado_projeto)}
+						somenteLeitura={somenteLeitura}
 					/>
 				);
 			case 7:
@@ -166,6 +191,7 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 						convites={convitesBanca.filter((c) => c.fase === 2)}
 						bancaProjeto={convitesBanca.filter((c) => c.fase === 1)}
 						onConvidar={handleOpenConviteBancaFinalModal}
+						somenteLeitura={somenteLeitura}
 					/>
 				);
 			case 8:
@@ -176,7 +202,21 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 	};
 
 	if (loading) {
-		return <EmptyState icon="hourglass_top" title="Carregando seu TCC…" text="Buscando oferta, convites e defesas." />;
+		return somenteLeitura ? (
+			<EmptyState icon="hourglass_top" title="Carregando o TCC…" text="Buscando o trabalho, os convites e as defesas." />
+		) : (
+			<EmptyState icon="hourglass_top" title="Carregando seu TCC…" text="Buscando oferta, convites e defesas." />
+		);
+	}
+
+	if (somenteLeitura && !trabalhoConclusao) {
+		return (
+			<EmptyState
+				icon="error"
+				title="Não foi possível carregar este TCC"
+				text="O trabalho não foi encontrado ou você não tem acesso a ele. Escolha outro discente no topo ou volte à lista."
+			/>
+		);
 	}
 
 	// TCC aprovado em período anterior: não há jornada a percorrer.
@@ -222,6 +262,7 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 					texto={formData.seminario_andamento ?? ""}
 					onChange={(valor) => handleInputChange("seminario_andamento", valor)}
 					projetoAprovado={false}
+					somenteLeitura={somenteLeitura}
 				/>
 			);
 		}
@@ -320,6 +361,9 @@ export default function TccStepper({ etapaInicial = 0, onEtapaChange, onContexto
 			</div>
 		);
 	};
+
+	// Consulta: só o conteúdo da etapa (a navegação é pela lista de passos), sem ações nem convites.
+	if (somenteLeitura) return noFim ? conteudoFinal() : renderStepContent(activeStep);
 
 	return (
 		<>

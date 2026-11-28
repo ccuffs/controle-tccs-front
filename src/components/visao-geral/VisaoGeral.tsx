@@ -41,7 +41,7 @@ export default function VisaoGeral() {
 	const perfil = usePerfilAtual() ?? "coordenacao";
 	const notificar = useNotice();
 	const { periodoEfetivo: selecionado } = usePeriodo();
-	const { cursos, padrao } = useCursosCoordenacao();
+	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
 
 	const [curso, setCurso] = useState<string | null>(null);
 	const [fase, setFase] = useState("");
@@ -89,7 +89,7 @@ export default function VisaoGeral() {
 			<FilterBar onClear={limpar}>
 				<FilterField label="Curso">
 					<Select value={cursoEfetivo || TODOS} onChange={(e) => setCurso(e.target.value === TODOS ? "" : e.target.value)}>
-						{cursos.length !== 1 && <option value={TODOS}>Todos os cursos</option>}
+						{podeVerTodos && cursos.length !== 1 && <option value={TODOS}>Todos os cursos</option>}
 						{cursos.map((c) => (
 							<option key={c.id} value={String(c.id)}>
 								{nomeCurso(c)}

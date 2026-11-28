@@ -43,6 +43,8 @@ interface EtapaAgendarDefesaProps {
 	defesas: DefesaDaFase[];
 	selecionado: Slot | null;
 	onSelecionar: (slot: Slot | null) => void;
+	/** Consulta da equipe: horários só para ver, sem seleção. */
+	somenteLeitura?: boolean;
 }
 
 /** "2026-12-07" → "Segunda-feira, 7 de dezembro". */
@@ -64,7 +66,15 @@ function datasNaoDefinidas(e: unknown): boolean {
  * em si acontece no botão "Agendar defesa" da jornada (POST /defesas/agendar no hook).
  * Com a defesa já agendada, mostra data, horário, local e banca.
  */
-export default function EtapaAgendarDefesa({ oferta, orientador, membros, defesas, selecionado, onSelecionar }: EtapaAgendarDefesaProps) {
+export default function EtapaAgendarDefesa({
+	oferta,
+	orientador,
+	membros,
+	defesas,
+	selecionado,
+	onSelecionar,
+	somenteLeitura = false,
+}: EtapaAgendarDefesaProps) {
 	const agendada = defesas.find((d) => d.data_defesa);
 	const prontos = Boolean(orientador) && membros.length === 2;
 
@@ -158,7 +168,7 @@ export default function EtapaAgendarDefesa({ oferta, orientador, membros, defesa
 				</div>
 				<div className="readonly-box success-box">
 					<Icon name="event_available" />
-					<span>Defesa agendada. Continue para acompanhar a defesa e o resultado.</span>
+					<span>{somenteLeitura ? "Defesa agendada." : "Defesa agendada. Continue para acompanhar a defesa e o resultado."}</span>
 				</div>
 			</>
 		);
@@ -181,6 +191,7 @@ export default function EtapaAgendarDefesa({ oferta, orientador, membros, defesa
 				<Icon name="groups" size={18} />
 				<span>
 					Horários em que {nomes.slice(0, -1).join(", ")} e {nomes[nomes.length - 1]} estão disponíveis.
+					{somenteLeitura && " A defesa ainda não foi agendada."}
 				</span>
 			</div>
 
@@ -219,6 +230,7 @@ export default function EtapaAgendarDefesa({ oferta, orientador, membros, defesa
 												key={hora}
 												className={`horario-opcao ${marcado ? "selected" : ""}`}
 												aria-pressed={marcado}
+												disabled={somenteLeitura}
 												onClick={() => onSelecionar(marcado ? null : { data, hora })}
 											>
 												{marcado && <Icon name="check" size={14} />}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { filtroComoTexto, rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import acompanhamentoService from "../../services/acompanhamento-service";
@@ -36,7 +37,8 @@ export default function Orientacoes() {
 	const [params] = useSearchParams();
 	const { filtro, periodoEfetivo: selecionado } = usePeriodo();
 	const { ano, semestre, desde_ano, desde_semestre } = filtroComoTexto(filtro);
-	const { cursos, padrao } = useCursosCoordenacao();
+	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
+	const perfil = usePerfilAtual() ?? "coordenacao";
 
 	const [busca, setBusca] = useState(params.get("q") ?? "");
 	const [buscaAplicada, setBuscaAplicada] = useState(busca);
@@ -143,9 +145,19 @@ export default function Orientacoes() {
 			header: "Ações",
 			srOnlyHeader: true,
 			render: (i) => (
-				<Button variant="tertiary" className="compact" onClick={() => abrirEdicao(i)}>
-					Editar
-				</Button>
+				<div style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
+					{/* Jornada do TCC como o discente a vê (somente leitura); o curso filtra o seletor de discente do topo. */}
+					<Button
+						variant="tertiary"
+						className="compact"
+						to={`/${perfil}/orientacoes/tcc/${i.id_tcc}${cursoEfetivo ? `?curso=${cursoEfetivo}` : ""}`}
+					>
+						Ver jornada
+					</Button>
+					<Button variant="tertiary" className="compact" onClick={() => abrirEdicao(i)}>
+						Editar
+					</Button>
+				</div>
 			),
 		},
 	];
@@ -170,7 +182,7 @@ export default function Orientacoes() {
 				onToggleFilters={() => setFiltrosAbertos((x) => !x)}
 			>
 				<Select value={cursoEfetivo || TODOS} onChange={(e) => setCurso(e.target.value === TODOS ? "" : e.target.value)} aria-label="Filtrar por curso">
-					{cursos.length !== 1 && <option value={TODOS}>Todos os cursos</option>}
+					{podeVerTodos && cursos.length !== 1 && <option value={TODOS}>Todos os cursos</option>}
 					{cursos.map((c) => (
 						<option key={c.id} value={String(c.id)}>
 							{nomeCurso(c)}

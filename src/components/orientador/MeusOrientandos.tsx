@@ -138,9 +138,15 @@ export default function MeusOrientandos() {
 			key: "acao",
 			header: "Ação",
 			render: (i) => (
-				<Button variant="tertiary" onClick={() => abrir(i)}>
-					Ver orientação
-				</Button>
+				<div style={{ display: "flex", gap: 4 }}>
+					<Button variant="tertiary" className="compact" onClick={() => abrir(i)}>
+						Ver orientação
+					</Button>
+					{/* Jornada do TCC como o discente a vê (somente leitura). */}
+					<Button variant="tertiary" className="compact" to={`/orientador/orientandos/tcc/${i.id_tcc}`}>
+						Ver jornada
+					</Button>
+				</div>
 			),
 		},
 	];
