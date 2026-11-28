@@ -1,6 +1,7 @@
 import axiosInstance from "../auth/axios";
 import { getErrorMessage } from "../utils/apiError";
 import type { OrientadorCurso } from "../types/curso";
+import type { ResultadoUsuario } from "./usuarios-service";
 
 export interface OrientadorPayload {
 	codigo_docente: string;
@@ -26,13 +27,9 @@ export async function getOrientadoresPorCurso(
 // POST - Criar nova orientação
 export async function createOrientacao(
 	data: OrientadorPayload,
-): Promise<unknown> {
+): Promise<ResultadoUsuario> {
 	try {
-		const response = await axiosInstance.post<{ data: unknown }>(
-			"/orientadores",
-			{ formData: data },
-		);
-		return response.data;
+		return await axiosInstance.post<ResultadoUsuario>("/orientadores", { formData: data });
 	} catch (error) {
 		console.error("Erro ao criar orientação:", error);
 		throw error;

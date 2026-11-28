@@ -8,7 +8,9 @@ import dicentesService, { type DicenteComTccs } from "../../services/dicentes-se
 import { getErrorMessage } from "../../utils/apiError";
 import {
 	AdvancedFilters,
+	AvisoSemUsuario,
 	Button,
+	CampoUsuario,
 	ConfirmDialog,
 	DataTable,
 	FilterField,
@@ -30,7 +32,10 @@ interface Formulario {
 	matricula: string;
 	nome: string;
 	email: string;
+	id_usuario: string;
 }
+
+const FORM_VAZIO: Formulario = { matricula: "", nome: "", email: "", id_usuario: "" };
 
 const faseAtual = (d: DicenteComTccs): number | null => {
 	const fases = (d.trabalhosConclusao ?? []).map((t) => Number(t.fase));
@@ -55,7 +60,8 @@ export default function Discentes() {
 	const [carregando, setCarregando] = useState(true);
 	const [recarregar, setRecarregar] = useState(0);
 
-	const [drawer, setDrawer] = useState<{ modo: "novo" | "editar"; dados: Formulario } | null>(null);
+	// `temUsuario`: o discente já tem usuário, então o campo Usuário fica travado.
+	const [drawer, setDrawer] = useState<{ modo: "novo" | "editar"; dados: Formulario; temUsuario: boolean } | null>(null);
 	const [salvando, setSalvando] = useState(false);
 	const [remover, setRemover] = useState<DicenteComTccs | null>(null);
 
@@ -107,17 +113,25 @@ export default function Discentes() {
 			return;
 		}
 		setSalvando(true);
+		const idCurso = cursoEfetivo ? Number(cursoEfetivo) : undefined;
 		try {
 			if (editando) {
-				await dicentesService.updateDicente(drawer.dados.matricula, dicentesController.prepareDataForUpdate(drawer.dados));
-				notificar("Discente atualizado com sucesso.");
-			} else {
-				await dicentesService.createDicente(dicentesController.prepareDataForCreate(drawer.dados));
-				notificar(
-					porPeriodo
-						? "Discente cadastrado. Ele aparece neste período quando tiver um TCC (importação ou orientação)."
-						: "Discente cadastrado com sucesso.",
+				const dados = { ...drawer.dados, id_usuario: drawer.temUsuario ? "" : drawer.dados.id_usuario };
+				const resultado = await dicentesService.updateDicente(
+					drawer.dados.matricula,
+					dicentesController.prepareDataForUpdate(dados, idCurso),
 				);
+				if (resultado?.aviso) notificar(`Discente atualizado. ${resultado.aviso}`, "warning");
+				else notificar("Discente atualizado com sucesso.");
+			} else {
+				const resultado = await dicentesService.createDicente(dicentesController.prepareDataForCreate(drawer.dados, idCurso));
+				if (resultado?.aviso) notificar(resultado.aviso, "warning");
+				else
+					notificar(
+						porPeriodo
+							? "Discente cadastrado. Ele aparece neste período quando tiver um TCC (importação ou orientação)."
+							: "Discente cadastrado com sucesso.",
+					);
 			}
 			setDrawer(null);
 			setRecarregar((x) => x + 1);
@@ -126,7 +140,7 @@ export default function Discentes() {
 		} finally {
 			setSalvando(false);
 		}
-	}, [drawer, notificar, porPeriodo]);
+	}, [drawer, notificar, porPeriodo, cursoEfetivo]);
 
 	const confirmarRemocao = async () => {
 		if (!remover) return;
@@ -153,6 +167,7 @@ export default function Discentes() {
 					<strong>
 						<Realce texto={d.nome} busca={busca} />
 					</strong>
+					{!d.id_usuario && <AvisoSemUsuario />}
 					{ehAdministracao && (
 						<small className="cell-subtitle mono">
 							{d.id_usuario ? <Realce texto={d.id_usuario} busca={busca} /> : "sem usuário"}
@@ -177,7 +192,13 @@ export default function Discentes() {
 			render: (d) => (
 				<RowActions
 					label={`Ações de ${d.nome}`}
-					onEdit={() => setDrawer({ modo: "editar", dados: { matricula: d.matricula, nome: d.nome, email: d.email ?? "" } })}
+					onEdit={() =>
+						setDrawer({
+							modo: "editar",
+							dados: { matricula: d.matricula, nome: d.nome, email: d.email ?? "", id_usuario: d.id_usuario ?? "" },
+							temUsuario: Boolean(d.id_usuario),
+						})
+					}
 					onRemove={() => setRemover(d)}
 				/>
 			),
@@ -199,7 +220,7 @@ export default function Discentes() {
 				title="Discentes"
 				description={carregando ? "Carregando…" : descricao}
 				action={
-					<Button icon="add" onClick={() => setDrawer({ modo: "novo", dados: { matricula: "", nome: "", email: "" } })}>
+					<Button icon="add" onClick={() => setDrawer({ modo: "novo", dados: FORM_VAZIO, temUsuario: false })}>
 						Adicionar discente
 					</Button>
 				}
@@ -286,17 +307,26 @@ export default function Discentes() {
 								{drawer.modo === "editar" && <small>Não pode ser alterada na edição.</small>}
 							</label>
 							<label>
-								<span>Nome completo</span>
-								<Input value={drawer.dados.nome} onChange={(e) => alterarCampo("nome")(e.target.value)} />
-							</label>
-							<label className="full">
 								<span>E-mail institucional</span>
 								<Input
 									type="email"
 									value={drawer.dados.email}
 									onChange={(e) => alterarCampo("email")(e.target.value)}
+									placeholder="nome@estudante.uffs.edu.br"
 								/>
 							</label>
+							<label className="full">
+								<span>Nome completo</span>
+								<Input value={drawer.dados.nome} onChange={(e) => alterarCampo("nome")(e.target.value)} />
+							</label>
+							<CampoUsuario
+								valor={drawer.dados.id_usuario}
+								onChange={alterarCampo("id_usuario")}
+								bloqueado={drawer.temUsuario}
+								email={drawer.dados.email}
+								nome={drawer.dados.nome}
+								tipo="discente"
+							/>
 						</div>
 					</section>
 				)}

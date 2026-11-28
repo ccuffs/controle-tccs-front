@@ -1,9 +1,12 @@
 import type { Curso } from "../types/curso";
+import type { DicentePayload } from "../services/dicentes-service";
 
 export interface DicenteFormData {
 	matricula: string | number;
 	nome: string;
 	email: string;
+	/** ID UFFS (usuário); vazio = deixar a API obter pelo e-mail/LDAP. */
+	id_usuario?: string;
 }
 
 interface ValidacaoResultado {
@@ -53,26 +56,34 @@ export function validateFormData(
 }
 
 /**
- * Prepara os dados para envio à API na criação
+ * Prepara os dados para envio à API na criação (a API valida a matrícula como texto).
  */
 export function prepareDataForCreate(
 	formData: DicenteFormData,
-): DicenteFormData & { matricula: number } {
+	idCurso?: number,
+): DicentePayload {
 	return {
-		...formData,
-		matricula: parseInt(String(formData.matricula)),
+		matricula: String(formData.matricula).trim(),
+		nome: formData.nome.trim(),
+		email: formData.email.trim(),
+		...(formData.id_usuario?.trim() ? { id_usuario: formData.id_usuario.trim() } : {}),
+		...(idCurso ? { id_curso: idCurso } : {}),
 	};
 }
 
 /**
- * Prepara os dados para envio à API na edição
+ * Prepara os dados para envio à API na edição. `id_usuario` só é enviado enquanto o
+ * discente não tem usuário (a API ignora a troca de um usuário já vinculado).
  */
 export function prepareDataForUpdate(
 	formData: DicenteFormData,
-): { nome: string; email: string } {
+	idCurso?: number,
+): Partial<DicentePayload> {
 	return {
-		nome: formData.nome,
-		email: formData.email,
+		nome: formData.nome.trim(),
+		email: formData.email.trim(),
+		...(formData.id_usuario?.trim() ? { id_usuario: formData.id_usuario.trim() } : {}),
+		...(idCurso ? { id_curso: idCurso } : {}),
 	};
 }
 

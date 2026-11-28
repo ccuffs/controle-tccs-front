@@ -1,11 +1,16 @@
 import axiosInstance from "../auth/axios";
 import { getErrorMessage } from "../utils/apiError";
 import type { Dicente } from "../types/dicente";
+import type { ResultadoUsuario } from "./usuarios-service";
 
 export interface DicentePayload {
 	matricula: string | number;
 	nome: string;
 	email: string;
+	/** ID UFFS; só é aceito enquanto o discente não tem usuário. */
+	id_usuario?: string;
+	/** Curso vinculado ao usuário (usuario_curso). A API valida como inteiro. */
+	id_curso?: number;
 }
 
 // GET - Buscar dicente por ID de usuário
@@ -68,13 +73,9 @@ export async function getDicentesFiltrados(filtros: {
 
 export async function createDicente(
 	data: DicentePayload,
-): Promise<unknown> {
+): Promise<ResultadoUsuario> {
 	try {
-		const response = await axiosInstance.post<{ data: unknown }>(
-			"/dicentes",
-			{ formData: data },
-		);
-		return response.data;
+		return await axiosInstance.post<ResultadoUsuario>("/dicentes", { formData: data });
 	} catch (error) {
 		console.error("Erro ao criar dicente:", error);
 		throw error;
@@ -85,13 +86,9 @@ export async function createDicente(
 export async function updateDicente(
 	matricula: string,
 	data: Partial<DicentePayload>,
-): Promise<unknown> {
+): Promise<ResultadoUsuario> {
 	try {
-		const response = await axiosInstance.put<{ data: unknown }>(
-			`/dicentes/${matricula}`,
-			{ formData: data },
-		);
-		return response.data;
+		return await axiosInstance.put<ResultadoUsuario>(`/dicentes/${matricula}`, { formData: data });
 	} catch (error) {
 		console.error("Erro ao atualizar dicente:", error);
 		throw error;
