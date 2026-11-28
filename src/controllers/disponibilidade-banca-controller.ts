@@ -1,18 +1,23 @@
+import type { DefesaAgenda } from "../types/dashboard";
 import type { GradeDisponibilidade } from "../types/defesa";
-
-interface DefesaLegado {
-	membro_banca: string;
-	data_defesa?: string | null;
-	fase?: number | string;
-	trabalhoConclusao?: { dicente?: { nome?: string } };
-}
 
 interface OrientacaoComCurso {
 	curso?: unknown;
 }
 
-type Bloqueio = { tipo: "banca" | "indisp"; nomeDiscente: string | null };
-type MapaBloqueios = Map<string, Bloqueio>;
+/**
+ * Horário que o docente não pode marcar.
+ * - banca: ocupado pela defesa (horário da defesa e o seguinte, 1 hora no total);
+ * - indisp: intervalo de 30 min antes da defesa.
+ * `inicio` marca o primeiro horário da defesa, onde a grade desenha o card com os detalhes.
+ */
+export interface Bloqueio {
+	tipo: "banca" | "indisp";
+	nomeDiscente: string | null;
+	defesa?: DefesaAgenda;
+	inicio?: boolean;
+}
+export type MapaBloqueios = Map<string, Bloqueio>;
 type MapaDisponibilidades = Record<string, boolean>;
 
 interface CelulaGrid {
@@ -120,36 +125,29 @@ export function addMinutesToTime(timeStr: string, minutesToAdd: number): string 
 }
 
 /**
- * Processa defesas e cria mapa de bloqueios
+ * Cria o mapa de bloqueios a partir das defesas do docente (GET /dashboard/defesas-agendadas).
+ * Data e hora vêm em UTC, como a grade de disponibilidade.
  */
-export function processarDefesasParaBloqueios(
-	defesas: DefesaLegado[],
-	codigoDocente: string,
-): MapaBloqueios {
-	const novosBloqueados: MapaBloqueios = new Map();
+export function processarDefesasParaBloqueios(defesas: DefesaAgenda[]): MapaBloqueios {
+	const bloqueios: MapaBloqueios = new Map();
+	const comHorario = defesas.filter((d) => d.data && d.hora);
+	const horaCompleta = (hora: string) => (hora.length === 5 ? `${hora}:00` : hora);
 
-	defesas.forEach((def) => {
-		if (
-			String(def.membro_banca) === String(codigoDocente) &&
-			def.data_defesa
-		) {
-			const { data, hora } = toDateKey(def.data_defesa);
-			const keyAtual = `${data}-${hora}`;
-			const keySeguinte = `${data}-${addMinutesToTime(hora, 30)}`;
-			const keyAnterior = `${data}-${addMinutesToTime(hora, -30)}`;
+	// Horário da defesa e o seguinte (+30 min): slot de 1 hora com os detalhes.
+	for (const defesa of comHorario) {
+		const hora = horaCompleta(defesa.hora);
+		const nomeDiscente = defesa.estudante || null;
+		bloqueios.set(`${defesa.data}-${hora}`, { tipo: "banca", nomeDiscente, defesa, inicio: true });
+		bloqueios.set(`${defesa.data}-${addMinutesToTime(hora, 30)}`, { tipo: "banca", nomeDiscente, defesa });
+	}
 
-			const nomeDiscente =
-				def.trabalhoConclusao?.dicente?.nome || null;
+	// Intervalo antes (-30 min), sem sobrescrever o horário de outra defesa.
+	for (const defesa of comHorario) {
+		const chave = `${defesa.data}-${addMinutesToTime(horaCompleta(defesa.hora), -30)}`;
+		if (!bloqueios.has(chave)) bloqueios.set(chave, { tipo: "indisp", nomeDiscente: null, defesa });
+	}
 
-			// Horário exato e seguinte (+30min): exibem o nome (slot de 1 hora)
-			novosBloqueados.set(keyAtual, { tipo: "banca", nomeDiscente });
-			novosBloqueados.set(keySeguinte, { tipo: "banca", nomeDiscente });
-			// Horário anterior (-30min): apenas bloqueado, sem nome
-			novosBloqueados.set(keyAnterior, { tipo: "indisp", nomeDiscente: null });
-		}
-	});
-
-	return novosBloqueados;
+	return bloqueios;
 }
 
 /**

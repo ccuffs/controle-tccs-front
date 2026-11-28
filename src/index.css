@@ -269,3 +269,18 @@ mark.realce{background:rgba(253,174,22,.32);color:inherit;border-radius:3px;padd
 .dark .breadcrumb .selo-perfil.selo-administracao{color:#f2c46d}
 .dark .breadcrumb .selo-perfil.selo-orientador{color:#8cc3ef}
 .dark .breadcrumb .selo-perfil.selo-discente{color:#7fd3ab}
+/* Disponibilidade para bancas: card de defesa (ocupa a hora da defesa) e intervalo indisponível */
+.slot.busy:hover{border-color:var(--orange)}
+.slot.defense{height:auto;min-height:49px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:6px 8px;text-align:left;overflow:hidden;cursor:pointer;line-height:1.25}
+.slot.defense>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.defense .defense-slot-head{display:flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.03em;color:var(--warning)}
+.slot.defense strong{font-size:11px;color:var(--text)}
+.slot.defense .defense-slot-title{font-size:10px;color:var(--muted);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.slot.defense .defense-slot-meta{margin-top:auto;font-size:9px;color:var(--muted)}
+.slot.defense.compact{padding:4px 8px;gap:0}
+.slot.defense.compact .defense-slot-title,.slot.defense.compact .defense-slot-meta{display:none}
+.slot.blocked{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--surface-2);border:1px dashed var(--border);color:var(--subtle);font-size:10px;cursor:not-allowed}
+.slot.blocked:hover{border-color:var(--border)}
+.calendar-legend .blocked-swatch{background:var(--surface-2);border-style:dashed}
+/* Cabeçalho dos dias (botão MUI em linha): "Marcar dia" abaixo do dia */
+.calendar-grid .day-head{flex-direction:column;align-items:center;justify-content:center;gap:0}

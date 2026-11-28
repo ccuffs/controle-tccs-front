@@ -2,6 +2,9 @@ import { forwardRef, useEffect, useMemo, useState } from "react";
 import { useBlocker } from "react-router";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { useGerenciarDisponibilidadeBanca, type GerenciarDisponibilidadeHandle } from "../../hooks/useGerenciarDisponibilidadeBanca";
+import { addMinutesToTime } from "../../controllers/disponibilidade-banca-controller";
+import type { DefesaAgenda } from "../../types/dashboard";
+import DefenseDetailDrawer from "../defesas/DefenseDetailDrawer";
 import {
 	AdvancedFilters,
 	AvisoPeriodoUnico,
@@ -56,6 +59,7 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 	const h = useGerenciarDisponibilidadeBanca(ref);
 	const [semana, setSemana] = useState(0);
 	const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+	const [defesaAberta, setDefesaAberta] = useState<DefesaAgenda | null>(null);
 
 	// Ano/semestre seguem o seletor de período do topo.
 	useEffect(() => {
@@ -152,11 +156,15 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 				</span>
 				<span>
 					<i />
-					Indisponível
+					Não marcado
 				</span>
 				<span>
 					<i className="busy-swatch" />
-					Ocupado por banca
+					Defesa agendada
+				</span>
+				<span>
+					<i className="blocked-swatch" />
+					Indisponível
 				</span>
 				<small>
 					<Icon name="ads_click" size={16} /> Clique para marcar horários
@@ -184,36 +192,77 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 								</PlainButton>
 							);
 						})}
-						{horarios.map((hora) => [
+						{horarios.map((hora, i) => [
 							<div className="time-cell" key={`h-${hora}`}>
 								{hora.slice(0, 5)}
 							</div>,
 							...datas.map((data) => {
 								const chave = `${data}-${hora}`;
 								const bloqueio = h.bloqueados.get(chave);
+
+								if (bloqueio?.tipo === "banca" && bloqueio.defesa) {
+									const defesa = bloqueio.defesa;
+									// O card ocupa as duas linhas da defesa (1 hora); a segunda não é desenhada.
+									const anterior = i > 0 ? h.bloqueados.get(`${data}-${horarios[i - 1]}`) : undefined;
+									if (!bloqueio.inicio && anterior?.inicio && anterior.defesa === defesa) return null;
+									const seguinte = h.bloqueados.get(`${data}-${horarios[i + 1]}`);
+									const ocupaDuas = Boolean(bloqueio.inicio && seguinte && !seguinte.inicio && seguinte.defesa === defesa);
+									const inicio = defesa.hora.slice(0, 5);
+									const fim = addMinutesToTime(`${inicio}:00`, 60).slice(0, 5);
+									const papel = defesa.papel_docente === "orientador" ? "Orientação" : "Avaliação";
+									return (
+										<PlainButton
+											key={chave}
+											className={`slot busy defense ${ocupaDuas ? "" : "compact"}`}
+											style={ocupaDuas ? { gridRow: "span 2" } : undefined}
+											onClick={() => setDefesaAberta(defesa)}
+											title={[`Defesa de ${defesa.estudante}`, defesa.titulo, defesa.local].filter(Boolean).join("\n")}
+											aria-label={`Defesa de ${defesa.estudante}, ${inicio} às ${fim}. Ver detalhes`}
+										>
+											<span className="defense-slot-head">
+												<Icon name="event" size={14} />
+												{`${inicio}–${fim} · ${defesa.fase_label}`}
+											</span>
+											<strong>{defesa.estudante || "Discente não informado"}</strong>
+											{defesa.titulo && <span className="defense-slot-title">{defesa.titulo}</span>}
+											<span className="defense-slot-meta">{[papel, defesa.local].filter(Boolean).join(" · ")}</span>
+										</PlainButton>
+									);
+								}
+
+								if (bloqueio) {
+									return (
+										<div
+											key={chave}
+											className="slot blocked"
+											title={
+												bloqueio.defesa
+													? `Intervalo antes da defesa de ${bloqueio.defesa.estudante}`
+													: "Horário indisponível"
+											}
+										>
+											<Icon name="block" size={14} />
+											<span>Indisponível</span>
+										</div>
+									);
+								}
+
 								const marcado = Boolean(h.disponibilidades[chave]);
 								return (
 									<PlainButton
 										key={chave}
-										className={`slot ${marcado ? "selected" : ""} ${bloqueio ? "busy" : ""}`}
-										onClick={() => !bloqueio && h.handleCheckboxChange(data, hora, !marcado)}
-										title={bloqueio?.nomeDiscente ? `Defesa de ${bloqueio.nomeDiscente}` : undefined}
+										className={`slot ${marcado ? "selected" : ""}`}
+										onClick={() => h.handleCheckboxChange(data, hora, !marcado)}
 										aria-pressed={marcado}
 										aria-label={`${data} ${hora.slice(0, 5)}`}
-									>
-										{bloqueio && (
-											<>
-												<Icon name="event_busy" size={16} />
-												<span>{bloqueio.tipo === "banca" ? "Defesa" : "Indisponível"}</span>
-											</>
-										)}
-									</PlainButton>
+									/>
 								);
 							}),
 						])}
 					</div>
 				</Card>
 			)}
+			<DefenseDetailDrawer defesa={defesaAberta} onClose={() => setDefesaAberta(null)} />
 			<SaveBar changes={alteracoes} onDiscard={() => window.location.reload()} onSave={() => void h.sincronizarDisponibilidades()} saving={h.loading} />
 
 			<ModalDialog

@@ -6,13 +6,13 @@ import {
 } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import disponibilidadeBancaService from "../services/disponibilidade-banca-service";
-import disponibilidadeBancaController from "../controllers/disponibilidade-banca-controller";
+import disponibilidadeBancaController, { type MapaBloqueios } from "../controllers/disponibilidade-banca-controller";
+import visaoGeralService from "../services/visao-geral-service";
 import { ehApenasBanca } from "../components/layout/navegacao";
 import type { GradeDisponibilidade } from "../types/defesa";
 import type { BancaCurso, OrientadorCurso } from "../types/curso";
 
 type MapaDisponibilidades = Record<string, boolean>;
-type MapaBloqueios = Map<string, { tipo: "banca" | "indisp"; nomeDiscente: string | null }>;
 
 /** Controle exposto pela tela de disponibilidade para bloquear a saída com alterações não salvas. */
 export interface GerenciarDisponibilidadeHandle {
@@ -262,18 +262,18 @@ export function useGerenciarDisponibilidadeBanca(
 					setDisponibilidades(todasDisponibilidades);
 					setDisponibilidadesOriginais({ ...todasDisponibilidades });
 
-					// Buscar defesas e processar bloqueios
+					// Defesas do docente no período (como orientador ou banca), de qualquer curso/fase:
+					// GET /dashboard/defesas-agendadas já traz discente, título, local e banca.
 					try {
-						const defesas =
-							await disponibilidadeBancaService.getDefesas({
-								ano: oferta.ano,
-								semestre: oferta.semestre,
-							});
+						const { itens: defesas } = await visaoGeralService.defesas({
+							ano: Number(oferta.ano),
+							semestre: Number(oferta.semestre),
+							codigo_docente: codigoDocente,
+						});
 
 						const novosBloqueados =
 							disponibilidadeBancaController.processarDefesasParaBloqueios(
 								defesas,
-								codigoDocente,
 							);
 						setBloqueados(novosBloqueados);
 
