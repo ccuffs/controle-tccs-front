@@ -6,7 +6,8 @@ import { useThemeContext } from "../customs/CustomThemeProvider";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
-import { inicioDoPerfil, itensVisiveis, perfilDaUrl, perfisDoUsuario, type Perfil } from "./navegacao";
+import { useNotice } from "../ui";
+import { destinoAoTrocarPerfil, itensVisiveis, perfilDaUrl, PERFIS, perfisDoUsuario, type Perfil } from "./navegacao";
 
 const CHAVE_RECOLHIDO = "menu_recolhido";
 
@@ -27,6 +28,7 @@ export default function AppLayout() {
 	const { mode, toggleTheme } = useThemeContext();
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
+	const notificar = useNotice();
 
 	const [recolhido, setRecolhido] = useState(lerRecolhido);
 	const [abertoMobile, setAbertoMobile] = useState(false);
@@ -57,9 +59,19 @@ export default function AppLayout() {
 		});
 	}, []);
 
+	/** Troca de perfil: fica na mesma tela quando ela existe no novo perfil e avisa a mudança. */
 	const trocarPerfil = (novo: Perfil) => {
-		const destino = inicioDoPerfil(novo, gruposUsuario);
-		if (destino) navegar(destino);
+		if (novo === perfil) return;
+		const destino = destinoAoTrocarPerfil(perfil, novo, segmento, gruposUsuario);
+		if (!destino) return;
+		navegar(destino.caminho);
+		const rotulo = PERFIS[novo].rotulo;
+		notificar(
+			destino.mesmaTela
+				? `Agora você está no perfil ${rotulo}, na mesma tela (${destino.mesmaTela.rotulo}).`
+				: `Agora você está no perfil ${rotulo}.`,
+			"info",
+		);
 	};
 
 	return (

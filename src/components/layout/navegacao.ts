@@ -113,6 +113,26 @@ export function inicioDoPerfil(perfil: Perfil, grupos: Grupo[]): string | null {
 	return primeiro ? caminhoDoItem(perfil, primeiro) : null;
 }
 
+/**
+ * Destino ao trocar de perfil: a mesma tela, se ela existir no novo perfil (mesmo caminho
+ * e mesmo rótulo — "Temas" da coordenação e "Meus temas" do orientador são telas
+ * diferentes); senão, o início do novo perfil.
+ */
+export function destinoAoTrocarPerfil(
+	atual: Perfil | null,
+	novo: Perfil,
+	segmentoAtual: string,
+	grupos: Grupo[],
+): { caminho: string; mesmaTela: ItemNavegacao | null } | null {
+	const itemAtual = atual ? NAVEGACAO[atual].find((item) => item.caminho === segmentoAtual) : undefined;
+	const mesmaTela = itemAtual
+		? itensVisiveis(novo, grupos).find((item) => item.caminho === itemAtual.caminho && item.rotulo === itemAtual.rotulo)
+		: undefined;
+	if (mesmaTela) return { caminho: caminhoDoItem(novo, mesmaTela), mesmaTela };
+	const inicio = inicioDoPerfil(novo, grupos);
+	return inicio ? { caminho: inicio, mesmaTela: null } : null;
+}
+
 /** Página inicial do usuário (primeiro perfil disponível na ordem de prioridade). */
 export function inicioDoUsuario(grupos: Grupo[]): string | null {
 	for (const perfil of perfisDoUsuario(grupos)) {

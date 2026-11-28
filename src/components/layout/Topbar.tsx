@@ -46,6 +46,15 @@ export function Topbar({
 				<div className="breadcrumb">
 					<span>Gestão de TCCs</span>
 					<Icon name="chevron_right" size={16} />
+					{/* Selo do perfil ativo: só para quem tem mais de um perfil. */}
+					{perfil && perfisDisponiveis.length > 1 && (
+						<>
+							<span className={`selo-perfil selo-${perfil}`} title={`Perfil atual: ${PERFIS[perfil].rotulo}`}>
+								{PERFIS[perfil].rotulo}
+							</span>
+							<Icon name="chevron_right" size={16} />
+						</>
+					)}
 					<strong>{tituloPagina}</strong>
 				</div>
 			</div>

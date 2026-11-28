@@ -255,3 +255,13 @@ mark.realce{background:rgba(253,174,22,.32);color:inherit;border-radius:3px;padd
 .papeis-docente{display:flex;gap:16px;flex-wrap:wrap}.papeis-docente label{display:flex;flex-direction:row;align-items:center;gap:2px;min-width:0;font-size:13px;cursor:pointer}
 .modal .confirm-select{display:flex;flex-direction:column;gap:5px;margin-top:18px}
 .chips-papel{display:flex;gap:6px;flex-wrap:wrap}
+/* Selo do perfil ativo na trilha da barra superior (visível também no celular). */
+.breadcrumb .selo-perfil{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:600;line-height:1;white-space:nowrap;background:var(--teal-50);color:var(--teal-700)}
+.breadcrumb .selo-perfil.selo-administracao{background:var(--warning-bg);color:var(--warning)}
+.breadcrumb .selo-perfil.selo-orientador{background:var(--info-bg);color:var(--info)}
+.breadcrumb .selo-perfil.selo-banca{background:var(--surface-2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--border-strong)}
+.breadcrumb .selo-perfil.selo-discente{background:var(--success-bg);color:var(--success)}
+.dark .breadcrumb .selo-perfil.selo-coordenacao{background:#18383a;color:var(--teal-300)}
+.dark .breadcrumb .selo-perfil.selo-administracao{color:#f2c46d}
+.dark .breadcrumb .selo-perfil.selo-orientador{color:#8cc3ef}
+.dark .breadcrumb .selo-perfil.selo-discente{color:#7fd3ab}
