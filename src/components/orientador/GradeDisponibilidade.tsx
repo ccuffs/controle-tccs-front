@@ -163,6 +163,10 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 					Defesa agendada
 				</span>
 				<span>
+					<i className="busy-swatch own" />
+					Defesa de orientando
+				</span>
+				<span>
 					<i className="blocked-swatch" />
 					Indisponível
 				</span>
@@ -213,7 +217,7 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 									return (
 										<PlainButton
 											key={chave}
-											className={`slot busy defense ${ocupaDuas ? "" : "compact"}`}
+											className={`slot busy defense ${ocupaDuas ? "" : "compact"} ${defesa.papel_docente === "orientador" ? "own" : ""}`}
 											style={ocupaDuas ? { gridRow: "span 2" } : undefined}
 											onClick={() => setDefesaAberta(defesa)}
 											title={[`Defesa de ${defesa.estudante}`, defesa.titulo, defesa.local].filter(Boolean).join("\n")}
@@ -263,7 +267,7 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 				</Card>
 			)}
 			<DefenseDetailDrawer defesa={defesaAberta} onClose={() => setDefesaAberta(null)} />
-			<SaveBar changes={alteracoes} onDiscard={() => window.location.reload()} onSave={() => void h.sincronizarDisponibilidades()} saving={h.loading} />
+			<SaveBar changes={alteracoes} onDiscard={h.descartarAlteracoes} onSave={() => void h.sincronizarDisponibilidades()} saving={h.loading} />
 
 			<ModalDialog
 				open={blocker.state === "blocked"}

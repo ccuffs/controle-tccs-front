@@ -300,8 +300,8 @@ export function useGerenciarDisponibilidadeBanca(
 									),
 								);
 
-								// Atualizar localmente
-								setDisponibilidades((prev) => {
+								// Atualizar localmente (também o estado salvo: a limpeza já foi gravada)
+								const desmarcar = (prev: MapaDisponibilidades) => {
 									const copia = { ...prev };
 									existentesBloqueados.forEach((d) => {
 										copia[
@@ -309,7 +309,9 @@ export function useGerenciarDisponibilidadeBanca(
 										] = false;
 									});
 									return copia;
-								});
+								};
+								setDisponibilidades(desmarcar);
+								setDisponibilidadesOriginais(desmarcar);
 							}
 						} catch (eDel) {
 							// Ignora falhas de limpeza
@@ -429,6 +431,11 @@ export function useGerenciarDisponibilidadeBanca(
 		}
 	}
 
+	/** Volta a grade ao último estado salvo, sem recarregar a página. */
+	function descartarAlteracoes() {
+		setDisponibilidades({ ...disponibilidadesOriginais });
+	}
+
 	function handleConfirmNavigation() {
 		setShowConfirmDialog(false);
 		if (pendingNavigation) {
@@ -477,6 +484,7 @@ export function useGerenciarDisponibilidadeBanca(
 		handleCheckboxChange,
 		handleHeaderClick,
 		sincronizarDisponibilidades,
+		descartarAlteracoes,
 		handleConfirmNavigation,
 		handleCancelNavigation,
 		handleSincronizarESair,

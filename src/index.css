@@ -273,14 +273,19 @@ mark.realce{background:rgba(253,174,22,.32);color:inherit;border-radius:3px;padd
 .slot.busy:hover{border-color:var(--orange)}
 .slot.defense{height:auto;min-height:49px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:6px 8px;text-align:left;overflow:hidden;cursor:pointer;line-height:1.25}
 .slot.defense>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.slot.defense .defense-slot-head{display:flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.03em;color:var(--warning)}
-.slot.defense strong{font-size:11px;color:var(--text)}
-.slot.defense .defense-slot-title{font-size:10px;color:var(--muted);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.slot.defense .defense-slot-meta{margin-top:auto;font-size:9px;color:var(--muted)}
+.slot.defense .defense-slot-head{display:flex;align-items:center;gap:4px;font-size:8px;font-weight:700;letter-spacing:.03em;color:var(--warning)}
+.slot.defense strong{font-size:10px;color:var(--text)}
+.slot.defense .defense-slot-title{font-size:9px;color:var(--muted);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.slot.defense .defense-slot-meta{margin-top:auto;font-size:8px;color:var(--muted)}
 .slot.defense.compact{padding:4px 8px;gap:0}
 .slot.defense.compact .defense-slot-title,.slot.defense.compact .defense-slot-meta{display:none}
-.slot.blocked{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--surface-2);border:1px dashed var(--border);color:var(--subtle);font-size:10px;cursor:not-allowed}
+.slot.blocked{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--surface-2);border:1px dashed var(--border);color:var(--subtle);font-size:9px;cursor:not-allowed}
 .slot.blocked:hover{border-color:var(--border)}
 .calendar-legend .blocked-swatch{background:var(--surface-2);border-style:dashed}
 /* Cabeçalho dos dias (botão MUI em linha): "Marcar dia" abaixo do dia */
 .calendar-grid .day-head{flex-direction:column;align-items:center;justify-content:center;gap:0}
+/* Defesa de orientando do usuário: tom um pouco mais forte que as demais defesas */
+.slot.defense.own,.calendar-legend .busy-swatch.own{background:color-mix(in srgb,var(--orange) 28%,var(--warning-bg))}
+.dark .slot.defense.own,.dark .calendar-legend .busy-swatch.own{background:color-mix(in srgb,var(--orange) 13%,var(--warning-bg))}
+/* O MUI zera a margem do botão; o espaço abaixo do card de defesa segue o dos demais horários (49px em linha de 57px) */
+.calendar-grid .slot.defense{margin:0 0 8px}
