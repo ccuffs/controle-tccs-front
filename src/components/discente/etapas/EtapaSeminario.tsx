@@ -24,7 +24,7 @@ export default function EtapaSeminario({ texto, onChange, projetoAprovado, somen
 					<Icon name="info" />
 					<span>
 						{somenteLeitura
-							? "O projeto ainda não consta como aprovado; o discente só avança no TCC II depois da aprovação."
+							? "O projeto não consta como aprovado; o TCC II só avança depois da aprovação."
 							: "O projeto ainda não consta como aprovado. Você pode escrever e salvar o seminário, mas só poderá continuar depois da aprovação."}
 					</span>
 				</div>

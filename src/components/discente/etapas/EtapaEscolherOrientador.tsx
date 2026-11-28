@@ -3,6 +3,12 @@ import { dataBr } from "../../../utils/formatos";
 import { Avatar, Button, Icon, PlainButton, StatusChip } from "../../ui";
 import CatalogoTemas from "../CatalogoTemas";
 
+/** Orientador cadastrado no TCC sem convite (ex.: TCCs importados ou orientação registrada pela coordenação). */
+export interface OrientacaoRegistrada {
+	codigo: string;
+	nome: string;
+}
+
 interface EtapaEscolherOrientadorProps {
 	/** Convite de orientação mais recente da fase (pendente, aceito ou recusado). */
 	convite: Convite | null;
@@ -14,6 +20,10 @@ interface EtapaEscolherOrientadorProps {
 	onVerConvite: () => void;
 	/** Consulta da equipe: só a situação do convite, sem catálogo nem botões. */
 	somenteLeitura?: boolean;
+	/** Consulta pela equipe (textos em terceira pessoa); sem isso, os textos falam com o discente. */
+	equipe?: boolean;
+	/** Orientador cadastrado sem convite aceito (prevalece sobre um convite pendente). */
+	orientacao?: OrientacaoRegistrada | null;
 }
 
 /**
@@ -28,6 +38,8 @@ export default function EtapaEscolherOrientador({
 	onConvidar,
 	onVerConvite,
 	somenteLeitura = false,
+	equipe = false,
+	orientacao = null,
 }: EtapaEscolherOrientadorProps) {
 	const nome = convite?.docente?.nome ?? convite?.codigo_docente ?? "";
 	const pendente = Boolean(convite && convite.data_feedback === null);
@@ -40,7 +52,7 @@ export default function EtapaEscolherOrientador({
 			<div className="readonly-box success-box">
 				<Icon name="check_circle" />
 				<span>
-					{nome} aceitou {somenteLeitura ? "a" : "sua"} orientação{convite?.data_feedback ? ` em ${dataBr(convite.data_feedback)}` : ""}
+					{nome} aceitou {equipe ? "a" : "sua"} orientação{convite?.data_feedback ? ` em ${dataBr(convite.data_feedback)}` : ""}
 					{convite ? ` (convite enviado em ${dataBr(convite.data_envio)})` : ""}.
 					{!somenteLeitura && " Continue para preencher tema, título e resumo."}
 				</span>
@@ -55,6 +67,28 @@ export default function EtapaEscolherOrientador({
 		);
 	}
 
+	// Sem convite aceito, mas com orientador cadastrado no TCC: ele é o orientador (convite pendente fica sem efeito).
+	if (orientacao) {
+		return (
+			<>
+				<div className="readonly-box success-box" style={{ marginTop: 0 }}>
+					<Icon name="check_circle" />
+					<span>
+						{orientacao.nome} {equipe ? "é o orientador deste TCC" : "é seu orientador neste TCC"}; a orientação foi registrada
+						diretamente{convite ? "" : ", sem convite"}.
+						{!somenteLeitura && " Continue para preencher tema, título e resumo."}
+					</span>
+				</div>
+				{tema?.trim() && (
+					<div className="readonly-box">
+						<Icon name="lightbulb" size={18} />
+						<span>Tema: {tema}</span>
+					</div>
+				)}
+			</>
+		);
+	}
+
 	// Convite pendente: a situação e o histórico ficam no passo "Aguardar aceite".
 	if (pendente && convite) {
 		return (
@@ -63,7 +97,7 @@ export default function EtapaEscolherOrientador({
 					<Avatar nome={nome} />
 					<div>
 						<strong>{nome}</strong>
-						<span>Orientador {somenteLeitura ? "convidado" : "escolhido"} · convite enviado em {dataBr(convite.data_envio)}</span>
+						<span>Orientador {equipe ? "convidado" : "escolhido"} · convite enviado em {dataBr(convite.data_envio)}</span>
 					</div>
 				</div>
 				<StatusChip type="warning">Pendente</StatusChip>
@@ -80,13 +114,15 @@ export default function EtapaEscolherOrientador({
 	}
 
 	if (somenteLeitura) {
+		const semNovo = equipe ? "O discente não enviou um novo convite." : "Você não enviou um novo convite.";
+		const semConvite = equipe ? "O discente não enviou convite de orientação." : "Você não enviou convite de orientação neste TCC.";
 		return (
 			<div className={`readonly-box ${recusado ? "warning-box" : ""}`} style={{ marginTop: 0 }}>
 				<Icon name="info" />
 				<span>
 					{recusado
-						? `${nome} recusou o convite${convite?.mensagem_feedback ? `: “${convite.mensagem_feedback}”` : ""}. O discente ainda não enviou um novo convite.`
-						: "O discente ainda não enviou convite de orientação."}
+						? `${nome} recusou o convite${convite?.mensagem_feedback ? `: “${convite.mensagem_feedback}”` : ""}. ${semNovo}`
+						: semConvite}
 				</span>
 			</div>
 		);

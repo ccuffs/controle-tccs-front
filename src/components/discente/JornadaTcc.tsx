@@ -39,6 +39,8 @@ interface JornadaTccProps {
 	idTcc?: number;
 	/** Conteúdo entre o cartão da oferta e a jornada (ex.: aviso de somente leitura). */
 	aviso?: ReactNode;
+	/** Modo consulta pelo próprio discente (período anterior): cabeçalho do TCC, não do aluno. */
+	consultaPropria?: boolean;
 	onContexto?: (contexto: ContextoTcc) => void;
 }
 
@@ -46,7 +48,15 @@ interface JornadaTccProps {
  * Jornada do TCC: cartão da oferta, lista de passos e conteúdo do stepper. Usada no "Meu TCC" do
  * discente e, em modo consulta, pela equipe que acompanha a jornada de um discente.
  */
-export default function JornadaTcc({ etapaAtual, setEtapaAtual, carregando = false, idTcc, aviso, onContexto }: JornadaTccProps) {
+export default function JornadaTcc({
+	etapaAtual,
+	setEtapaAtual,
+	carregando = false,
+	idTcc,
+	aviso,
+	consultaPropria = false,
+	onContexto,
+}: JornadaTccProps) {
 	const [contexto, setContexto] = useState<ContextoTcc | null>(null);
 	const consulta = idTcc !== undefined;
 	// Passo clicado na lista: "Escolher orientador" e "Aguardar aceite" são a mesma etapa (0), então
@@ -88,7 +98,13 @@ export default function JornadaTcc({ etapaAtual, setEtapaAtual, carregando = fal
 	return (
 		<>
 			<Surface className="student-offer card">
-				{consulta ? (
+				{consulta && consultaPropria ? (
+					<div>
+						<span>CONSULTA{periodo ? ` · ${periodo}` : ""}</span>
+						<h1>{indisponivel ? "TCC indisponível" : contexto?.idTcc ? rotuloFase : "Carregando…"}</h1>
+						<p>{[contexto?.curso, periodo].filter(Boolean).join(" · ")}</p>
+					</div>
+				) : consulta ? (
 					<div>
 						<span>JORNADA DO DISCENTE</span>
 						<h1>{contexto?.discente?.nome ?? contexto?.discente?.matricula ?? (indisponivel ? "TCC indisponível" : "Carregando…")}</h1>
@@ -163,6 +179,7 @@ export default function JornadaTcc({ etapaAtual, setEtapaAtual, carregando = fal
 							etapaInicial={etapaAtual}
 							idTcc={idTcc}
 							vistaAceite={Boolean(passoAtivo?.aguardandoAceite)}
+							consultaPropria={consultaPropria}
 							onEtapaChange={setEtapaAtual}
 							onContexto={receberContexto}
 						/>

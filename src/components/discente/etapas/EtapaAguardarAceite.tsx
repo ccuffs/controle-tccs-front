@@ -1,14 +1,19 @@
 import type { Convite } from "../../../types/convite";
 import { dataBr } from "../../../utils/formatos";
 import { Avatar, EmptyState, Icon, PlainButton, StatusChip, type StatusTone } from "../../ui";
+import type { OrientacaoRegistrada } from "./EtapaEscolherOrientador";
 
 interface EtapaAguardarAceiteProps {
 	/** Convites de orientação do TCC, do mais recente para o mais antigo. */
 	convites: Convite[];
 	/** Abre o convite enviado (só o discente, com convite pendente). */
 	onVerConvite?: () => void;
-	/** Consulta da equipe: textos em terceira pessoa e sem ações. */
+	/** Consulta (período anterior ou equipe): sem ações. */
 	somenteLeitura?: boolean;
+	/** Consulta pela equipe (textos em terceira pessoa); sem isso, os textos falam com o discente. */
+	equipe?: boolean;
+	/** Orientador cadastrado no TCC sem convite aceito: convites pendentes ficam sem efeito. */
+	orientacao?: OrientacaoRegistrada | null;
 }
 
 type Situacao = "aceito" | "pendente" | "recusado";
@@ -24,16 +29,37 @@ const nomeDe = (c: Convite) => c.docente?.nome ?? c.codigo_docente;
  * Passo "Aguardar aceite" (etapa 0 do stepper): histórico dos convites de orientação, com a
  * situação de cada um, as datas de envio e de resposta e as mensagens trocadas.
  */
-export default function EtapaAguardarAceite({ convites, onVerConvite, somenteLeitura = false }: EtapaAguardarAceiteProps) {
+export default function EtapaAguardarAceite({
+	convites,
+	onVerConvite,
+	somenteLeitura = false,
+	equipe = false,
+	orientacao = null,
+}: EtapaAguardarAceiteProps) {
+	if (convites.length === 0 && orientacao) {
+		return (
+			<div className="readonly-box success-box" style={{ marginTop: 0 }}>
+				<Icon name="check_circle" />
+				<span>
+					Não houve convite de orientação: {orientacao.nome} foi registrado diretamente como orientador
+					{equipe ? " deste TCC." : " do seu TCC."}
+					{!somenteLeitura && " Continue para preencher tema, título e resumo."}
+				</span>
+			</div>
+		);
+	}
+
 	if (convites.length === 0) {
 		return (
 			<EmptyState
 				icon="mail"
 				title="Nenhum convite de orientação"
 				text={
-					somenteLeitura
-						? "O discente ainda não enviou convite de orientação."
-						: "Escolha um orientador e tema na etapa anterior para enviar o convite."
+					equipe
+						? "O discente não enviou convite de orientação."
+						: somenteLeitura
+							? "Você não enviou convite de orientação neste TCC."
+							: "Escolha um orientador e tema na etapa anterior para enviar o convite."
 				}
 			/>
 		);
@@ -53,7 +79,9 @@ export default function EtapaAguardarAceite({ convites, onVerConvite, somenteLei
 				</div>
 				{convites.map((c) => {
 					const s = situacao(c);
-					const [tom, rotulo] = CHIP[s];
+					// Orientação já definida: um convite ainda pendente não vale mais.
+					const semEfeito = Boolean(orientacao) && s === "pendente";
+					const [tom, rotulo] = semEfeito ? (["neutral", "Sem efeito"] as [StatusTone, string]) : CHIP[s];
 					const enviado = `Convite enviado em ${dataBr(c.data_envio)}`;
 					const quando =
 						s === "pendente" ? enviado : `${enviado} · ${s === "aceito" ? "Aceito" : "Recusado"} em ${dataBr(c.data_feedback)}`;
@@ -65,6 +93,7 @@ export default function EtapaAguardarAceite({ convites, onVerConvite, somenteLei
 								<span>{quando}</span>
 								{c.mensagem_envio && <small>Mensagem do convite: “{c.mensagem_envio}”</small>}
 								{s !== "pendente" && c.mensagem_feedback && <small>Resposta: “{c.mensagem_feedback}”</small>}
+								{semEfeito && <small>Sem efeito: orientação já definida com {orientacao?.nome}.</small>}
 							</div>
 							<StatusChip type={tom}>{rotulo}</StatusChip>
 						</div>
@@ -72,11 +101,19 @@ export default function EtapaAguardarAceite({ convites, onVerConvite, somenteLei
 				})}
 			</div>
 
-			{sAtual === "aceito" ? (
+			{orientacao && sAtual !== "aceito" ? (
 				<div className="readonly-box success-box">
 					<Icon name="check_circle" />
 					<span>
-						{nomeDe(atual)} aceitou {somenteLeitura ? "a" : "sua"} orientação.
+						{orientacao.nome} {equipe ? "é o orientador deste TCC" : "é seu orientador"}; a orientação foi registrada diretamente.
+						{!somenteLeitura && " Continue para preencher tema, título e resumo."}
+					</span>
+				</div>
+			) : sAtual === "aceito" ? (
+				<div className="readonly-box success-box">
+					<Icon name="check_circle" />
+					<span>
+						{nomeDe(atual)} aceitou {equipe ? "a" : "sua"} orientação.
 						{!somenteLeitura && " Continue para preencher tema, título e resumo."}
 					</span>
 				</div>
@@ -101,7 +138,7 @@ export default function EtapaAguardarAceite({ convites, onVerConvite, somenteLei
 					<Icon name="info" />
 					<span>
 						{somenteLeitura
-							? `${nomeDe(atual)} recusou o convite; o discente ainda não enviou um novo.`
+							? `${nomeDe(atual)} recusou o convite; ${equipe ? "o discente não enviou" : "você não enviou"} um novo.`
 							: `${nomeDe(atual)} recusou o convite. Volte à etapa anterior e escolha outro orientador.`}
 					</span>
 				</div>

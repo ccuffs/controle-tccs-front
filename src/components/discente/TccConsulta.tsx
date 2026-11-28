@@ -1,22 +1,44 @@
-import { rotuloPeriodo } from "../../contexts/PeriodoContext";
-import { useTccDiscente } from "../../hooks/useTccDiscente";
+import { useEffect, useState } from "react";
+import { rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
+import trabalhoConclusaoService from "../../services/trabalho-conclusao-service";
 import type { AnoSemestre } from "../../types/dashboard";
-import type { Defesa } from "../../types/defesa";
-import { rotuloEtapa } from "../../utils/etapas";
-import { EmptyState, Icon, PhaseChip, StatusChip, Surface } from "../ui";
+import type { TrabalhoConclusao } from "../../types/trabalho-conclusao";
+import { Button, EmptyState, Icon, Surface } from "../ui";
+import JornadaTcc from "./JornadaTcc";
 
-const nota = (n: number | null) =>
-	n === null ? "—" : Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-const dataBr = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : null);
+const rotuloFase = (fase: number) => (fase === 2 ? "TCC II" : "TCC I");
 
 /**
- * "Meu TCC" de um período anterior escolhido no seletor do topo: só leitura (título, orientação,
- * etapa, banca, defesa e notas). A jornada só existe na oferta atual.
+ * "Meu TCC" de um período anterior escolhido no seletor do topo: a mesma jornada do período
+ * atual, só para visualizar (nada pode ser alterado). Com projeto e TCC no mesmo período,
+ * o discente alterna entre os dois.
  */
 export default function TccConsulta({ periodo }: { periodo: AnoSemestre }) {
-	const { tcc, carregando } = useTccDiscente();
+	const { atual, selecionar } = usePeriodo();
 	const rotulo = rotuloPeriodo(periodo);
+	const [tccs, setTccs] = useState<TrabalhoConclusao[]>([]);
+	const [escolhido, setEscolhido] = useState<number | null>(null);
+	const [carregando, setCarregando] = useState(true);
+	const [etapaAtual, setEtapaAtual] = useState(0);
+
+	useEffect(() => {
+		let ativo = true;
+		setCarregando(true);
+		trabalhoConclusaoService
+			.getMeusTrabalhosNoPeriodo(periodo)
+			.then((lista) => {
+				if (!ativo) return;
+				// Fase mais adiantada primeiro (TCC II antes do projeto).
+				const ordenados = [...lista].sort((a, b) => b.fase - a.fase || b.id - a.id);
+				setTccs(ordenados);
+				setEscolhido(ordenados[0]?.id ?? null);
+			})
+			.catch(() => ativo && setTccs([]))
+			.finally(() => ativo && setCarregando(false));
+		return () => {
+			ativo = false;
+		};
+	}, [periodo.ano, periodo.semestre]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	if (carregando) {
 		return (
@@ -26,7 +48,7 @@ export default function TccConsulta({ periodo }: { periodo: AnoSemestre }) {
 		);
 	}
 
-	if (!tcc) {
+	if (!escolhido) {
 		return (
 			<Surface className="card">
 				<EmptyState
@@ -38,80 +60,30 @@ export default function TccConsulta({ periodo }: { periodo: AnoSemestre }) {
 		);
 	}
 
-	const orientador = (tcc.orientacoes ?? tcc.Orientacoes ?? []).find((o) => o.orientador)?.docente;
-	const defesas: Defesa[] = (tcc.defesas ?? tcc.Defesas ?? []).filter((d) => Number(d.fase) === Number(tcc.fase));
-	const banca = defesas.filter((d) => !d.orientador);
-	const dataDefesa = dataBr(defesas.find((d) => d.data_defesa)?.data_defesa ?? null);
-	const notas = defesas.map((d) => d.avaliacao).filter((n): n is number => n !== null);
-	const media = notas.length ? notas.reduce((a, b) => a + Number(b), 0) / notas.length : null;
-	const aprovado = tcc.fase === 2 ? tcc.aprovado_tcc : tcc.aprovado_projeto;
-
-	return (
-		<>
-			<Surface className="student-offer card">
-				<div>
-					<span>CONSULTA · {rotulo}</span>
-					<h1>{tcc.fase === 2 ? "TCC (TCC II)" : "Projeto (TCC I)"}</h1>
-					<p>{[tcc.curso?.nome, rotulo].filter(Boolean).join(" · ")}</p>
-				</div>
-				<StatusChip type={aprovado ? "success" : "neutral"}>{aprovado ? "Aprovado" : rotuloEtapa(tcc.etapa ?? 0, tcc.fase)}</StatusChip>
-			</Surface>
-			<div className="inline-banner" role="status" style={{ margin: "0 0 16px", alignItems: "center" }}>
-				<Icon name="visibility" size={18} />
-				<span>Você está consultando um período anterior; nada pode ser alterado aqui. Para seguir com seu TCC, volte ao período atual no topo.</span>
-			</div>
-			<Surface component="section" className="card" style={{ padding: 24 }}>
-				<div className="orientation-content-preview" style={{ margin: 0 }}>
-					<div>
-						<span>PERÍODO</span>
-						<strong>
-							{rotulo} · <PhaseChip fase={tcc.fase} />
-						</strong>
-					</div>
-					<div>
-						<span>ORIENTADOR</span>
-						<strong>{orientador?.nome ?? orientador?.codigo ?? "—"}</strong>
-					</div>
-					{tcc.titulo && (
-						<div>
-							<span>TÍTULO</span>
-							<strong>{tcc.titulo}</strong>
-						</div>
-					)}
-					{tcc.tema && (
-						<div>
-							<span>TEMA</span>
-							<p>{tcc.tema}</p>
-						</div>
-					)}
-					{tcc.resumo && (
-						<div>
-							<span>RESUMO</span>
-							<p>{tcc.resumo}</p>
-						</div>
-					)}
-					<div>
-						<span>DEFESA</span>
-						<strong>{dataDefesa ?? "Não agendada"}</strong>
-					</div>
-					<div>
-						<span>BANCA</span>
-						{banca.length ? (
-							<p>
-								{banca
-									.map((d) => `${d.membroBanca?.nome ?? d.membro_banca}${d.avaliacao !== null ? ` (${nota(d.avaliacao)})` : ""}`)
-									.join(" · ")}
-							</p>
-						) : (
-							<p>—</p>
-						)}
-					</div>
-					<div>
-						<span>NOTA MÉDIA</span>
-						<strong>{nota(media)}</strong>
-					</div>
-				</div>
-			</Surface>
-		</>
+	const aviso = (
+		<div className="inline-banner" role="status" style={{ margin: "0 0 16px", alignItems: "center", flexWrap: "wrap" }}>
+			<Icon name="visibility" size={18} />
+			<span style={{ flex: 1, minWidth: 220 }}>
+				Você está consultando {rotulo}; nada pode ser alterado aqui. Para seguir com seu TCC, volte ao período atual.
+			</span>
+			{tccs.length > 1 &&
+				tccs.map((t) => (
+					<Button
+						key={t.id}
+						variant={t.id === escolhido ? "secondary" : "tertiary"}
+						className="compact"
+						onClick={() => setEscolhido(t.id)}
+					>
+						{rotuloFase(t.fase)}
+					</Button>
+				))}
+			{atual && (
+				<Button variant="tertiary" icon="arrow_forward" className="compact" onClick={() => selecionar(atual)}>
+					Ir para {rotuloPeriodo(atual)}
+				</Button>
+			)}
+		</div>
 	);
+
+	return <JornadaTcc idTcc={escolhido} etapaAtual={etapaAtual} setEtapaAtual={setEtapaAtual} aviso={aviso} consultaPropria />;
 }

@@ -45,26 +45,21 @@ export async function definirOrientador({ idTcc, fase, novoCodigo, atual }: Troc
 	if (atual) await orientacaoService.deletarOrientacao(atual.idOrientacao);
 	if (!novoCodigo) return;
 
-	if (!atual) {
-		const conviteNovo = convites.find((c) => c.codigo_docente === novoCodigo);
-		if (!conviteNovo || conviteNovo.aceito === false) {
-			await orientacaoService.criarConvite(
-				orientacaoController.prepararConviteOrientacao(idTcc, fase, novoCodigo, "Informado pelo professor do CCR", true),
-			);
-		}
-	} else {
-		if (convites.some((c) => c.codigo_docente === atual.codigo)) {
-			await orientacaoService.deletarConvite(idTcc, atual.codigo, fase);
-		}
-		await orientacaoService.criarConvite(
-			orientacaoController.prepararConviteOrientacao(
-				idTcc,
-				fase,
-				novoCodigo,
-				`Alteração de orientação informada pelo professor do CCR de ${atual.codigo} para ${novoCodigo}`,
-				true,
-			),
-		);
+	if (atual && convites.some((c) => c.codigo_docente === atual.codigo)) {
+		await orientacaoService.deletarConvite(idTcc, atual.codigo, fase);
+	}
+
+	// Convite do novo docente: aceito, nada a fazer; pendente, a API o marca como aceito ao registrar a
+	// orientação (e encerra os demais pendentes); recusado, dá lugar a um convite já aceito (a chave
+	// do convite é TCC + docente + fase, então não dá para criar um segundo).
+	const existente = convites.find((c) => c.codigo_docente === novoCodigo);
+	const pendente = Boolean(existente && !existente.data_feedback);
+	if (!existente?.aceito && !pendente) {
+		if (existente) await orientacaoService.deletarConvite(idTcc, novoCodigo, fase);
+		const mensagem = atual
+			? `Alteração de orientação informada pelo professor do CCR de ${atual.codigo} para ${novoCodigo}`
+			: "Informado pelo professor do CCR";
+		await orientacaoService.criarConvite(orientacaoController.prepararConviteOrientacao(idTcc, fase, novoCodigo, mensagem, true));
 	}
 	await orientacaoService.criarOrientacao(orientacaoController.prepararOrientacao(novoCodigo, idTcc));
 }

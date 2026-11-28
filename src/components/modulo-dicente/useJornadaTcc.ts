@@ -95,6 +95,17 @@ export interface ContextoTcc {
 
 
 
+/** Orientador principal das orientações embutidas no TCC (GET /trabalho-conclusao/:id). */
+function orientadorDoTcc(tcc: TrabalhoLocal): { codigo: string; nome: string } | null {
+	const orientacoes =
+		((tcc.orientacoes ?? tcc.Orientacoes) as
+			| { orientador?: boolean; codigo_docente?: string; docente?: { codigo?: string; nome?: string | null } }[]
+			| undefined) ?? [];
+	const principal = orientacoes.find((o) => o.orientador);
+	const codigo = principal?.docente?.codigo ?? principal?.codigo_docente;
+	return codigo ? { codigo, nome: principal?.docente?.nome ?? codigo } : null;
+}
+
 interface ParametrosJornada {
 	etapaInicial?: number;
 	/**
@@ -130,6 +141,8 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 	const [convitesBanca, setConvitesBanca] = useState<ConviteLocal[]>([]);
 	// Todos os convites de orientação do TCC (histórico do passo "Aguardar aceite"), do mais recente ao mais antigo.
 	const [convitesOrientacao, setConvitesOrientacao] = useState<ConviteLocal[]>([]);
+	// Consulta: orientador cadastrado no TCC (alternativa quando não há convite de orientação).
+	const [orientacaoRegistrada, setOrientacaoRegistrada] = useState<{ codigo: string; nome: string } | null>(null);
 	const [openConviteBancaModal, setOpenConviteBancaModal] = useState(false);
 	const [openConviteBancaFinalModal, setOpenConviteBancaFinalModal] =
 		useState(false);
@@ -178,8 +191,9 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 			etapaSalva: Number(trabalhoConclusao?.etapa ?? 0),
 			totalEtapas: getEtapasValidas().length,
 			aprovado: Boolean(fase === 2 ? trabalhoConclusao?.aprovado_tcc : trabalhoConclusao?.aprovado_projeto),
-			convitePendente: Boolean(conviteExistente && conviteExistente.data_feedback === null),
-			temConviteOrientacao: convitesOrientacao.length > 0 || Boolean(conviteExistente),
+			// Com orientador já cadastrado, um convite pendente fica sem efeito.
+			convitePendente: Boolean(conviteExistente && conviteExistente.data_feedback === null && !orientacaoRegistrada),
+			temConviteOrientacao: convitesOrientacao.length > 0 || Boolean(conviteExistente) || Boolean(orientacaoRegistrada),
 			situacao: showCompletedMessage && tccAnterior ? "concluido" : !trabalhoConclusao && tccAnterior ? "anterior" : "jornada",
 			discente: (() => {
 				if (!trabalhoConclusao?.matricula) return null;
@@ -189,7 +203,13 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 			carregando: loading,
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [trabalhoConclusao, ofertaAtual, conviteExistente, convitesOrientacao, showCompletedMessage, tccAnterior, loading]);
+	}, [trabalhoConclusao, ofertaAtual, conviteExistente, convitesOrientacao, orientacaoRegistrada, showCompletedMessage, tccAnterior, loading]);
+
+	// Orientador do TCC: o do convite aceito ou, sem ele, o da orientação cadastrada (TCC importado ou
+	// orientação registrada pela coordenação).
+	const orientadorDefinido: { codigo: string; nome: string } | null = conviteExistente?.aceito
+		? { codigo: conviteExistente.codigo_docente, nome: conviteExistente.docente?.nome ?? conviteExistente.codigo_docente }
+		: orientacaoRegistrada;
 
 	const isEtapaFinalBloqueada = (tcc: TrabalhoLocal | null) => {
 		if (!tcc) return false;
@@ -355,7 +375,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 						onEtapaChange(etapaBanco);
 					}
 
-					await carregarConvites(tccCompleto.id);
+					await Promise.all([carregarConvites(tccCompleto.id), carregarOrientacao(tccCompleto.id)]);
 				} else {
 					// TCC de semestre anterior — aplicar regras de importação
 					setTccAnterior(tcc);
@@ -388,6 +408,19 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 	};
 
 	/**
+	 * Período atual: o TCC da jornada vem sem as orientações; busca-as pelo id (GET /trabalho-conclusao/:id)
+	 * para que um orientador cadastrado sem convite libere a etapa 0.
+	 */
+	const carregarOrientacao = async (id: number) => {
+		try {
+			const resp = await axiosInstance.get<{ trabalho?: TrabalhoLocal }>(`/trabalho-conclusao/${id}`);
+			setOrientacaoRegistrada(resp?.trabalho ? orientadorDoTcc(resp.trabalho) : null);
+		} catch {
+			setOrientacaoRegistrada(null);
+		}
+	};
+
+	/**
 	 * Modo consulta: carrega o TCC escolhido pela equipe, com convites e defesas, sem nenhuma escrita
 	 * (sem oferta, sem criar TCC, sem propagar aprovação e sem o fluxo de TCC de período anterior).
 	 */
@@ -397,6 +430,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 		setConviteExistente(null);
 		setConvitesBanca([]);
 		setConvitesOrientacao([]);
+		setOrientacaoRegistrada(null);
 		setDefesasFase1([]);
 		setDefesasFase2([]);
 		setSelectedHorarioBancaFase1(null);
@@ -409,6 +443,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 			const tcc = resp?.trabalho;
 			if (!tcc?.id) throw new Error("TCC não encontrado");
 			setTrabalhoConclusao(tcc);
+			setOrientacaoRegistrada(orientadorDoTcc(tcc));
 			setFormData({
 				tema: tcc.tema || "",
 				titulo: tcc.titulo || "",
@@ -593,8 +628,8 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 	const validarEtapaAtual = (): boolean => {
 		switch (activeStep) {
 			case 0:
-				// Na etapa 0, só pode avançar se tiver um convite aceito
-				return Boolean(conviteExistente && conviteExistente.aceito === true);
+				// Na etapa 0, só pode avançar com orientador definido: convite aceito ou orientação cadastrada.
+				return Boolean(orientadorDefinido);
 			case 1:
 				return Boolean(formData.tema && formData.tema.trim().length > 0);
 			case 2:
@@ -885,9 +920,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 					: selectedHorarioBancaFase2;
 			if (horarioEscolhido && trabalhoConclusao) {
 				try {
-					const codigoOrientador = conviteExistente?.aceito
-						? conviteExistente.codigo_docente
-						: null;
+					const codigoOrientador = orientadorDefinido?.codigo ?? null;
 					const membrosAceitosFase = convitesBanca
 						.filter((c) => c.aceito === true && !!c.data_feedback)
 						.filter((c) =>
@@ -1278,6 +1311,8 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 		conviteExistente,
 		convitesBanca,
 		convitesOrientacao,
+		orientacaoRegistrada,
+		orientadorDefinido,
 		openConviteBancaModal,
 		openConviteBancaFinalModal,
 		tccAnterior,

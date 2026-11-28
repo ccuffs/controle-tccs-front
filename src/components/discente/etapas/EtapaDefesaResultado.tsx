@@ -16,6 +16,10 @@ interface EtapaDefesaResultadoProps {
 	defesas: DefesaDaFase[];
 	/** aprovado_projeto (fase 1) ou aprovado_tcc (fase 2). */
 	aprovado: boolean;
+	/** Consulta (sem ações): textos sem orientar o próximo passo. */
+	somenteLeitura?: boolean;
+	/** Consulta pela equipe (textos em terceira pessoa); sem isso, os textos falam com o discente. */
+	equipe?: boolean;
 }
 
 const MEDIA_APROVACAO = 6;
@@ -31,15 +35,21 @@ const dataLonga = (iso: string) => {
  * média e situação. A aprovação oficial vem do TCC (aprovado_projeto / aprovado_tcc);
  * a média segue a mesma regra da tela de avaliações do docente (≥ 6,0).
  */
-export default function EtapaDefesaResultado({ fase, defesas, aprovado }: EtapaDefesaResultadoProps) {
+export default function EtapaDefesaResultado({ fase, defesas, aprovado, somenteLeitura = false, equipe = false }: EtapaDefesaResultadoProps) {
 	const agendada = defesas.find((d) => d.data_defesa);
 
 	if (!agendada?.data_defesa) {
 		return (
 			<EmptyState
 				icon="workspace_premium"
-				title="Sua defesa será exibida aqui"
-				text="Agende a defesa na etapa anterior. Depois dela, consulte notas, média e resultado final."
+				title={somenteLeitura ? "Defesa não agendada" : "Sua defesa será exibida aqui"}
+				text={
+					equipe
+						? "A defesa deste TCC não foi agendada. Depois dela, aparecem aqui notas, média e resultado final."
+						: somenteLeitura
+							? "A defesa deste TCC não foi agendada."
+							: "Agende a defesa na etapa anterior. Depois dela, consulte notas, média e resultado final."
+				}
 			/>
 		);
 	}
@@ -111,8 +121,14 @@ export default function EtapaDefesaResultado({ fase, defesas, aprovado }: EtapaD
 					<Icon name="workspace_premium" />
 					<span>
 						{fase === 1
-							? "Projeto aprovado! Na próxima oferta, você continua no TCC II com o mesmo trabalho."
-							: "TCC aprovado. Parabéns pela conclusão do seu Trabalho de Conclusão de Curso!"}
+							? equipe
+								? "Projeto aprovado. O discente segue no TCC II com o mesmo trabalho."
+								: somenteLeitura
+									? "Projeto aprovado. O TCC II segue com o mesmo trabalho."
+									: "Projeto aprovado! Na próxima oferta, você continua no TCC II com o mesmo trabalho."
+							: equipe
+								? "TCC aprovado."
+								: "TCC aprovado. Parabéns pela conclusão do seu Trabalho de Conclusão de Curso!"}
 					</span>
 				</div>
 			) : (

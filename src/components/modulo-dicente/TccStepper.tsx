@@ -21,6 +21,8 @@ interface TccStepperProps {
 	idTcc?: number;
 	/** Etapa 0 vista pelo passo "Aguardar aceite": histórico dos convites de orientação. */
 	vistaAceite?: boolean;
+	/** Consulta pelo próprio discente (período anterior): textos falam com ele, não com a equipe. */
+	consultaPropria?: boolean;
 	onEtapaChange?: (etapa: number) => void;
 	onContexto?: (contexto: ContextoTcc) => void;
 }
@@ -29,7 +31,14 @@ interface TccStepperProps {
  * Conteúdo da jornada do discente (tela "Meu TCC"): cada etapa do stepper é um componente em
  * components/discente/etapas; as regras ficam em useJornadaTcc. A página exibe oferta, passos e cabeçalho.
  */
-export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = false, onEtapaChange, onContexto }: TccStepperProps) {
+export default function TccStepper({
+	etapaInicial = 0,
+	idTcc,
+	vistaAceite = false,
+	consultaPropria = false,
+	onEtapaChange,
+	onContexto,
+}: TccStepperProps) {
 	const {
 		somenteLeitura,
 		activeStep,
@@ -46,6 +55,8 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 		conviteExistente,
 		convitesBanca,
 		convitesOrientacao,
+		orientacaoRegistrada,
+		orientadorDefinido,
 		openConviteBancaModal,
 		openConviteBancaFinalModal,
 		tccAnterior,
@@ -80,6 +91,16 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 		reabrirImportacao,
 	} = useJornadaTcc({ etapaInicial, idTcc, onEtapaChange, onContexto });
 
+	// Consulta pela equipe: textos em terceira pessoa (o próprio discente lê em segunda pessoa).
+	const equipe = somenteLeitura && !consultaPropria;
+	// Orientador cadastrado sem convite aceito: vale a orientação (um convite pendente fica sem efeito).
+	const orientacaoAlternativa = conviteExistente?.aceito ? null : orientacaoRegistrada;
+	// Para a banca, o orientador cadastrado sem convite conta como convite de orientação aceito.
+	const conviteOrientacaoBanca: typeof conviteExistente =
+		conviteExistente?.aceito || !orientadorDefinido
+			? conviteExistente
+			: ({ ...(conviteExistente ?? {}), codigo_docente: orientadorDefinido.codigo, aceito: true } as NonNullable<typeof conviteExistente>);
+
 	// Docente escolhido no catálogo da etapa 0 (pré-seleciona o diálogo de convite).
 	const [orientadorSugerido, setOrientadorSugerido] = useState<string | undefined>(undefined);
 
@@ -95,9 +116,8 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 	// Agendamento da defesa (etapa 5 no TCC I, 8 no TCC II): orientador e membros com convite aceito na fase.
 	const renderAgendarDefesa = (fase: 1 | 2) => {
 		if (!trabalhoConclusao) return null;
-		const orientador = conviteExistente?.aceito
-			? { codigo: conviteExistente.codigo_docente, nome: conviteExistente.docente?.nome ?? conviteExistente.codigo_docente }
-			: null;
+		// Convite aceito ou orientação cadastrada sem convite.
+		const orientador = orientadorDefinido;
 		const membros = convitesBanca
 			.filter((c) => c.aceito === true && !!c.data_feedback && c.fase === fase)
 			.map((c) => ({ codigo: c.codigo_docente, nome: c.docente?.nome ?? c.codigo_docente }));
@@ -122,6 +142,8 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 						<EtapaAguardarAceite
 							convites={convitesOrientacao}
 							somenteLeitura={somenteLeitura}
+							equipe={equipe}
+							orientacao={orientacaoAlternativa}
 							onVerConvite={() => {
 								setOrientadorSugerido(undefined);
 								handleOpenConviteModal();
@@ -143,6 +165,8 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 							handleOpenConviteModal();
 						}}
 						somenteLeitura={somenteLeitura}
+						equipe={equipe}
+						orientacao={orientacaoAlternativa}
 					/>
 				);
 			case 1:
@@ -162,6 +186,7 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 						convites={convitesBanca.filter((c) => c.fase === 1)}
 						onConvidar={handleOpenConviteBancaModal}
 						somenteLeitura={somenteLeitura}
+						equipe={equipe}
 					/>
 				);
 			case 5: {
@@ -169,7 +194,15 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 				if (!trabalhoConclusao) return null;
 				if (trabalhoConclusao.fase === 1) return renderAgendarDefesa(1);
 				// TCC II: resultado da defesa do projeto (fase 1).
-				return <EtapaDefesaResultado fase={1} defesas={defesasFase1} aprovado={Boolean(trabalhoConclusao.aprovado_projeto)} />;
+				return (
+					<EtapaDefesaResultado
+						fase={1}
+						defesas={defesasFase1}
+						aprovado={Boolean(trabalhoConclusao.aprovado_projeto)}
+						somenteLeitura={somenteLeitura}
+						equipe={equipe}
+					/>
+				);
 			}
 			case 6:
 				// Seminário de andamento: só existe no TCC II.
@@ -192,6 +225,7 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 						bancaProjeto={convitesBanca.filter((c) => c.fase === 1)}
 						onConvidar={handleOpenConviteBancaFinalModal}
 						somenteLeitura={somenteLeitura}
+						equipe={equipe}
 					/>
 				);
 			case 8:
@@ -214,7 +248,11 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 			<EmptyState
 				icon="error"
 				title="Não foi possível carregar este TCC"
-				text="O trabalho não foi encontrado ou você não tem acesso a ele. Escolha outro discente no topo ou volte à lista."
+				text={
+					consultaPropria
+						? "Tente de novo ou escolha outro período no seletor do topo."
+						: "O trabalho não foi encontrado ou você não tem acesso a ele. Escolha outro discente no topo ou volte à lista."
+				}
 			/>
 		);
 	}
@@ -271,6 +309,8 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 				fase={fase}
 				defesas={fase === 2 ? defesasFase2 : defesasFase1}
 				aprovado={Boolean(fase === 2 ? trabalhoConclusao.aprovado_tcc : trabalhoConclusao.aprovado_projeto)}
+				somenteLeitura={somenteLeitura}
+				equipe={equipe}
 			/>
 		);
 	};
@@ -388,7 +428,7 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 				idCurso={trabalhoConclusao.id_curso}
 				onConviteEnviado={handleConviteBancaEnviado}
 				convitesExistentes={convitesBanca.filter((c) => c.fase === 1)}
-				conviteOrientacao={conviteExistente}
+				conviteOrientacao={conviteOrientacaoBanca}
 				tipoConvite="banca_projeto"
 				docentesPreSelecionados={[]}
 			/>
@@ -399,7 +439,7 @@ export default function TccStepper({ etapaInicial = 0, idTcc, vistaAceite = fals
 				idCurso={trabalhoConclusao.id_curso}
 				onConviteEnviado={handleConviteBancaEnviado}
 				convitesExistentes={convitesBanca.filter((c) => c.fase === 2)}
-				conviteOrientacao={conviteExistente}
+				conviteOrientacao={conviteOrientacaoBanca}
 				tipoConvite="banca_trabalho"
 				// Banca final: os membros que aceitaram a banca do projeto vêm sugeridos.
 				docentesPreSelecionados={convitesBanca.filter((c) => c.fase === 1 && c.aceito === true).map((c) => c.codigo_docente)}

@@ -12,6 +12,8 @@ interface EtapaConviteBancaProps {
 	onConvidar: () => void;
 	/** Consulta da equipe: só a situação dos convites, sem botões de convite. */
 	somenteLeitura?: boolean;
+	/** Consulta pela equipe (textos em terceira pessoa); sem isso, os textos falam com o discente. */
+	equipe?: boolean;
 }
 
 const MEMBROS = 2;
@@ -31,7 +33,7 @@ const nomeDe = (c: Convite) => c.docente?.nome ?? c.codigo_docente;
  * a situação do convite e libera novos convites enquanto aceitos + pendentes < 2
  * (mesma regra do diálogo de convite).
  */
-export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], onConvidar, somenteLeitura = false }: EtapaConviteBancaProps) {
+export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], onConvidar, somenteLeitura = false, equipe = false }: EtapaConviteBancaProps) {
 	const aceitos = convites.filter((c) => situacao(c) === "aceito").length;
 	const pendentes = convites.filter((c) => situacao(c) === "pendente").length;
 	const recusados = convites.filter((c) => situacao(c) === "recusado").length;
@@ -52,7 +54,11 @@ export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], o
 			)}
 
 			{convites.length === 0 && somenteLeitura ? (
-				<EmptyState icon="groups" title="Nenhum membro convidado" text="O discente ainda não convidou membros para esta banca." />
+				<EmptyState
+					icon="groups"
+					title="Nenhum membro convidado"
+					text={equipe ? "O discente não convidou membros para esta banca." : "Você não convidou membros para esta banca."}
+				/>
 			) : convites.length === 0 ? (
 				<EmptyState
 					icon="groups"
