@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
+import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
 import { useOrigem, useVoltar } from "../../hooks/useVoltar";
 import { filtroComoTexto, rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
@@ -35,18 +35,23 @@ const formatarNota = (n: number | null) =>
 /** Acompanhamento de todos os TCCs do curso (imagem orientacoes.png). */
 export default function Orientacoes() {
 	const notificar = useNotice();
-	const [params] = useSearchParams();
+	// Filtros na URL: atalhos (ex.: Visão geral) abrem a lista já filtrada, e voltar a ela (pelo
+	// navegador ou pelo "Voltar" da jornada) ou recarregá-la mantém os filtros.
+	const [params, mudarFiltros] = useFiltrosUrl();
 	const { filtro, periodoEfetivo: selecionado } = usePeriodo();
 	const { ano, semestre, desde_ano, desde_semestre } = filtroComoTexto(filtro);
 	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
 	const perfil = usePerfilAtual() ?? "coordenacao";
 
-	const [busca, setBusca] = useState(params.get("q") ?? "");
+	const buscaUrl = params.get("q") ?? "";
+	const [busca, setBusca] = useState(buscaUrl);
 	const [buscaAplicada, setBuscaAplicada] = useState(busca);
-	// Filtros iniciais pela URL: atalhos (ex.: Visão geral) e o "Voltar" da jornada abrem a lista já filtrada.
-	const [curso, setCurso] = useState<string | null>(params.get("curso"));
+	// Curso: ausente na URL = padrão do usuário; vazio = todos os cursos.
+	const curso = params.get("curso");
+	const fase = params.get("fase") ?? "";
+	const setCurso = (valor: string | null) => mudarFiltros({ curso: valor });
+	const setFase = (valor: string) => mudarFiltros({ fase: valor || null });
 	const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-	const [fase, setFase] = useState(params.get("fase") ?? "");
 	const [pagina, setPagina] = useState(1);
 
 	const [resposta, setResposta] = useState<{ total: number; itens: ItemAcompanhamento[] }>({ total: 0, itens: [] });
@@ -59,20 +64,27 @@ export default function Orientacoes() {
 
 	const cursoEfetivo = curso ?? padrao;
 
-	// Origem para o "Voltar" das telas abertas daqui: esta lista com os filtros atuais.
+	// Origem para o "Voltar" das telas abertas daqui: esta lista (a URL já leva os filtros).
 	const voltar = useVoltar();
-	const filtrosUrl = new URLSearchParams();
-	if (busca) filtrosUrl.set("q", busca);
-	if (curso !== null) filtrosUrl.set("curso", curso);
-	if (fase) filtrosUrl.set("fase", fase);
-	const consulta = filtrosUrl.toString();
-	const origem = useOrigem("Orientações", { para: `/${perfil}/orientacoes${consulta ? `?${consulta}` : ""}` });
+	const origem = useOrigem("Orientações");
 
 	// Busca com pequeno atraso para não consultar a API a cada tecla.
 	useEffect(() => {
 		const t = setTimeout(() => setBuscaAplicada(busca), 350);
 		return () => clearTimeout(t);
 	}, [busca]);
+
+	// A busca aplicada vai para a URL; e a URL mudada por fora (ex.: menu lateral, sem filtros) vale para o campo.
+	useEffect(() => {
+		if (buscaAplicada !== buscaUrl) mudarFiltros({ q: buscaAplicada || null });
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [buscaAplicada]);
+	useEffect(() => {
+		if (buscaUrl === buscaAplicada) return;
+		setBusca(buscaUrl);
+		setBuscaAplicada(buscaUrl);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [buscaUrl]);
 
 	useEffect(() => setPagina(1), [buscaAplicada, cursoEfetivo, fase, ano, semestre]);
 
@@ -108,8 +120,7 @@ export default function Orientacoes() {
 	const filtrosAtivos = fase ? 1 : 0;
 	const limparFiltros = () => {
 		setBusca("");
-		setFase("");
-		setCurso(null);
+		mudarFiltros({ fase: null, curso: null });
 	};
 
 	const inicio = (pagina - 1) * POR_PAGINA;

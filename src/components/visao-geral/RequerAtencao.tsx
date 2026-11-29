@@ -14,12 +14,10 @@ type Painel = "estudantes" | "docentes";
 interface RequerAtencaoProps {
 	estudantes: EstudantePendenteBanca[];
 	docentes: DocenteSemDisponibilidade[];
-	/** URL da Visão geral com os filtros atuais, para o "Voltar" das telas abertas pelos atalhos. */
-	origemPara: string;
 }
 
 /** Bloco "Requer atenção" da Visão geral e o painel lateral com as listas. */
-export default function RequerAtencao({ estudantes, docentes, origemPara }: RequerAtencaoProps) {
+export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoProps) {
 	const navigate = useNavigate();
 	// Coordenador ou Administrador (mesmas telas): os atalhos ficam no perfil em que se está.
 	const perfil = usePerfilAtual() ?? "coordenacao";
@@ -29,7 +27,7 @@ export default function RequerAtencao({ estudantes, docentes, origemPara }: Requ
 	const [aberto, setAberto] = useState<Painel | null>(() =>
 		estadoNav.atencao === "estudantes" || estadoNav.atencao === "docentes" ? estadoNav.atencao : null,
 	);
-	const origem = useOrigem("Visão geral", { para: origemPara, extra: { atencao: aberto ?? undefined } });
+	const origem = useOrigem("Visão geral", { extra: { atencao: aberto ?? undefined } });
 	const fechar = () => {
 		setAberto(null);
 		// Tira o painel do estado da página para ele não reabrir ao recarregar.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
 import { useVoltar } from "../../hooks/useVoltar";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
@@ -61,8 +62,12 @@ export default function Defesas() {
 	const { filtro, periodoEfetivo: selecionado } = usePeriodo();
 	const { padrao } = useCursosCoordenacao();
 
-	const [status, setStatus] = useState("");
-	const [fase, setFase] = useState("");
+	// Filtros na URL: voltar a esta tela ou recarregá-la os mantém.
+	const [params, mudarFiltros] = useFiltrosUrl();
+	const status = params.get("status") ?? "";
+	const fase = params.get("fase") ?? "";
+	const setStatus = (valor: string) => mudarFiltros({ status: valor || null });
+	const setFase = (valor: string) => mudarFiltros({ fase: valor || null });
 	const [defesas, setDefesas] = useState<DefesaAgenda[]>([]);
 	const [carregando, setCarregando] = useState(true);
 	const [recarregar, setRecarregar] = useState(0);
@@ -128,10 +133,7 @@ export default function Defesas() {
 		}
 	};
 
-	const limpar = () => {
-		setStatus("");
-		setFase("");
-	};
+	const limpar = () => mudarFiltros({ status: null, fase: null });
 
 	return (
 		<>

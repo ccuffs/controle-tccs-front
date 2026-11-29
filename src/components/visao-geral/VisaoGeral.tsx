@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
+import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
 import { useOrigem } from "../../hooks/useVoltar";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
@@ -44,24 +44,22 @@ export default function VisaoGeral() {
 	const { periodoEfetivo: selecionado } = usePeriodo();
 	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
 
-	// Filtros iniciais pela URL: o "Voltar" das telas abertas por atalho daqui reabre o painel como estava.
-	const [params] = useSearchParams();
-	const [curso, setCurso] = useState<string | null>(params.get("curso"));
-	const [fase, setFase] = useState(params.get("fase") ?? "");
-	const [meses, setMeses] = useState(params.get("meses") === "12" ? 12 : 6);
-	const [ordemOrientandos, setOrdemOrientandos] = useState(params.get("ordem_orientandos") === "1");
-	const [ordemBancas, setOrdemBancas] = useState(params.get("ordem_bancas") === "1");
+	// Filtros na URL: voltar a esta tela (pelo navegador ou pelo "Voltar" das telas abertas por
+	// atalho daqui) ou recarregá-la os mantém. Curso: ausente = padrão do usuário; vazio = todos.
+	const [params, mudarFiltros] = useFiltrosUrl();
+	const curso = params.get("curso");
+	const fase = params.get("fase") ?? "";
+	const meses = params.get("meses") === "12" ? 12 : 6;
+	const ordemOrientandos = params.get("ordem_orientandos") === "1";
+	const ordemBancas = params.get("ordem_bancas") === "1";
+	const setCurso = (valor: string) => mudarFiltros({ curso: valor });
+	const setFase = (valor: string) => mudarFiltros({ fase: valor || null });
+	const setMeses = (valor: number) => mudarFiltros({ meses: valor === 6 ? null : String(valor) });
+	const inverterOrientandos = () => mudarFiltros({ ordem_orientandos: ordemOrientandos ? null : "1" });
+	const inverterBancas = () => mudarFiltros({ ordem_bancas: ordemBancas ? null : "1" });
 
-	// Origem para o "Voltar" das telas abertas daqui: esta tela com os filtros atuais.
-	const filtrosUrl = new URLSearchParams();
-	if (curso !== null) filtrosUrl.set("curso", curso);
-	if (fase) filtrosUrl.set("fase", fase);
-	if (meses !== 6) filtrosUrl.set("meses", String(meses));
-	if (ordemOrientandos) filtrosUrl.set("ordem_orientandos", "1");
-	if (ordemBancas) filtrosUrl.set("ordem_bancas", "1");
-	const consulta = filtrosUrl.toString();
-	const paraAqui = `/${perfil}/visao-geral${consulta ? `?${consulta}` : ""}`;
-	const origem = useOrigem("Visão geral", { para: paraAqui });
+	// Origem para o "Voltar" das telas abertas daqui (a URL já leva os filtros).
+	const origem = useOrigem("Visão geral");
 
 	const cursoEfetivo = curso ?? padrao;
 	const filtros: FiltrosPainel | null = selecionado
@@ -72,8 +70,7 @@ export default function VisaoGeral() {
 	const pontosConvites = useConvitesPorMes(filtros, meses);
 
 	const limpar = () => {
-		setCurso(null);
-		setFase("");
+		mudarFiltros({ curso: null, fase: null });
 	};
 
 	const o = dados.orientadores;
@@ -120,7 +117,7 @@ export default function VisaoGeral() {
 				</FilterField>
 			</FilterBar>
 
-			<RequerAtencao estudantes={dados.estudantesPendentes} docentes={dados.docentesSemDisponibilidade} origemPara={paraAqui} />
+			<RequerAtencao estudantes={dados.estudantesPendentes} docentes={dados.docentesSemDisponibilidade} />
 
 			<div className="kpi-grid">
 				<KpiCard
@@ -208,7 +205,7 @@ export default function VisaoGeral() {
 						<ActionIconButton
 							className="icon-button"
 							aria-label="Inverter ordenação"
-							onClick={() => setOrdemOrientandos((x) => !x)}
+							onClick={inverterOrientandos}
 						>
 							<Icon name="sort" />
 						</ActionIconButton>
@@ -221,7 +218,7 @@ export default function VisaoGeral() {
 							<h2>Bancas aceitas por docente</h2>
 							<p>Participações confirmadas em {selecionado ? `${selecionado.ano}/${selecionado.semestre}` : "—"}</p>
 						</div>
-						<ActionIconButton className="icon-button" aria-label="Inverter ordenação" onClick={() => setOrdemBancas((x) => !x)}>
+						<ActionIconButton className="icon-button" aria-label="Inverter ordenação" onClick={inverterBancas}>
 							<Icon name="sort" />
 						</ActionIconButton>
 					</div>
