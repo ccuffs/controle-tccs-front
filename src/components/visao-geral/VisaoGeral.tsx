@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { useOrigem } from "../../hooks/useVoltar";
 import { usePeriodo } from "../../contexts/PeriodoContext";
@@ -40,16 +40,28 @@ export default function VisaoGeral() {
 	const navigate = useNavigate();
 	// Coordenador ou Administrador (mesmas telas): os atalhos ficam no perfil em que se está.
 	const perfil = usePerfilAtual() ?? "coordenacao";
-	const origem = useOrigem("Visão geral");
 	const notificar = useNotice();
 	const { periodoEfetivo: selecionado } = usePeriodo();
 	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
 
-	const [curso, setCurso] = useState<string | null>(null);
-	const [fase, setFase] = useState("");
-	const [meses, setMeses] = useState(6);
-	const [ordemOrientandos, setOrdemOrientandos] = useState(false);
-	const [ordemBancas, setOrdemBancas] = useState(false);
+	// Filtros iniciais pela URL: o "Voltar" das telas abertas por atalho daqui reabre o painel como estava.
+	const [params] = useSearchParams();
+	const [curso, setCurso] = useState<string | null>(params.get("curso"));
+	const [fase, setFase] = useState(params.get("fase") ?? "");
+	const [meses, setMeses] = useState(params.get("meses") === "12" ? 12 : 6);
+	const [ordemOrientandos, setOrdemOrientandos] = useState(params.get("ordem_orientandos") === "1");
+	const [ordemBancas, setOrdemBancas] = useState(params.get("ordem_bancas") === "1");
+
+	// Origem para o "Voltar" das telas abertas daqui: esta tela com os filtros atuais.
+	const filtrosUrl = new URLSearchParams();
+	if (curso !== null) filtrosUrl.set("curso", curso);
+	if (fase) filtrosUrl.set("fase", fase);
+	if (meses !== 6) filtrosUrl.set("meses", String(meses));
+	if (ordemOrientandos) filtrosUrl.set("ordem_orientandos", "1");
+	if (ordemBancas) filtrosUrl.set("ordem_bancas", "1");
+	const consulta = filtrosUrl.toString();
+	const paraAqui = `/${perfil}/visao-geral${consulta ? `?${consulta}` : ""}`;
+	const origem = useOrigem("Visão geral", { para: paraAqui });
 
 	const cursoEfetivo = curso ?? padrao;
 	const filtros: FiltrosPainel | null = selecionado
@@ -108,7 +120,7 @@ export default function VisaoGeral() {
 				</FilterField>
 			</FilterBar>
 
-			<RequerAtencao estudantes={dados.estudantesPendentes} docentes={dados.docentesSemDisponibilidade} />
+			<RequerAtencao estudantes={dados.estudantesPendentes} docentes={dados.docentesSemDisponibilidade} origemPara={paraAqui} />
 
 			<div className="kpi-grid">
 				<KpiCard
