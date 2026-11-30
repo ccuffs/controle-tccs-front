@@ -26,6 +26,7 @@ type AuthAction =
 	| {
 			type: "SET_PERMISSOES";
 			payload: {
+				usuario?: Usuario;
 				permissoesUsuario: Permissao[];
 				gruposUsuario?: Grupo[];
 				temConsultaTodos: boolean;
@@ -94,6 +95,8 @@ const authReducer = (state: AuthState, action: AuthAction): AuthState => {
 		case "SET_PERMISSOES":
 			return {
 				...state,
+				// /auth/me traz dados que a resposta do login não traz (ex.: cursos da coordenação).
+				usuario: action.payload.usuario ?? state.usuario,
 				permissoesUsuario: action.payload.permissoesUsuario,
 				gruposUsuario: action.payload.gruposUsuario || [],
 				temConsultaTodos: action.payload.temConsultaTodos,
@@ -149,6 +152,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 			dispatch({
 				type: "SET_PERMISSOES",
 				payload: {
+					usuario: dadosUsuario,
 					permissoesUsuario: dadosUsuario.permissoes || [],
 					gruposUsuario: dadosUsuario.grupos || [],
 					temConsultaTodos: dadosUsuario.temConsultaTodos || false,
