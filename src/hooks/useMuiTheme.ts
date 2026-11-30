@@ -46,6 +46,19 @@ export function useMuiTheme(mode: ThemeMode): Theme {
 						},
 					},
 				},
+				// Texto de ajuda abaixo do campo igual ao <small> do design (9px, cor suave, alinhado ao rótulo),
+				// em vez dos 12px recuados padrão do MUI.
+				MuiFormHelperText: {
+					styleOverrides: {
+						root: {
+							fontSize: 9,
+							lineHeight: 1.4,
+							margin: "5px 0 0",
+							color: "var(--subtle)",
+							"&.Mui-error": { color: "var(--danger)" },
+						},
+					},
+				},
 				// Opções dos selects e dos menus no mesmo tamanho dos campos.
 				MuiMenuItem: { styleOverrides: { root: { fontSize: 14 } } },
 				MuiDialog: { styleOverrides: { paper: { borderRadius: 14 } } },

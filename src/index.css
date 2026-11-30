@@ -142,6 +142,10 @@
 @media(max-width:520px){.defense-facts{grid-template-columns:1fr}.defense-facts>div{border-right:0;border-bottom:1px solid var(--border)}.defense-facts>div:last-child{border-bottom:0}.defense-actions .button{flex:1}.defense-person{flex-wrap:wrap}}
 @media(max-width:520px){.attention-detail-row{align-items:flex-start;flex-wrap:wrap}.attention-detail-row .button{margin-left:44px}.ranking-chart{height:175px}}
 
+/* MUI integration: o contorno do OutlinedInput já marca o foco; o anel global de input/textarea:focus
+   (especificidade maior que a classe do MUI) aparecia dentro do campo, como uma segunda borda. */
+.MuiInputBase-input:focus{box-shadow:none}
+
 /* MUI integration: the search shell owns the border and the nested field stays visually flat. */
 .search>.MuiFormControl-root{flex:1;min-width:0}
 .search .MuiOutlinedInput-root{height:38px;background:transparent;padding:0}
