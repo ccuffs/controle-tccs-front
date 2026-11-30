@@ -298,3 +298,57 @@ mark.realce{background:rgba(253,174,22,.32);color:inherit;border-radius:3px;padd
 .dark .slot.defense.own,.dark .calendar-legend .busy-swatch.own{background:color-mix(in srgb,var(--orange) 13%,var(--warning-bg))}
 /* O MUI zera a margem do botão; o espaço abaixo do card de defesa segue o dos demais horários (49px em linha de 57px) */
 .calendar-grid .slot.defense{margin:0 0 8px}
+/* Controle segmentado (SegmentedControl), ex.: "Agrupado por docente | Lista" na barra da tabela. */
+.segmented.MuiToggleButtonGroup-root{height:40px;padding:3px;gap:2px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);flex:none}
+.segmented .MuiToggleButton-root{border:0!important;border-radius:6px!important;margin:0!important;padding:0 11px;gap:5px;font-size:12px;font-weight:600;line-height:1;color:var(--muted);text-transform:none;white-space:nowrap}
+.segmented .MuiToggleButton-root:hover{background:var(--surface-2)}
+.segmented .MuiToggleButton-root.Mui-selected,.segmented .MuiToggleButton-root.Mui-selected:hover{background:var(--teal-50);color:var(--teal-700)}
+.dark .segmented .MuiToggleButton-root.Mui-selected,.dark .segmented .MuiToggleButton-root.Mui-selected:hover{background:#18383a;color:var(--teal-300)}
+.segmented .MuiToggleButton-root.Mui-focusVisible{outline:2px solid var(--teal-600);outline-offset:-2px}
+.table-toolbar>.segmented{align-self:flex-end}
+@media(max-width:520px){.table-toolbar .segmented{order:1;flex-basis:100%}.table-toolbar .segmented .MuiToggleButton-root{flex:1}}
+
+/* Tabela agrupada (GroupedTable): células mescladas por grupo e subgrupo, como numa planilha. */
+.grouped-table .MuiTableCell-root{border-bottom:0}.grouped-table .MuiTableHead-root .MuiTableCell-root{white-space:nowrap}
+.grouped-table .MuiTableBody-root .MuiTableCell-root{padding:12px 14px;border-top:1px solid var(--border)}
+.grouped-table th:first-child,.grouped-table td:first-child{width:auto}
+.grouped-table .MuiTableBody-root tr.group-start>.MuiTableCell-root{border-top-color:var(--border-strong)}
+.grouped-table .MuiTableBody-root tr:first-child>.MuiTableCell-root{border-top-color:var(--border)}
+.grouped-table .MuiTableCell-root.grouped-cell{vertical-align:top}
+.grouped-table .MuiTableCell-root.merge-right{border-right:1px solid var(--border)}
+.grouped-table .MuiTableCell-root.merge-left{border-left:1px solid var(--border)}
+.grouped-table .MuiTableCell-root.group-cell{background:color-mix(in srgb,var(--surface-2) 60%,var(--surface))}
+/* Destaca só a linha (células por linha), não o grupo mesclado. */
+.grouped-table tr:has(>.row-cell:hover)>.row-cell{background:var(--surface-2)}
+.grouped-table .MuiTableCell-root.description-cell{max-width:none}
+
+/* Cartões por grupo da tabela agrupada no celular. */
+.grouped-cards{display:flex;flex-direction:column}
+.grouped-card+.grouped-card{border-top:1px solid var(--border-strong)}
+.grouped-card-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 14px;padding:14px;background:color-mix(in srgb,var(--surface-2) 60%,var(--surface))}
+.grouped-card-section{border-top:1px solid var(--border);padding:10px 14px 0}
+.grouped-card-section-head{margin-bottom:2px}
+.grouped-card-row{display:flex;align-items:center;gap:8px;padding:10px 0;font-size:13px;line-height:1.4}
+.grouped-card-row+.grouped-card-row{border-top:1px solid var(--border)}
+.grouped-card-row-body{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.grouped-card-actions{flex:none}
+
+/* Conteúdo das células da tela de Temas no modo agrupado. */
+.grupo-docente{display:flex;align-items:flex-start;gap:9px}.grupo-docente>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.grupo-docente strong{font-size:12px;line-height:1.35}
+.grupo-resumo{font-size:10px;color:var(--muted);font-weight:400}
+.grupo-area{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.grupo-area .chip{max-width:100%;height:auto;white-space:normal}
+.grupo-area .chip .MuiChip-label{white-space:normal;overflow:visible}
+.vagas-docente{display:flex;flex-direction:column;gap:4px}.vagas-docente strong{font-size:12px;font-variant-numeric:tabular-nums}
+.vagas-docente>span{font-size:10px;color:var(--muted);line-height:1.35}
+.vagas-docente .mini-progress{max-width:110px;width:100%}
+.vagas-docente.lotado .mini-progress i{background:var(--warning)}
+.vagas-docente.lotado>span{color:var(--warning);font-weight:700}
+.grouped-card-head .vagas-docente{align-items:flex-end;text-align:right;min-width:110px}.grouped-card-head>.grouped-card-cell:last-child:not(:first-child){margin-left:auto}
+.grouped-card-head .vagas-compartilhadas{display:none}
+.grouped-card-row .description-cell{max-width:none}
+/* Meus temas (orientador) no modo agrupado por área: interruptor de status na linha. */
+.tema-status-switch{display:inline-flex;align-items:center;gap:2px;color:var(--muted);font-size:11px;cursor:pointer}
+/* Tabela agrupada sem subgrupos visíveis (só grupo e linhas): sem cabeçalho de seção vazio nos cartões. */
+.grouped-card-section-head:empty{display:none}

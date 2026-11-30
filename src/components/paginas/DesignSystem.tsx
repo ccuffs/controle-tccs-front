@@ -1,16 +1,21 @@
+import { useState } from "react";
 import { Skeleton } from "@mui/material";
 import {
 	ActionIconButton,
 	Button,
 	Card,
 	EmptyState,
+	GroupedTable,
 	Icon,
 	Input,
 	PageHeader,
 	PhaseChip,
+	SegmentedControl,
 	Select,
 	StatusChip,
 	Surface,
+	type GroupedTableColumn,
+	type GroupedTableGroup,
 } from "../ui";
 
 const CORES: [string, string][] = [
@@ -25,8 +30,51 @@ const CORES: [string, string][] = [
 	["#3478B8", "Informação"],
 ];
 
+interface ItemExemplo {
+	id: number;
+	titulo: string;
+	ativo: boolean;
+}
+
+/** Exemplo da tabela agrupada: docente → área → tema. */
+const GRUPOS_EXEMPLO: GroupedTableGroup<ItemExemplo, string, string>[] = [
+	{
+		key: "ana",
+		data: "Ana Souza",
+		subgroups: [
+			{
+				key: 1,
+				data: "Banco de Dados",
+				rows: [
+					{ id: 1, titulo: "Bancos NoSQL para séries temporais", ativo: true },
+					{ id: 2, titulo: "Integração de dados abertos", ativo: false },
+				],
+			},
+			{ key: 2, data: "Engenharia de Software", rows: [{ id: 3, titulo: "Testes de mutação em sistemas legados", ativo: true }] },
+		],
+	},
+	{
+		key: "bruno",
+		data: "Bruno Lima",
+		subgroups: [{ key: 3, data: "Redes de Computadores", rows: [{ id: 4, titulo: "Protocolos para IoT", ativo: true }] }],
+	},
+];
+
+const COLUNAS_EXEMPLO: GroupedTableColumn<ItemExemplo, string, string>[] = [
+	{ key: "grupo", header: "Grupo", level: "group", width: 180, render: (g) => <strong>{g.data}</strong> },
+	{ key: "subgrupo", header: "Subgrupo", level: "subgroup", width: 200, render: (s) => <StatusChip type="info">{s.data}</StatusChip> },
+	{ key: "item", header: "Linha", level: "row", className: "description-cell", render: (i) => i.titulo },
+	{
+		key: "status",
+		header: "Status",
+		level: "row",
+		render: (i) => <StatusChip type={i.ativo ? "success" : "neutral"}>{i.ativo ? "Ativo" : "Inativo"}</StatusChip>,
+	},
+];
+
 /** Vitrine dos tokens e componentes de `components/ui` (rota interna, só ADMIN). */
 export default function DesignSystem() {
+	const [modo, setModo] = useState<"agrupado" | "lista">("agrupado");
 	return (
 		<>
 			<PageHeader
@@ -132,6 +180,30 @@ export default function DesignSystem() {
 							Externo
 						</StatusChip>
 					</div>
+				</Card>
+				<Card className="card component-showcase">
+					<h3>Controle segmentado</h3>
+					<div className="component-row">
+						<SegmentedControl
+							label="Modo de exibição"
+							value={modo}
+							onChange={setModo}
+							options={[
+								{ value: "agrupado", label: "Agrupado", icon: "account_tree" },
+								{ value: "lista", label: "Lista", icon: "view_list" },
+							]}
+						/>
+					</div>
+				</Card>
+				<Card className="card component-showcase">
+					<h3>Tabela agrupada</h3>
+					<GroupedTable
+						columns={COLUNAS_EXEMPLO}
+						groups={GRUPOS_EXEMPLO}
+						getRowKey={(i) => i.id}
+						totalGroups={GRUPOS_EXEMPLO.length}
+						summary="2 grupos · 4 linhas"
+					/>
 				</Card>
 				<Card className="card component-showcase">
 					<h3>Estados</h3>

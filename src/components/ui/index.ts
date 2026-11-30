@@ -14,6 +14,8 @@ export { ChartTooltip, RankingChart, type RankingItem } from "./charts";
 export { FilterBar, FilterField } from "./FilterBar";
 export { TableToolbar, AdvancedFilters } from "./TableToolbar";
 export { DataTable, type DataTableColumn } from "./DataTable";
+export { GroupedTable, type GroupedTableColumn, type GroupedTableGroup, type GroupedTableSubgroup } from "./GroupedTable";
+export { SegmentedControl, type SegmentedOption } from "./SegmentedControl";
 export { SideDrawer } from "./SideDrawer";
 export { ModalDialog } from "./ModalDialog";
 export { SaveBar } from "./SaveBar";

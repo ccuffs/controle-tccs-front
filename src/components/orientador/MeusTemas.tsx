@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Switch } from "@mui/material";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
+import { useListaLocal } from "../../hooks/useListaLocal";
+import { useModoExibicao } from "../../hooks/useModoExibicao";
 import { rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
 import temasTccService from "../../services/temas-tcc-service";
 import type { OrientadorCurso } from "../../types/curso";
@@ -12,16 +14,20 @@ import {
 	Card,
 	ConfirmDialog,
 	EmptyState,
+	GroupedTable,
 	Icon,
 	Input,
 	ModalDialog,
 	PageHeader,
 	RowActions,
+	SegmentedControl,
 	Select,
 	StatusChip,
 	Surface,
 	Textarea,
 	useNotice,
+	type GroupedTableColumn,
+	type GroupedTableGroup,
 } from "../ui";
 
 const NOVA_AREA = "__nova__";
@@ -32,6 +38,27 @@ interface Formulario {
 	area: string;
 	novaArea: string;
 	descricao: string;
+}
+
+const MODOS = ["agrupado", "lista"] as const;
+const AREAS_POR_PAGINA = 8;
+
+/** Grupo por área; o orientador só vê os próprios temas, então não há nível de docente (um subgrupo por área). */
+type GrupoArea = GroupedTableGroup<TemaTcc, string, null>;
+
+const comparar = (a: string, b: string) => a.localeCompare(b, "pt-BR");
+const plural = (n: number, singular: string, varios: string) => `${n} ${n === 1 ? singular : varios}`;
+
+function agruparPorArea(temas: TemaTcc[]): GrupoArea[] {
+	const areas = new Map<number, TemaTcc[]>();
+	for (const tema of temas) areas.set(tema.id_area_tcc, [...(areas.get(tema.id_area_tcc) ?? []), tema]);
+	return [...areas]
+		.map(([id, lista]) => ({
+			key: id,
+			data: lista[0]?.areaTcc?.descricao ?? "—",
+			subgroups: [{ key: id, data: null, rows: [...lista].sort((a, b) => comparar(a.descricao, b.descricao)) }],
+		}))
+		.sort((a, b) => comparar(a.data, b.data));
 }
 
 const atualizadoEm = (iso?: string) =>
@@ -54,6 +81,7 @@ export default function MeusTemas() {
 	const [form, setForm] = useState<Formulario | null>(null);
 	const [remover, setRemover] = useState<TemaTcc | null>(null);
 	const [ocupado, setOcupado] = useState(false);
+	const [modo, alterarModo] = useModoExibicao("meus_temas_modo", "agrupado", MODOS);
 
 	useEffect(() => {
 		if (!codigo) return;
@@ -88,6 +116,9 @@ export default function MeusTemas() {
 	}, [codigo, curso, periodoEfetivo?.ano, periodoEfetivo?.semestre, recarregar, notificar]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const ocupadas = temas[0]?.vagasOcupadas ?? 0;
+
+	const grupos = useMemo(() => agruparPorArea(temas), [temas]);
+	const { visiveis: gruposVisiveis, pagina, setPagina } = useListaLocal(grupos, () => true, [grupos], AREAS_POR_PAGINA);
 
 	const salvarVagas = async () => {
 		const n = Number(vagas);
@@ -156,13 +187,72 @@ export default function MeusTemas() {
 		}
 	};
 
+	const abrirEdicao = (t: TemaTcc) => setForm({ id: t.id, area: String(t.id_area_tcc), novaArea: "", descricao: t.descricao });
+	const abrirNovo = () => setForm({ id: null, area: areas[0] ? String(areas[0].id) : "", novaArea: "", descricao: "" });
+
+	const colunasAgrupadas: GroupedTableColumn<TemaTcc, string, null>[] = [
+		{
+			key: "area",
+			header: "Área do TCC",
+			level: "group",
+			width: 240,
+			render: (g) => {
+				const total = g.subgroups.reduce((n, s) => n + s.rows.length, 0);
+				return (
+					<div className="grupo-area">
+						<StatusChip type="info">{g.data}</StatusChip>
+						<span className="grupo-resumo">{plural(total, "tema", "temas")}</span>
+					</div>
+				);
+			},
+		},
+		{
+			key: "descricao",
+			header: "Descrição",
+			level: "row",
+			className: "description-cell",
+			render: (t) => (
+				<>
+					{t.descricao}
+					{t.updatedAt && <span className="cell-subtitle">{atualizadoEm(t.updatedAt)}</span>}
+				</>
+			),
+		},
+		{
+			key: "status",
+			header: "Status",
+			level: "row",
+			width: 130,
+			render: (t) => (
+				<label className="tema-status-switch">
+					<Switch
+						checked={t.ativo}
+						onChange={(_, marcado) => alternarAtivo(t, marcado)}
+						color="primary"
+						size="small"
+						slotProps={{ input: { "aria-label": `Tema ativo: ${t.descricao}` } }}
+					/>
+					<span>{t.ativo ? "Ativo" : "Inativo"}</span>
+				</label>
+			),
+		},
+		{
+			key: "acoes",
+			header: "Ações",
+			level: "row",
+			actions: true,
+			width: 56,
+			render: (t) => <RowActions label="Ações do tema" onEdit={() => abrirEdicao(t)} onRemove={() => setRemover(t)} />,
+		},
+	];
+
 	return (
 		<>
 			<PageHeader
 				title="Meus temas"
 				description="Gerencie sua oferta de orientação por curso."
 				action={
-					<Button icon="add" onClick={() => setForm({ id: null, area: areas[0] ? String(areas[0].id) : "", novaArea: "", descricao: "" })} disabled={!curso}>
+					<Button icon="add" onClick={abrirNovo} disabled={!curso}>
 						Novo tema
 					</Button>
 				}
@@ -179,6 +269,15 @@ export default function MeusTemas() {
 						))}
 					</Select>
 				</label>
+				<SegmentedControl
+					label="Modo de exibição"
+					value={modo}
+					onChange={alterarModo}
+					options={[
+						{ value: "agrupado", label: "Agrupado por área", icon: "account_tree" },
+						{ value: "lista", label: "Lista", icon: "view_agenda" },
+					]}
+				/>
 			</div>
 			<Surface className="card offer-card">
 				<div>
@@ -197,8 +296,21 @@ export default function MeusTemas() {
 					</Button>
 				</div>
 			</Surface>
+			{modo === "agrupado" && temas.length > 0 && (
+				<GroupedTable
+					columns={colunasAgrupadas}
+					groups={gruposVisiveis}
+					getRowKey={(t) => t.id}
+					totalGroups={grupos.length}
+					page={pagina}
+					pageSize={AREAS_POR_PAGINA}
+					onPageChange={setPagina}
+					summary={`${plural(grupos.length, "área", "áreas")} · ${plural(temas.length, "tema", "temas")}`}
+					loading={carregando}
+				/>
+			)}
 			<div className="theme-list">
-				{temas.map((t) => (
+				{modo === "lista" && temas.map((t) => (
 					<Card className="card managed-theme" key={t.id}>
 						<div className="theme-symbol">
 							<Icon name="menu_book" />
@@ -218,7 +330,7 @@ export default function MeusTemas() {
 						</label>
 						<RowActions
 							label="Ações do tema"
-							onEdit={() => setForm({ id: t.id, area: String(t.id_area_tcc), novaArea: "", descricao: t.descricao })}
+							onEdit={() => abrirEdicao(t)}
 							onRemove={() => setRemover(t)}
 						/>
 					</Card>
@@ -230,7 +342,7 @@ export default function MeusTemas() {
 							title="Nenhum tema cadastrado"
 							text="Adicione temas para que os discentes encontrem sua oferta de orientação."
 							action="Novo tema"
-							onAction={() => setForm({ id: null, area: areas[0] ? String(areas[0].id) : "", novaArea: "", descricao: "" })}
+							onAction={abrirNovo}
 						/>
 					</Surface>
 				)}

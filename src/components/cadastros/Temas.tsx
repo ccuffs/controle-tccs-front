@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import { contemBusca, useListaLocal } from "../../hooks/useListaLocal";
+import { useModoExibicao } from "../../hooks/useModoExibicao";
 import { rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
 import temasTccService from "../../services/temas-tcc-service";
 import type { OrientadorCurso } from "../../types/curso";
@@ -8,15 +9,18 @@ import type { AreaTcc, TemaTcc } from "../../types/tema-tcc";
 import { getErrorMessage } from "../../utils/apiError";
 import {
 	AdvancedFilters,
+	Avatar,
 	AvisoPeriodoUnico,
 	Button,
 	ConfirmDialog,
 	DataTable,
 	FilterField,
+	GroupedTable,
 	Input,
 	PageHeader,
 	Realce,
 	RowActions,
+	SegmentedControl,
 	Select,
 	SideDrawer,
 	StatusChip,
@@ -24,9 +28,57 @@ import {
 	Textarea,
 	useNotice,
 	type DataTableColumn,
+	type GroupedTableColumn,
+	type GroupedTableGroup,
 } from "../ui";
 
 const NOVA_AREA = "__nova__";
+
+const MODOS = ["agrupado", "lista"] as const;
+const DOCENTES_POR_PAGINA = 8;
+
+interface DadosDocente {
+	nome: string;
+	/** Vagas do docente no curso e período, compartilhadas entre todos os temas dele. */
+	vagasOferta: number;
+	vagasOcupadas: number;
+	/** Temas do docente no curso (sem filtros), para a legenda das vagas. */
+	totalTemas: number;
+}
+
+type GrupoDocente = GroupedTableGroup<TemaTcc, DadosDocente, string>;
+
+const plural = (n: number, singular: string, varios: string) => `${n} ${n === 1 ? singular : varios}`;
+const comparar = (a: string, b: string) => a.localeCompare(b, "pt-BR");
+
+/** Agrupa os temas (já filtrados) por docente e, dentro dele, por área; tudo em ordem alfabética. */
+function agruparPorDocente(filtrados: TemaTcc[], todos: TemaTcc[]): GrupoDocente[] {
+	const docentes = new Map<string, Map<number, TemaTcc[]>>();
+	for (const tema of filtrados) {
+		const areas = docentes.get(tema.codigo_docente) ?? new Map<number, TemaTcc[]>();
+		docentes.set(tema.codigo_docente, areas);
+		areas.set(tema.id_area_tcc, [...(areas.get(tema.id_area_tcc) ?? []), tema]);
+	}
+	return [...docentes].map(([codigo, areas]): GrupoDocente => {
+		const primeiro = [...areas.values()][0]![0]!;
+		return {
+			key: codigo,
+			data: {
+				nome: primeiro.docente?.nome ?? codigo,
+				vagasOferta: primeiro.vagasOferta ?? 0,
+				vagasOcupadas: primeiro.vagasOcupadas ?? 0,
+				totalTemas: todos.filter((t) => t.codigo_docente === codigo).length,
+			},
+			subgroups: [...areas]
+				.map(([id, lista]) => ({
+					key: id,
+					data: lista[0]?.areaTcc?.descricao ?? "—",
+					rows: [...lista].sort((a, b) => comparar(a.descricao, b.descricao)),
+				}))
+				.sort((a, b) => comparar(a.data, b.data)),
+		};
+	}).sort((a, b) => comparar(a.data.nome, b.data.nome));
+}
 
 interface Formulario {
 	id: number | null;
@@ -49,6 +101,7 @@ export default function Temas() {
 	const [busca, setBusca] = useState("");
 	const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 	const [status, setStatus] = useState<"todos" | "ativos" | "inativos">("todos");
+	const [modo, alterarModo] = useModoExibicao("temas_modo", "agrupado", MODOS);
 
 	const [temas, setTemas] = useState<TemaTcc[]>([]);
 	const [orientadores, setOrientadores] = useState<OrientadorCurso[]>([]);
@@ -107,6 +160,15 @@ export default function Temas() {
 			(status === "todos" || (status === "ativos" ? t.ativo : !t.ativo)),
 		[busca, status, temas],
 	);
+
+	// Modo agrupado: os mesmos temas filtrados (a busca pelo nome do docente ou da área já traz
+	// todos os temas do grupo), paginados por docente.
+	const grupos = useMemo(() => agruparPorDocente(filtrados, temas), [filtrados, temas]);
+	const {
+		visiveis: gruposVisiveis,
+		pagina: paginaGrupos,
+		setPagina: setPaginaGrupos,
+	} = useListaLocal(grupos, () => true, [grupos], DOCENTES_POR_PAGINA);
 
 	const limparFiltros = () => {
 		setBusca("");
@@ -230,6 +292,98 @@ export default function Temas() {
 		},
 	];
 
+	const colunasAgrupadas: GroupedTableColumn<TemaTcc, DadosDocente, string>[] = [
+		{
+			key: "docente",
+			header: "Docente",
+			level: "group",
+			width: 210,
+			render: (g) => {
+				const temasVisiveis = g.subgroups.reduce((n, s) => n + s.rows.length, 0);
+				return (
+					<div className="grupo-docente">
+						<Avatar nome={g.data.nome} size="small" />
+						<div>
+							<strong>
+								<Realce texto={g.data.nome} busca={busca} />
+							</strong>
+							<span className="grupo-resumo">
+								{plural(g.subgroups.length, "área", "áreas")} · {plural(temasVisiveis, "tema", "temas")}
+							</span>
+						</div>
+					</div>
+				);
+			},
+		},
+		{
+			key: "area",
+			header: "Área do TCC",
+			level: "subgroup",
+			width: 190,
+			render: (s) => (
+				<div className="grupo-area">
+					<StatusChip type="info">
+						<Realce texto={s.data} busca={busca} />
+					</StatusChip>
+					{s.rows.length > 1 && <span className="grupo-resumo">{plural(s.rows.length, "tema", "temas")}</span>}
+				</div>
+			),
+		},
+		{
+			key: "descricao",
+			header: "Descrição",
+			level: "row",
+			className: "description-cell",
+			render: (t) => <Realce texto={t.descricao} busca={busca} />,
+		},
+		{
+			key: "status",
+			header: "Status",
+			level: "row",
+			width: 90,
+			render: (t) => <StatusChip type={t.ativo ? "success" : "neutral"}>{t.ativo ? "Ativo" : "Inativo"}</StatusChip>,
+		},
+		{
+			key: "vagas",
+			header: "Vagas do docente",
+			level: "group",
+			width: 170,
+			render: (g) => {
+				const { vagasOcupadas: ocupadas, vagasOferta: ofertadas, totalTemas } = g.data;
+				const lotado = ofertadas > 0 && ocupadas >= ofertadas;
+				const largura = ofertadas > 0 ? Math.min(100, (ocupadas / ofertadas) * 100) : 0;
+				return (
+					<div className={`vagas-docente ${lotado ? "lotado" : ""}`} title="Vagas ocupadas de vagas ofertadas pelo docente">
+						<strong>{`${ocupadas} de ${ofertadas}`}</strong>
+						<div className="mini-progress" aria-hidden="true">
+							<i style={{ width: `${largura}%` }} />
+						</div>
+						<span>
+							{lotado ? (
+								"Sem vagas livres"
+							) : (
+								<>
+									ocupadas
+									{totalTemas > 1 && <span className="vagas-compartilhadas"> · compartilhadas entre os temas</span>}
+								</>
+							)}
+						</span>
+					</div>
+				);
+			},
+		},
+		{
+			key: "acoes",
+			header: "Ações",
+			level: "row",
+			actions: true,
+			width: 56,
+			render: (t) => <RowActions label="Ações do tema" onEdit={() => abrirEdicao(t)} onRemove={() => setRemover(t)} />,
+		},
+	];
+
+	const totalTemasFiltrados = filtrados.length;
+
 	return (
 		<>
 			<PageHeader
@@ -257,6 +411,15 @@ export default function Temas() {
 						</option>
 					))}
 				</Select>
+				<SegmentedControl
+					label="Modo de exibição"
+					value={modo}
+					onChange={alterarModo}
+					options={[
+						{ value: "agrupado", label: "Agrupado por docente", icon: "account_tree" },
+						{ value: "lista", label: "Lista", icon: "view_list" },
+					]}
+				/>
 			</TableToolbar>
 			{filtrosAbertos && (
 				<AdvancedFilters resultCount={filtrados.length} onClear={limparFiltros}>
@@ -269,17 +432,32 @@ export default function Temas() {
 					</FilterField>
 				</AdvancedFilters>
 			)}
-			<DataTable
-				columns={colunas}
-				rows={visiveis}
-				getRowKey={(t) => t.id}
-				total={filtrados.length}
-				page={pagina}
-				pageSize={porPagina}
-				onPageChange={setPagina}
-				loading={carregando}
-				onClearFilters={limparFiltros}
-			/>
+			{modo === "agrupado" ? (
+				<GroupedTable
+					columns={colunasAgrupadas}
+					groups={gruposVisiveis}
+					getRowKey={(t) => t.id}
+					totalGroups={grupos.length}
+					page={paginaGrupos}
+					pageSize={DOCENTES_POR_PAGINA}
+					onPageChange={setPaginaGrupos}
+					summary={`${plural(grupos.length, "docente", "docentes")} · ${plural(totalTemasFiltrados, "tema", "temas")}`}
+					loading={carregando}
+					onClearFilters={limparFiltros}
+				/>
+			) : (
+				<DataTable
+					columns={colunas}
+					rows={visiveis}
+					getRowKey={(t) => t.id}
+					total={filtrados.length}
+					page={pagina}
+					pageSize={porPagina}
+					onPageChange={setPagina}
+					loading={carregando}
+					onClearFilters={limparFiltros}
+				/>
+			)}
 
 			<SideDrawer
 				open={Boolean(form)}
