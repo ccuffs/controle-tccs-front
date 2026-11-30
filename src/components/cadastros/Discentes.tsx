@@ -313,7 +313,7 @@ export default function Discentes() {
 								{drawer.modo === "editar" && <small>Não pode ser alterada na edição.</small>}
 							</label>
 							<label>
-								<span>E-mail institucional</span>
+								<span>E-mail</span>
 								<Input
 									type="email"
 									value={drawer.dados.email}
