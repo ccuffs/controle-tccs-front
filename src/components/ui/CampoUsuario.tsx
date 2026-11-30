@@ -78,7 +78,9 @@ export function CampoUsuario({ valor, onChange, bloqueado, email, nome, tipo }: 
 			<small>
 				{bloqueado
 					? "Usuário já vinculado; não pode ser alterado."
-					: "Preenchido pelo e-mail institucional e confirmado no LDAP ao salvar. Sem confirmação (LDAP indisponível ou ID não encontrado), o cadastro é salvo sem usuário."}
+					: tipo === "discente"
+						? "Preenchido pelo e-mail institucional e confirmado no LDAP ao salvar. Com o LDAP indisponível, o usuário é criado com este ID sem confirmação; a senha do login local é o próprio ID."
+						: "Preenchido pelo e-mail institucional e confirmado no LDAP ao salvar. Sem confirmação (LDAP indisponível ou ID não encontrado), o cadastro é salvo sem usuário."}
 			</small>
 		</label>
 	);

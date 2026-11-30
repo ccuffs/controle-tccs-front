@@ -8,6 +8,7 @@ export type MotivoIdUffs =
 	| "informado"
 	| "email"
 	| "ldap"
+	| "nao_confirmado"
 	| "nao_encontrado"
 	| "ambiguo"
 	| "ldap_indisponivel"
