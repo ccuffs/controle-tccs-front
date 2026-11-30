@@ -238,11 +238,16 @@ export default function Inicio() {
 				modoDocente
 				carregando={carregando}
 				acao={
-					orientandos.length > 0 ? (
-						<Button icon="calendar_add_on" onClick={() => setAgendar({ defesa: null })}>
-							Adicionar defesa
+					<div className="card-title-actions">
+						<Button variant="tertiary" onClick={() => navigate("/orientador/defesas", { state: origem })}>
+							Ver agenda completa
 						</Button>
-					) : undefined
+						{orientandos.length > 0 && (
+							<Button icon="calendar_add_on" onClick={() => setAgendar({ defesa: null })}>
+								Adicionar defesa
+							</Button>
+						)}
+					</div>
 				}
 				acoesDetalhe={(d, fechar) =>
 					d.papel_docente === "orientador" ? (

@@ -35,6 +35,7 @@ import PerfilDocente from "./orientador/Perfil";
 import DeclaracoesDocente from "./orientador/Declaracoes";
 import MembrosExternosDocente from "./orientador/MembrosExternos";
 import AvaliacoesDocente from "./orientador/Avaliacoes";
+import MinhasDefesas from "./orientador/MinhasDefesas";
 import InicioBanca from "./banca/Inicio";
 
 /** Página de um item do menu: só abre se o item for permitido ao usuário. */
@@ -86,6 +87,7 @@ function App() {
 							<Route path="orientandos/tcc/:idTcc" element={pagina("orientador", "orientandos", <JornadaDiscente />)} />
 							<Route path="temas" element={pagina("orientador", "temas", <MeusTemas />)} />
 							<Route path="convites" element={pagina("orientador", "convites", <ConvitesOrientador />)} />
+							<Route path="defesas" element={pagina("orientador", "defesas", <MinhasDefesas />)} />
 							<Route path="disponibilidade" element={pagina("orientador", "disponibilidade", <Disponibilidade />)} />
 							<Route path="avaliacoes" element={pagina("orientador", "avaliacoes", <AvaliacoesDocente />)} />
 							<Route path="externos" element={pagina("orientador", "externos", <MembrosExternosDocente />)} />
@@ -97,6 +99,7 @@ function App() {
 							<Route index element={<RedirecionarInicioPerfil perfil="banca" />} />
 							<Route path="inicio" element={pagina("banca", "inicio", <InicioBanca />)} />
 							<Route path="convites" element={pagina("banca", "convites", <ConvitesOrientador />)} />
+							<Route path="defesas" element={pagina("banca", "defesas", <MinhasDefesas />)} />
 							<Route path="disponibilidade" element={pagina("banca", "disponibilidade", <Disponibilidade />)} />
 							<Route path="avaliacoes" element={pagina("banca", "avaliacoes", <AvaliacoesDocente />)} />
 							<Route path="declaracoes" element={pagina("banca", "declaracoes", <DeclaracoesDocente />)} />

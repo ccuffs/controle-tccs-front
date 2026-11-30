@@ -232,7 +232,7 @@ export default function VisaoGeral() {
 				carregando={carregando}
 				acao={
 					<Button variant="tertiary" onClick={() => navigate(`/${perfil}/defesas`, { state: origem })}>
-						Ver agenda
+						Ver agenda completa
 					</Button>
 				}
 				vazio={{ titulo: "Nenhuma defesa nos próximos 30 dias", texto: "Não há defesas agendadas para os filtros selecionados." }}

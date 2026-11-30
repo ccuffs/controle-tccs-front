@@ -47,6 +47,7 @@ export const NAVEGACAO: Record<Perfil, ItemNavegacao[]> = {
 		{ id: "orientandos", rotulo: "Meus orientandos", icone: "school", caminho: "orientandos", grupoMenu: "ORIENTAÇÃO" },
 		{ id: "temas", rotulo: "Meus temas", icone: "menu_book", caminho: "temas", grupoMenu: "ORIENTAÇÃO" },
 		{ id: "convites", rotulo: "Convites", icone: "mail", caminho: "convites", grupoMenu: "ORIENTAÇÃO" },
+		{ id: "defesas", rotulo: "Minhas defesas", icone: "co_present", caminho: "defesas", grupoMenu: "BANCAS" },
 		{ id: "disponibilidade", rotulo: "Disponibilidade", icone: "calendar_month", caminho: "disponibilidade", grupoMenu: "BANCAS" },
 		{ id: "avaliacoes", rotulo: "Avaliações", icone: "fact_check", caminho: "avaliacoes", grupoMenu: "BANCAS" },
 		{ id: "externos", rotulo: "Membros externos", icone: "domain", caminho: "externos", grupoMenu: "BANCAS" },
@@ -56,6 +57,7 @@ export const NAVEGACAO: Record<Perfil, ItemNavegacao[]> = {
 	banca: [
 		{ id: "inicio", rotulo: "Início", icone: "home", caminho: "inicio", grupoMenu: "VISÃO GERAL" },
 		{ id: "convites", rotulo: "Convites", icone: "mail", caminho: "convites", grupoMenu: "BANCAS" },
+		{ id: "defesas", rotulo: "Minhas defesas", icone: "co_present", caminho: "defesas", grupoMenu: "BANCAS" },
 		{ id: "disponibilidade", rotulo: "Disponibilidade", icone: "calendar_month", caminho: "disponibilidade", grupoMenu: "BANCAS" },
 		{ id: "avaliacoes", rotulo: "Avaliações", icone: "fact_check", caminho: "avaliacoes", grupoMenu: "BANCAS" },
 		{ id: "declaracoes", rotulo: "Declarações", icone: "description", caminho: "declaracoes", grupoMenu: "DOCUMENTOS" },

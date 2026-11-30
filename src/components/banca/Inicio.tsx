@@ -226,6 +226,11 @@ export default function Inicio() {
 				limite={5}
 				modoDocente
 				carregando={carregando}
+				acao={
+					<Button variant="tertiary" onClick={() => navigate("/banca/defesas", { state: origem })}>
+						Ver agenda completa
+					</Button>
+				}
 				acoesDetalhe={(_, fechar) => (
 					<>
 						<Button variant="secondary" onClick={fechar}>
