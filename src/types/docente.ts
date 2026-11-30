@@ -9,8 +9,6 @@ export interface Docente {
 	externo: boolean;
 	instituicao: string | null;
 	id_usuario: string | null;
-	/** `id_confirmado` false: ID UFFS obtido do e-mail sem confirmação no LDAP. */
-	usuario?: { id_confirmado: boolean } | null;
 	cursos?: Curso[];
 	cursosOrientacao?: Curso[];
 }

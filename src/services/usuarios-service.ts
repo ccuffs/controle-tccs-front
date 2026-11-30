@@ -8,27 +8,18 @@ export type MotivoIdUffs =
 	| "informado"
 	| "email"
 	| "ldap"
-	| "nao_existe_ldap"
 	| "nao_encontrado"
 	| "ambiguo"
 	| "ldap_indisponivel"
 	| "em_uso";
 
-/** Resposta de criação/edição de discente ou docente: usuário vinculado e, sem ele, o aviso. */
+/**
+ * Resposta de criação/edição de discente ou docente: usuário vinculado (sempre com o ID
+ * confirmado no LDAP) e, sem ele, o aviso.
+ */
 export interface ResultadoUsuario {
 	id_usuario?: string | null;
-	/** false: ID obtido do e-mail, mas o LDAP estava indisponível para confirmá-lo. */
-	id_confirmado?: boolean;
 	aviso?: string;
-}
-
-/** Situação do usuário de um discente/docente: sem usuário, ID não confirmado no LDAP ou ok. */
-export function situacaoUsuario(registro: {
-	id_usuario: string | null;
-	usuario?: { id_confirmado: boolean } | null;
-}): "sem_usuario" | "nao_confirmado" | "ok" {
-	if (!registro.id_usuario) return "sem_usuario";
-	return registro.usuario?.id_confirmado === false ? "nao_confirmado" : "ok";
 }
 
 const DOMINIO_ID_UFFS: Record<TipoPessoa, string> = {
@@ -46,18 +37,19 @@ export function idUffsPeloEmail(email: string, tipo: TipoPessoa): string | null 
 }
 
 export const MENSAGEM_MOTIVO: Partial<Record<MotivoIdUffs, string>> = {
-	ldap_indisponivel: "O LDAP está indisponível no momento. Informe o ID UFFS manualmente ou tente mais tarde.",
+	ldap_indisponivel:
+		"O LDAP está indisponível para confirmar o ID UFFS. Sem ele, o cadastro fica sem usuário e é vinculado no primeiro login da pessoa ou ao salvar com o LDAP disponível.",
 	nao_encontrado: "ID UFFS não encontrado no LDAP para este e-mail ou nome.",
 	ambiguo: "Há mais de uma pessoa com este nome no LDAP. Informe o ID UFFS manualmente.",
 };
 
-/** Sugere o ID UFFS pelo e-mail institucional ou buscando no LDAP (e-mail e nome). */
+/** Busca o ID UFFS no LDAP (uid do e-mail institucional, e-mail e nome). */
 export async function buscarIdUffs(params: {
 	email: string;
 	nome: string;
 	tipo: TipoPessoa;
-}): Promise<{ id_usuario: string | null; motivo: MotivoIdUffs; confirmado: boolean }> {
-	return axiosInstance.get<{ id_usuario: string | null; motivo: MotivoIdUffs; confirmado: boolean }>("/usuarios/id-uffs", {
+}): Promise<{ id_usuario: string | null; motivo: MotivoIdUffs }> {
+	return axiosInstance.get<{ id_usuario: string | null; motivo: MotivoIdUffs }>("/usuarios/id-uffs", {
 		params,
 	});
 }

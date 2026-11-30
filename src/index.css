@@ -256,9 +256,8 @@ html.dark{color-scheme:dark}
 mark.realce{background:rgba(253,174,22,.32);color:inherit;border-radius:3px;padding:0 1px;margin:0 -1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 /* No escuro, texto colorido (ex.: chips azuis) perde contraste sobre o realce: usa a cor do texto. */
 .dark mark.realce{background:rgba(253,174,22,.3);color:var(--text)}
-/* Aviso de cadastro sem usuário (ID UFFS) ou com ID não confirmado, ao lado do nome nas tabelas de cadastro. */
+/* Aviso de cadastro sem usuário (ID UFFS), ao lado do nome nas tabelas de cadastro. */
 .aviso-usuario{display:inline-flex;vertical-align:-3px;margin-left:6px;color:var(--warning);cursor:help;border-radius:4px}
-.aviso-usuario.nao_confirmado{color:var(--info)}
 .aviso-usuario:focus-visible{outline:2px solid var(--teal-600);outline-offset:1px}
 /* Campo com botão ao lado (ex.: Usuário + Buscar no LDAP). */
 .campo-com-acao{display:flex;gap:8px;align-items:center}.campo-com-acao>.MuiFormControl-root{flex:1;min-width:0}.campo-com-acao>.button,.campo-com-acao>button{flex:none;white-space:nowrap}

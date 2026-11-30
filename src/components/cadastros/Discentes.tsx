@@ -5,7 +5,6 @@ import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenaca
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { contemBusca, useListaLocal } from "../../hooks/useListaLocal";
 import dicentesService, { type DicenteComTccs } from "../../services/dicentes-service";
-import { situacaoUsuario } from "../../services/usuarios-service";
 import { getErrorMessage } from "../../utils/apiError";
 import OrientacaoNovoDiscente, { type DiscenteCadastrado } from "./OrientacaoNovoDiscente";
 import {
@@ -62,13 +61,11 @@ export default function Discentes() {
 	const [carregando, setCarregando] = useState(true);
 	const [recarregar, setRecarregar] = useState(0);
 
-	// `temUsuario`: o discente já tem usuário confirmado, então o campo Usuário fica travado.
-	// `naoConfirmado`: tem usuário, mas o ID não foi confirmado no LDAP (pode ser corrigido).
+	// `temUsuario`: o discente já tem usuário (ID confirmado), então o campo Usuário fica travado.
 	const [drawer, setDrawer] = useState<{
 		modo: "novo" | "editar";
 		dados: Formulario;
 		temUsuario: boolean;
-		naoConfirmado: boolean;
 	} | null>(null);
 	// Discente recém-cadastrado: diálogo com a situação do usuário e a oferta de criar a orientação.
 	const [cadastrado, setCadastrado] = useState<DiscenteCadastrado | null>(null);
@@ -176,7 +173,7 @@ export default function Discentes() {
 					<strong>
 						<Realce texto={d.nome} busca={busca} />
 					</strong>
-					<AvisoUsuario situacao={situacaoUsuario(d)} />
+					<AvisoUsuario idUsuario={d.id_usuario} />
 					{ehAdministracao && (
 						<small className="cell-subtitle mono">
 							{d.id_usuario ? <Realce texto={d.id_usuario} busca={busca} /> : "sem usuário"}
@@ -205,8 +202,7 @@ export default function Discentes() {
 						setDrawer({
 							modo: "editar",
 							dados: { matricula: d.matricula, nome: d.nome, email: d.email ?? "", id_usuario: d.id_usuario ?? "" },
-							temUsuario: situacaoUsuario(d) === "ok",
-							naoConfirmado: situacaoUsuario(d) === "nao_confirmado",
+							temUsuario: Boolean(d.id_usuario),
 						})
 					}
 					onRemove={() => setRemover(d)}
@@ -230,7 +226,7 @@ export default function Discentes() {
 				title="Discentes"
 				description={carregando ? "Carregando…" : descricao}
 				action={
-					<Button icon="add" onClick={() => setDrawer({ modo: "novo", dados: FORM_VAZIO, temUsuario: false, naoConfirmado: false })}>
+					<Button icon="add" onClick={() => setDrawer({ modo: "novo", dados: FORM_VAZIO, temUsuario: false })}>
 						Adicionar discente
 					</Button>
 				}
@@ -333,7 +329,6 @@ export default function Discentes() {
 								valor={drawer.dados.id_usuario}
 								onChange={alterarCampo("id_usuario")}
 								bloqueado={drawer.temUsuario}
-								naoConfirmado={drawer.naoConfirmado}
 								email={drawer.dados.email}
 								nome={drawer.dados.nome}
 								tipo="discente"

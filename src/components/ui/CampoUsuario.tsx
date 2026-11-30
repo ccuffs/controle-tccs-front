@@ -8,10 +8,8 @@ import { useNotice } from "./Notice";
 interface CampoUsuarioProps {
 	valor: string;
 	onChange: (valor: string) => void;
-	/** O registro já tem usuário confirmado: o campo só é exibido (não pode ser alterado). */
+	/** O registro já tem usuário: o campo só é exibido (não pode ser alterado). */
 	bloqueado: boolean;
-	/** O registro tem usuário, mas o ID ainda não foi confirmado no LDAP (pode ser corrigido). */
-	naoConfirmado?: boolean;
 	email: string;
 	nome: string;
 	tipo: TipoPessoa;
@@ -22,7 +20,7 @@ interface CampoUsuarioProps {
  * sugerido), acompanha o e-mail institucional (@uffs.edu.br / @estudante.uffs.edu.br);
  * "Buscar no LDAP" procura pelo e-mail e pelo nome.
  */
-export function CampoUsuario({ valor, onChange, bloqueado, naoConfirmado = false, email, nome, tipo }: CampoUsuarioProps) {
+export function CampoUsuario({ valor, onChange, bloqueado, email, nome, tipo }: CampoUsuarioProps) {
 	const notificar = useNotice();
 	const [buscando, setBuscando] = useState(false);
 	const sugerido = useRef<string | null>(null);
@@ -45,16 +43,11 @@ export function CampoUsuario({ valor, onChange, bloqueado, naoConfirmado = false
 		}
 		setBuscando(true);
 		try {
-			const { id_usuario, motivo, confirmado } = await usuariosService.buscarIdUffs({ email: email.trim(), nome: nome.trim(), tipo });
+			const { id_usuario, motivo } = await usuariosService.buscarIdUffs({ email: email.trim(), nome: nome.trim(), tipo });
 			if (id_usuario) {
 				sugerido.current = id_usuario;
 				onChange(id_usuario);
-				if (confirmado) notificar(`ID UFFS encontrado no LDAP: ${id_usuario}.`);
-				else
-					notificar(
-						`ID UFFS ${id_usuario} obtido do e-mail, mas o LDAP está indisponível para confirmá-lo. Ele será confirmado depois.`,
-						"warning",
-					);
+				notificar(`ID UFFS encontrado no LDAP: ${id_usuario}.`);
 			} else {
 				notificar(MENSAGEM_MOTIVO[motivo] ?? "ID UFFS não encontrado.", "warning");
 			}
@@ -85,9 +78,7 @@ export function CampoUsuario({ valor, onChange, bloqueado, naoConfirmado = false
 			<small>
 				{bloqueado
 					? "Usuário já vinculado; não pode ser alterado."
-					: naoConfirmado
-						? "ID ainda não confirmado no LDAP. Corrija-o se estiver errado; ao salvar com o LDAP disponível, ele é confirmado."
-						: "Preenchido pelo e-mail institucional e confirmado no LDAP ao salvar. Se ficar vazio, o cadastro é salvo sem usuário."}
+					: "Preenchido pelo e-mail institucional e confirmado no LDAP ao salvar. Sem confirmação (LDAP indisponível ou ID não encontrado), o cadastro é salvo sem usuário."}
 			</small>
 		</label>
 	);
