@@ -63,9 +63,14 @@ export default function CursosPagina() {
 			notificar("Preencha código, nome e turno.", "error");
 			return;
 		}
+		if (!/^\d+$/.test(form.codigo.trim())) {
+			notificar("O código deve conter só números.", "error");
+			return;
+		}
 		setSalvando(true);
 		try {
-			const dados = { codigo: form.codigo.trim(), nome: form.nome.trim(), turno: form.turno };
+			// A API exige o código como número inteiro.
+			const dados = { codigo: Number(form.codigo.trim()), nome: form.nome.trim(), turno: form.turno };
 			if (form.id) await cursosService.updateCurso({ ...dados, id: form.id });
 			else await cursosService.createCurso(dados);
 			notificar(form.id ? "Curso atualizado." : "Curso cadastrado.");

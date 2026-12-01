@@ -96,6 +96,9 @@ export interface ContextoTcc {
 
 
 /** Orientador principal das orientações embutidas no TCC (GET /trabalho-conclusao/:id). */
+/** Criações de TCC em andamento, por matrícula e oferta (evita TCC duplicado). */
+const criacoesEmAndamento = new Map<string, Promise<TrabalhoLocal>>();
+
 function orientadorDoTcc(tcc: TrabalhoLocal): { codigo: string; nome: string } | null {
 	const orientacoes =
 		((tcc.orientacoes ?? tcc.Orientacoes) as
@@ -395,7 +398,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 				}
 			} else {
 				// Nenhum TCC encontrado — criar novo para a oferta atual
-				await criarNovoTrabalhoConclusao(discente.matricula);
+				await criarNovoTrabalhoConclusao(discente.matricula, oferta);
 			}
 		} catch (error) {
 			console.error("Erro ao carregar trabalho de conclusão:", error);
@@ -527,10 +530,11 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 		);
 	};
 
-	const criarNovoTrabalhoConclusao = async (matricula: string) => {
+	// `oferta` explícita: no carregamento inicial o estado `ofertaAtual` ainda não foi atualizado.
+	const criarNovoTrabalhoConclusao = async (matricula: string, oferta: OfertaLocal | null = ofertaAtual) => {
 		try {
 			// Verificar se temos a oferta atual antes de criar o TCC
-			if (!ofertaAtual) {
+			if (!oferta) {
 				throw new Error("Oferta TCC atual não encontrada");
 			}
 
@@ -540,17 +544,24 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 				titulo: "",
 				resumo: "",
 				etapa: 0, // Começar na etapa 0 (visualização de temas)
-				ano: ofertaAtual.ano,
-				semestre: ofertaAtual.semestre,
-				id_curso: ofertaAtual.id_curso,
-				fase: ofertaAtual.fase,
+				ano: oferta.ano,
+				semestre: oferta.semestre,
+				id_curso: oferta.id_curso,
+				fase: oferta.fase,
 			};
 
 			console.log("Criando novo TCC com dados:", novoTcc);
-			const tccCriado = await axiosInstance.post<TrabalhoLocal>(
-				"/trabalho-conclusao",
-				novoTcc,
-			);
+			// Reaproveita uma criação em andamento para a mesma matrícula e oferta: o efeito de
+			// carregamento pode rodar duas vezes (StrictMode ou novo `usuario`) e criaria dois TCCs.
+			const chave = `${matricula}|${oferta.ano}|${oferta.semestre}|${oferta.id_curso}|${oferta.fase}`;
+			let pendente = criacoesEmAndamento.get(chave);
+			if (!pendente) {
+				pendente = axiosInstance
+					.post<TrabalhoLocal>("/trabalho-conclusao", novoTcc)
+					.finally(() => criacoesEmAndamento.delete(chave));
+				criacoesEmAndamento.set(chave, pendente);
+			}
+			const tccCriado = await pendente;
 
 			console.log("Resposta da API ao criar TCC:", tccCriado);
 			console.log("Tipo da resposta:", typeof tccCriado);
@@ -573,10 +584,10 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 			// Garantir que o id_curso esteja presente, mesmo que a API não o retorne
 			const tccCompletoCriado: TrabalhoLocal = {
 				...tccCriado,
-				id_curso: tccCriado.id_curso || ofertaAtual.id_curso,
-				ano: tccCriado.ano || ofertaAtual.ano,
-				semestre: tccCriado.semestre || ofertaAtual.semestre,
-				fase: tccCriado.fase || ofertaAtual.fase,
+				id_curso: tccCriado.id_curso || oferta.id_curso,
+				ano: tccCriado.ano || oferta.ano,
+				semestre: tccCriado.semestre || oferta.semestre,
+				fase: tccCriado.fase || oferta.fase,
 			};
 
 			setTrabalhoConclusao(tccCompletoCriado);
