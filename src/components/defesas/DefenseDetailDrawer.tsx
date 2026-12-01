@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { useAuth } from "../../contexts/AuthContext";
+import { useDocenteAtual } from "../../hooks/useDocenteAtual";
+import { useOrigem } from "../../hooks/useVoltar";
 import type { ConfirmacaoMembro, DefesaAgenda, StatusDefesa } from "../../types/dashboard";
 import { dataBr } from "../../utils/formatos";
+import { NAVEGACAO, caminhoDoItem, perfilDaUrl, perfisDoUsuario } from "../layout/navegacao";
 import { Avatar, Button, Icon, PhaseChip, SideDrawer, StatusChip, type StatusTone } from "../ui";
 
 export const STATUS_DEFESA: Record<StatusDefesa, { rotulo: string; tom: StatusTone }> = {
@@ -17,6 +22,34 @@ const CONFIRMACAO: Record<ConfirmacaoMembro, { rotulo: string; tom: StatusTone }
 
 const formatarNota = (nota: number) => nota.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+/** Chave com que a tela de Avaliações abre direto uma defesa (estado `avaliar` da navegação). */
+export const chaveAvaliacao = (d: Pick<DefesaAgenda, "id_tcc" | "fase">) => `${d.id_tcc}-${d.fase}`;
+
+/**
+ * Leva à avaliação da defesa (perfil Orientador) quando o discente é orientado pelo usuário logado.
+ * O "Voltar" da avaliação retorna à tela em que o painel estava aberto.
+ */
+function BotaoAvaliacao({ defesa }: { defesa: DefesaAgenda }) {
+	const navigate = useNavigate();
+	const { pathname } = useLocation();
+	const { codigo } = useDocenteAtual();
+	const perfil = perfilDaUrl(pathname);
+	const tela = perfil ? NAVEGACAO[perfil].find((item) => pathname.startsWith(caminhoDoItem(perfil, item))) : undefined;
+	const origem = useOrigem(tela?.rotulo ?? "Voltar");
+
+	const orienta =
+		defesa.papel_docente === "orientador" ||
+		(codigo !== null && defesa.membros.some((m) => m.papel === "orientador" && m.codigo === codigo));
+	if (!orienta) return null;
+
+	const avaliada = defesa.membros.length > 0 && defesa.membros.every((m) => m.avaliacao !== null);
+	return (
+		<Button icon="fact_check" onClick={() => navigate("/orientador/avaliacoes", { state: { ...origem, avaliar: chaveAvaliacao(defesa) } })}>
+			{avaliada ? "Revisar avaliação" : "Avaliar defesa"}
+		</Button>
+	);
+}
+
 interface DefenseDetailDrawerProps {
 	defesa: DefesaAgenda | null;
 	onClose: () => void;
@@ -27,6 +60,9 @@ interface DefenseDetailDrawerProps {
 }
 
 export default function DefenseDetailDrawer({ defesa, onClose, acoes, extra }: DefenseDetailDrawerProps) {
+	const { gruposUsuario } = useAuth();
+	// A tela de Avaliações é do perfil Orientador.
+	const podeAvaliar = perfisDoUsuario(gruposUsuario).includes("orientador");
 	const status = defesa ? STATUS_DEFESA[defesa.status] : null;
 	const membrosBanca = defesa?.membros.filter((m) => m.papel === "banca") ?? [];
 	const confirmados = membrosBanca.filter((m) => m.confirmacao === "confirmado").length;
@@ -42,11 +78,14 @@ export default function DefenseDetailDrawer({ defesa, onClose, acoes, extra }: D
 			className="defense-drawer"
 			footerClassName="defense-actions"
 			footer={
-				acoes ?? (
-					<Button variant="secondary" onClick={onClose}>
-						Fechar
-					</Button>
-				)
+				<>
+					{acoes ?? (
+						<Button variant="secondary" onClick={onClose}>
+							Fechar
+						</Button>
+					)}
+					{defesa && podeAvaliar && <BotaoAvaliacao defesa={defesa} />}
+				</>
 			}
 		>
 			{defesa && status && (

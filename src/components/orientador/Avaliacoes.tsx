@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Tab, Tabs } from "@mui/material";
-import { useVoltar } from "../../hooks/useVoltar";
+import { useEstadoNavegacao, useVoltar, type Origem } from "../../hooks/useVoltar";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import acompanhamentoService from "../../services/acompanhamento-service";
@@ -8,6 +8,7 @@ import avaliarDefesasService from "../../services/avaliar-defesas-service";
 import { abrirAta } from "../../services/defesas-acoes";
 import visaoGeralService from "../../services/visao-geral-service";
 import type { DefesaAgenda } from "../../types/dashboard";
+import { chaveAvaliacao as chave } from "../defesas/DefenseDetailDrawer";
 import { getErrorMessage } from "../../utils/apiError";
 import {
 	Avatar,
@@ -30,7 +31,6 @@ type Aba = "pendentes" | "concluidas" | "todas";
 const LIMITE_PARECER = 1000;
 
 const completa = (d: DefesaAgenda) => d.membros.length > 0 && d.membros.every((m) => m.avaliacao !== null);
-const chave = (d: DefesaAgenda) => `${d.id_tcc}-${d.fase}`;
 const formatar = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const lerNota = (texto: string): number | null => {
 	const n = Number(texto.replace(",", "."));
@@ -43,6 +43,10 @@ export default function Avaliacoes() {
 	const voltar = useVoltar();
 	const { filtro, escolha } = usePeriodo();
 	const { codigo } = useDocenteAtual();
+	// Aberta pelo painel de uma defesa: vai direto à avaliação dela, e o "Voltar" retorna ao painel.
+	const pedida = useEstadoNavegacao().avaliar;
+	const avaliarPedida = useRef(typeof pedida === "string" ? pedida : null);
+	const [direta, setDireta] = useState(false);
 
 	const [defesas, setDefesas] = useState<DefesaAgenda[]>([]);
 	const [carregando, setCarregando] = useState(true);
@@ -60,6 +64,13 @@ export default function Avaliacoes() {
 			.then((r) => {
 				if (!ativo) return;
 				setDefesas(r.itens);
+				const solicitada = avaliarPedida.current ? r.itens.find((d) => chave(d) === avaliarPedida.current) : undefined;
+				avaliarPedida.current = null;
+				if (solicitada) {
+					setAberta(solicitada);
+					setDireta(true);
+					return;
+				}
 				setAberta((atual) => (atual ? (r.itens.find((d) => chave(d) === chave(atual)) ?? null) : null));
 			})
 			.catch((e) => ativo && notificar(getErrorMessage(e, "Erro ao carregar as defesas"), "error"))
@@ -80,7 +91,11 @@ export default function Avaliacoes() {
 			<Detalhe
 				defesa={aberta}
 				podeEditar={aberta.papel_docente === "orientador"}
-				onVoltar={() => setAberta(null)}
+				origem={direta ? voltar : null}
+				onVoltar={() => {
+					setAberta(null);
+					setDireta(false);
+				}}
 				onSalvo={() => setRecarregar((x) => x + 1)}
 			/>
 		);
@@ -135,12 +150,14 @@ export default function Avaliacoes() {
 interface DetalheProps {
 	defesa: DefesaAgenda;
 	podeEditar: boolean;
+	/** Tela de onde se abriu direto esta avaliação: o "Voltar" leva a ela, não à lista. */
+	origem: Origem | null;
 	onVoltar: () => void;
 	onSalvo: () => void;
 }
 
 /** Notas por membro, parecer e média parcial de uma defesa. */
-function Detalhe({ defesa, podeEditar, onVoltar, onSalvo }: DetalheProps) {
+function Detalhe({ defesa, podeEditar, origem, onVoltar, onSalvo }: DetalheProps) {
 	const notificar = useNotice();
 	const membros = useMemo(
 		() => [...defesa.membros].sort((a, b) => (a.papel === "orientador" ? -1 : b.papel === "orientador" ? 1 : 0)),
@@ -208,11 +225,14 @@ function Detalhe({ defesa, podeEditar, onVoltar, onSalvo }: DetalheProps) {
 
 	return (
 		<>
-			<PlainButton className="back-link" onClick={onVoltar}>
-				<Icon name="arrow_back" />
-				Voltar para avaliações
-			</PlainButton>
+			{!origem && (
+				<PlainButton className="back-link" onClick={onVoltar}>
+					<Icon name="arrow_back" />
+					Voltar para avaliações
+				</PlainButton>
+			)}
 			<PageHeader
+				voltar={origem}
 				title="Avaliação da defesa"
 				description={`${defesa.estudante} · ${defesa.titulo}`}
 				action={<PhaseChip fase={defesa.fase} />}
