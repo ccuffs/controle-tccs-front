@@ -32,10 +32,10 @@ const dataLonga = (iso: string) => {
 
 /**
  * Passo "Defesa e resultado" (fim do TCC I e do TCC II): defesa agendada, notas por membro,
- * média e situação. A aprovação oficial vem do TCC (aprovado_projeto / aprovado_tcc);
- * a média segue a mesma regra da tela de avaliações do docente (≥ 6,0).
+ * média e situação. Aprovado quando o TCC registra a aprovação (aprovado_projeto / aprovado_tcc)
+ * ou, com todas as notas lançadas, a média chega a 6,0 — a mesma regra da ata da defesa.
  */
-export default function EtapaDefesaResultado({ fase, defesas, aprovado, somenteLeitura = false, equipe = false }: EtapaDefesaResultadoProps) {
+export default function EtapaDefesaResultado({ fase, defesas, aprovado: aprovadoRegistrado, somenteLeitura = false, equipe = false }: EtapaDefesaResultadoProps) {
 	const agendada = defesas.find((d) => d.data_defesa);
 
 	if (!agendada?.data_defesa) {
@@ -59,9 +59,10 @@ export default function EtapaDefesaResultado({ fase, defesas, aprovado, somenteL
 	const notas = banca.map((d) => nota(d.avaliacao)).filter((n): n is number => n !== null && !Number.isNaN(n));
 	const media = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null;
 	const completas = notas.length === banca.length && banca.length > 0;
+	const aprovado = aprovadoRegistrado || (completas && media !== null && media >= MEDIA_APROVACAO);
 	const situacao: [string, "success" | "danger" | "warning"] = aprovado
 		? ["Aprovado", "success"]
-		: completas && media !== null && media < MEDIA_APROVACAO
+		: completas && media !== null
 			? ["Reprovado", "danger"]
 			: ["Em avaliação", "warning"];
 
