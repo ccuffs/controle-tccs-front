@@ -167,6 +167,7 @@ export default function MeusOrientandos() {
 				onPageChange={setPagina}
 				loading={carregando}
 				onClearFilters={() => setBusca("")}
+				cartoesNoCelular={["discente", "fase", "etapa", "pendencia", "acao"]}
 			/>
 
 			<ModalDialog

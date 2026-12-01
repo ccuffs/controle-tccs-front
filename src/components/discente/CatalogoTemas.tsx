@@ -46,17 +46,25 @@ export default function CatalogoTemas({ idCurso, bloqueado = false, onConvidar }
 		};
 	}, [idCurso, periodoEfetivo?.ano, periodoEfetivo?.semestre, notificar]); // eslint-disable-line react-hooks/exhaustive-deps
 
-	const areas = useMemo(() => [...new Set(temas.map((t) => t.areaTcc?.descricao).filter((a): a is string => Boolean(a)))].sort(), [temas]);
-	const docentes = useMemo(
-		() => [...new Map(temas.map((t) => [t.codigo_docente, t.docente?.nome ?? t.codigo_docente])).entries()].sort((a, b) => a[1].localeCompare(b[1])),
-		[temas],
-	);
-	const visiveis = temas.filter(
-		(t) =>
-			contemBusca(busca, t.descricao, t.areaTcc?.descricao, t.docente?.nome) &&
-			(area === TODOS || t.areaTcc?.descricao === area) &&
-			(docente === TODOS || t.codigo_docente === docente),
-	);
+	const casaBusca = (t: TemaTcc) => contemBusca(busca, t.descricao, t.areaTcc?.descricao, t.docente?.nome);
+	const casaArea = (t: TemaTcc) => area === TODOS || t.areaTcc?.descricao === area;
+	const casaDocente = (t: TemaTcc) => docente === TODOS || t.codigo_docente === docente;
+	// Cada filtro oferece só as opções que ainda têm temas com os outros filtros; a opção escolhida
+	// continua na lista para o select não ficar com valor inválido.
+	const areas = useMemo(() => {
+		const lista = new Set(temas.filter((t) => casaBusca(t) && casaDocente(t)).map((t) => t.areaTcc?.descricao).filter((a): a is string => Boolean(a)));
+		if (area !== TODOS) lista.add(area);
+		return [...lista].sort();
+	}, [temas, busca, docente, area]); // eslint-disable-line react-hooks/exhaustive-deps
+	const docentes = useMemo(() => {
+		const lista = new Map(temas.filter((t) => casaBusca(t) && casaArea(t)).map((t) => [t.codigo_docente, t.docente?.nome ?? t.codigo_docente]));
+		if (docente !== TODOS && !lista.has(docente)) {
+			const t = temas.find((x) => x.codigo_docente === docente);
+			lista.set(docente, t?.docente?.nome ?? docente);
+		}
+		return [...lista.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+	}, [temas, busca, area, docente]); // eslint-disable-line react-hooks/exhaustive-deps
+	const visiveis = temas.filter((t) => casaBusca(t) && casaArea(t) && casaDocente(t));
 
 	return (
 		<>
@@ -84,6 +92,8 @@ export default function CatalogoTemas({ idCurso, bloqueado = false, onConvidar }
 			</Surface>
 			<div className="theme-grid">
 				{visiveis.map((t) => {
+					// 0 vagas cadastradas: o docente atende por demanda (sem limite).
+					const porDemanda = (t.vagasOferta ?? 0) === 0;
 					const livres = Math.max((t.vagasOferta ?? 0) - (t.vagasOcupadas ?? 0), 0);
 					return (
 						<Card className="card theme-card" key={t.id}>
@@ -108,13 +118,22 @@ export default function CatalogoTemas({ idCurso, bloqueado = false, onConvidar }
 								<Realce texto={t.descricao} busca={busca} />
 							</h2>
 							<div className="vacancy">
-								<span>
-									<Icon name="group" size={17} />
-									{livres} {livres === 1 ? "vaga" : "vagas"}
-								</span>
-								<span className={livres === 1 ? "last-vacancy" : ""}>
-									{livres === 0 ? "Sem vagas" : livres === 1 ? "Última vaga" : "Disponível"}
-								</span>
+								{porDemanda ? (
+									<span>
+										<Icon name="group" size={17} />
+										Atende por demanda
+									</span>
+								) : (
+									<>
+										<span>
+											<Icon name="group" size={17} />
+											{livres} {livres === 1 ? "vaga" : "vagas"}
+										</span>
+										<span className={livres === 1 ? "last-vacancy" : ""}>
+											{livres === 0 ? "Sem vagas" : livres === 1 ? "Última vaga" : "Disponível"}
+										</span>
+									</>
+								)}
 							</div>
 							{/* Como na tela anterior, a falta de vagas é informada mas não impede o convite. */}
 							<Button variant="secondary" onClick={() => onConvidar(t.codigo_docente)} disabled={bloqueado}>

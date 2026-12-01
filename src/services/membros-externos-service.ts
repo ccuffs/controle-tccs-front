@@ -35,11 +35,14 @@ export async function buscarExternosPorNome(
 }
 
 // GET - Listar membros externos de um TCC
+/** Membro externo de uma banca, com a fase e a nota (a declaração só existe depois da nota). */
+export type MembroExternoBanca = Docente & { fase?: number; avaliacao?: number | string | null; data_defesa?: string | null };
+
 export async function getMembrosExternosTcc(
 	idTcc: number,
-): Promise<Docente[]> {
+): Promise<MembroExternoBanca[]> {
 	try {
-		const response = await axiosInstance.get<{ membros: Docente[] }>(
+		const response = await axiosInstance.get<{ membros: MembroExternoBanca[] }>(
 			`/defesas/externos/tcc/${idTcc}`,
 		);
 		return response.membros || [];

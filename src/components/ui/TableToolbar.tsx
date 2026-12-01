@@ -56,10 +56,17 @@ interface AdvancedFiltersProps {
 	children: ReactNode;
 	resultCount?: number;
 	onClear?: () => void;
+	/** Rótulos da contagem ("resultado encontrado"/"resultados encontrados" por padrão). */
+	rotuloResultado?: [singular: string, plural: string];
 }
 
 /** Cartão aberto pelo botão "Filtros": filtros extras, contagem de resultados e "Limpar filtros". */
-export function AdvancedFilters({ children, resultCount, onClear }: AdvancedFiltersProps) {
+export function AdvancedFilters({
+	children,
+	resultCount,
+	onClear,
+	rotuloResultado = ["resultado encontrado", "resultados encontrados"],
+}: AdvancedFiltersProps) {
 	return (
 		<Surface className="advanced-filters card">
 			{children}
@@ -67,7 +74,7 @@ export function AdvancedFilters({ children, resultCount, onClear }: AdvancedFilt
 				<div className="active-filter-summary">
 					<Icon name="filter_alt" size={17} />
 					<span>
-						{resultCount} {resultCount === 1 ? "resultado encontrado" : "resultados encontrados"}
+						{resultCount} {resultCount === 1 ? rotuloResultado[0] : rotuloResultado[1]}
 					</span>
 				</div>
 			)}

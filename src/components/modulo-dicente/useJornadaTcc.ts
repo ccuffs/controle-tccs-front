@@ -981,7 +981,8 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 				onEtapaChange(etapasValidas.length);
 			}
 
-			setMessageText("TCC salvo com sucesso!");
+			// Quando o "Finalizar" agenda a defesa, o aviso diz isso (antes: "TCC salvo com sucesso!").
+			setMessageText(horarioEscolhido ? "Defesa agendada." : "TCC salvo com sucesso!");
 			setMessageSeverity("success");
 			setOpenMessage(true);
 

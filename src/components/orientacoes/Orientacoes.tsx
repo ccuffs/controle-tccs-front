@@ -189,7 +189,7 @@ export default function Orientacoes() {
 		<>
 			<PageHeader
 				title="Orientações"
-				description="Acompanhe o progresso de todos os TCCs do curso."
+				description="Acompanhe o progresso de todos os TCCs do curso (um por linha; quem cursa TCC I e TCC II no período aparece duas vezes)."
 				voltar={voltar}
 				action={
 					<Button icon="add" onClick={() => setNovaAberta(true)}>
@@ -215,7 +215,7 @@ export default function Orientacoes() {
 				</Select>
 			</TableToolbar>
 			{filtrosAbertos && (
-				<AdvancedFilters resultCount={resposta.total} onClear={limparFiltros}>
+				<AdvancedFilters resultCount={resposta.total} onClear={limparFiltros} rotuloResultado={["TCC encontrado", "TCCs encontrados"]}>
 					<FilterField label="Fase">
 						<Select value={fase || TODOS} onChange={(e) => setFase(e.target.value === TODOS ? "" : e.target.value)}>
 							<option value={TODOS}>Todos</option>
@@ -236,6 +236,8 @@ export default function Orientacoes() {
 				tableClassName="orientation-table"
 				loading={carregando}
 				onClearFilters={limparFiltros}
+				cartoesNoCelular={["discente", "fase", "etapa", "orientador", "acoes"]}
+				rotuloTotal={["TCC", "TCCs"]}
 			/>
 
 			<OrientacaoDrawer

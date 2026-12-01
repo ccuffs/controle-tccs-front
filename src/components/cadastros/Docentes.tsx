@@ -496,7 +496,8 @@ export default function Docentes() {
 									</option>
 									{vinculaveis.map((d) => (
 										<option key={d.codigo} value={d.codigo}>
-											{`${d.nome ?? d.codigo}${d.siape ? ` · SIAPE ${d.siape}` : ""}`}
+											{/* O ID ao lado do nome distingue cadastros com nomes iguais ou parecidos. */}
+											{`${d.nome ?? d.codigo} · ${d.codigo}${d.siape ? ` · SIAPE ${d.siape}` : ""}`}
 										</option>
 									))}
 								</Select>

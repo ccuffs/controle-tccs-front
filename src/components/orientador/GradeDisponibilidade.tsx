@@ -277,7 +277,7 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 				onClose={() => blocker.reset?.()}
 				icon="warning"
 				title="Alterações não salvas"
-				description={`Você tem ${alteracoes} ${alteracoes === 1 ? "alteração" : "alterações"} de disponibilidade não salvas.`}
+				description={`Você tem ${alteracoes} ${alteracoes === 1 ? "alteração de disponibilidade não salva" : "alterações de disponibilidade não salvas"}.`}
 				actions={
 					<>
 						<Button variant="secondary" onClick={() => blocker.reset?.()}>

@@ -58,7 +58,8 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 					</PlainButton>
 				</div>
 				<div className="attention-grid">
-					<div className="attention-item">
+					{/* O cartão inteiro abre a lista com o mouse; pelo teclado, a seta. */}
+					<div className="attention-item clicavel" onClick={() => setAberto("estudantes")}>
 						<span className="count amber-bg">{estudantes.length}</span>
 						<div>
 							<strong>Discentes sem convite de banca</strong>
@@ -67,20 +68,30 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 						<ActionIconButton
 							className="icon-button"
 							aria-label="Ver discentes sem convite de banca"
-							onClick={() => setAberto("estudantes")}
+							onClick={(e) => {
+								e.stopPropagation();
+								setAberto("estudantes");
+							}}
 						>
 							<Icon name="chevron_right" />
 						</ActionIconButton>
 					</div>
-					<div className="attention-item">
+					<div className="attention-item clicavel" onClick={() => setAberto("docentes")}>
 						<span className="count red-bg">{docentes.length}</span>
 						<div>
 							<strong>Docentes sem disponibilidade</strong>
 							<p>Ainda não informaram horários</p>
 						</div>
-						<Button variant="tertiary" icon="chevron_right" onClick={() => setAberto("docentes")}>
-							Ver docentes
-						</Button>
+						<ActionIconButton
+							className="icon-button"
+							aria-label="Ver docentes sem disponibilidade"
+							onClick={(e) => {
+								e.stopPropagation();
+								setAberto("docentes");
+							}}
+						>
+							<Icon name="chevron_right" />
+						</ActionIconButton>
 					</div>
 				</div>
 			</Surface>

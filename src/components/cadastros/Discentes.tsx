@@ -211,10 +211,13 @@ export default function Discentes() {
 		},
 	];
 
+	// Quem cursa TCC I e TCC II no mesmo período conta uma vez aqui e duas em Orientações (uma por TCC).
+	const tccsNoPeriodo = discentes.reduce((soma, d) => soma + (d.trabalhosConclusao?.length ?? 0), 0);
+
 	const descricao = porPeriodo
 		? todos
 			? `${discentes.length} discentes com TCC`
-			: `${discentes.length} discentes em ${rotuloPeriodo(escolha)}`
+			: `${discentes.length} discentes em ${rotuloPeriodo(escolha)}${tccsNoPeriodo !== discentes.length ? ` · ${tccsNoPeriodo} TCCs` : ""}`
 		: `${discentes.length} discentes cadastrados`;
 
 	const alterarCampo = (campo: keyof Formulario) => (valor: string) =>

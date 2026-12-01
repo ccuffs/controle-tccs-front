@@ -4,6 +4,7 @@ import {
 	ActionIconButton,
 	Button,
 	Card,
+	DataTable,
 	EmptyState,
 	GroupedTable,
 	Icon,
@@ -203,6 +204,35 @@ export default function DesignSystem() {
 						getRowKey={(i) => i.id}
 						totalGroups={GRUPOS_EXEMPLO.length}
 						summary="2 grupos · 4 linhas"
+					/>
+				</Card>
+				<Card className="card component-showcase">
+					<h3>Tabela com cartões no celular</h3>
+					<p className="section-description">Com <code>cartoesNoCelular</code>, até 520 px cada linha vira um cartão (título, campos e ações no rodapé).</p>
+					<DataTable
+						columns={[
+							{ key: "titulo", header: "Tema", render: (i: ItemExemplo) => <strong>{i.titulo}</strong> },
+							{
+								key: "status",
+								header: "Status",
+								render: (i: ItemExemplo) => <StatusChip type={i.ativo ? "success" : "neutral"}>{i.ativo ? "Ativo" : "Inativo"}</StatusChip>,
+							},
+							{
+								key: "acoes",
+								header: "Ações",
+								srOnlyHeader: true,
+								render: () => (
+									<div style={{ display: "flex", gap: 4 }}>
+										<Button variant="tertiary" className="compact">
+											Editar
+										</Button>
+									</div>
+								),
+							},
+						]}
+						rows={GRUPOS_EXEMPLO.flatMap((g) => g.subgroups.flatMap((s) => s.rows))}
+						getRowKey={(i) => i.id}
+						cartoesNoCelular={["titulo", "status", "acoes"]}
 					/>
 				</Card>
 				<Card className="card component-showcase">

@@ -282,7 +282,12 @@ export default function Temas() {
 		{
 			key: "vagas",
 			header: "Vagas",
-			render: (t) => <strong title="Vagas ocupadas de vagas ofertadas pelo docente">{`${t.vagasOcupadas ?? 0} de ${t.vagasOferta ?? 0}`}</strong>,
+			render: (t) =>
+				(t.vagasOferta ?? 0) === 0 ? (
+					<strong title="O docente atende por demanda (sem limite de vagas)">{`${t.vagasOcupadas ?? 0} ocupadas · por demanda`}</strong>
+				) : (
+					<strong title="Vagas ocupadas de vagas ofertadas pelo docente">{`${t.vagasOcupadas ?? 0} de ${t.vagasOferta ?? 0}`}</strong>
+				),
 		},
 		{
 			key: "acoes",
@@ -352,6 +357,14 @@ export default function Temas() {
 				const { vagasOcupadas: ocupadas, vagasOferta: ofertadas, totalTemas } = g.data;
 				const lotado = ofertadas > 0 && ocupadas >= ofertadas;
 				const largura = ofertadas > 0 ? Math.min(100, (ocupadas / ofertadas) * 100) : 0;
+				// 0 vagas cadastradas: o docente atende por demanda (sem limite).
+				if (ofertadas === 0)
+					return (
+						<div className="vagas-docente" title="O docente atende por demanda (sem limite de vagas)">
+							<strong>{`${ocupadas} ${ocupadas === 1 ? "ocupada" : "ocupadas"}`}</strong>
+							<span>por demanda</span>
+						</div>
+					);
 				return (
 					<div className={`vagas-docente ${lotado ? "lotado" : ""}`} title="Vagas ocupadas de vagas ofertadas pelo docente">
 						<strong>{`${ocupadas} de ${ofertadas}`}</strong>
@@ -532,7 +545,7 @@ export default function Temas() {
 							<label>
 								<span>Vagas da oferta em {rotuloPeriodo(periodoEfetivo)}</span>
 								<Input type="number" min={0} value={form.vagas} onChange={(e) => alterar("vagas", e.target.value)} disabled={!form.docente} />
-								<small>Vagas do docente neste curso, compartilhadas entre todos os temas ativos dele.</small>
+								<small>Vagas do docente neste curso, compartilhadas entre todos os temas ativos dele. 0 = atende por demanda, sem limite.</small>
 							</label>
 						</div>
 					</section>

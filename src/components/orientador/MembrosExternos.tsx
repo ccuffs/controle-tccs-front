@@ -8,6 +8,7 @@ import {
 	gerarDeclaracaoExternoHtml,
 	getMembrosExternosTcc,
 	removerMembroExterno,
+	type MembroExternoBanca,
 } from "../../services/membros-externos-service";
 import orientacaoService from "../../services/orientacao-service";
 import temasTccService from "../../services/temas-tcc-service";
@@ -58,7 +59,7 @@ export default function MembrosExternos() {
 	const [curso, setCurso] = useState("");
 	const [trabalhos, setTrabalhos] = useState<ItemAcompanhamento[]>([]);
 	const [tcc, setTcc] = useState("");
-	const [membros, setMembros] = useState<Docente[]>([]);
+	const [membros, setMembros] = useState<MembroExternoBanca[]>([]);
 	const [dataDefesa, setDataDefesa] = useState<string | null>(null);
 	const [recarregar, setRecarregar] = useState(0);
 
@@ -99,6 +100,8 @@ export default function MembrosExternos() {
 	}, [codigo, curso, ano, semestre, desde_ano, desde_semestre, notificar]);
 
 	const trabalho = trabalhos.find((t) => String(t.id_tcc) === tcc) ?? null;
+	// A banca aceita um membro externo por fase.
+	const temExterno = Boolean(trabalho && membros.some((m) => Number(m.fase) === trabalho.fase));
 
 	useEffect(() => {
 		if (!trabalho) {
@@ -194,9 +197,11 @@ export default function MembrosExternos() {
 				title="Membros externos"
 				description="Gerencie a participação externa nas bancas dos seus orientandos."
 				action={
-					<Button icon="add" onClick={() => setForm({ ...VAZIO })} disabled={!trabalho}>
-						Adicionar externo
-					</Button>
+					<span title={temExterno ? "Esta banca já tem um membro externo." : undefined}>
+						<Button icon="add" onClick={() => setForm({ ...VAZIO })} disabled={!trabalho || temExterno}>
+							Adicionar externo
+						</Button>
+					</span>
 				}
 			/>
 			<FilterBar>
@@ -256,9 +261,11 @@ export default function MembrosExternos() {
 						</div>
 					</div>
 					<div className="external-footer" style={{ gap: 8 }}>
-						<Button variant="secondary" icon="description" onClick={() => declaracao(m)}>
-							Declaração
-						</Button>
+						<span title={m.avaliacao == null ? "Disponível depois da avaliação da banca." : undefined}>
+							<Button variant="secondary" icon="description" onClick={() => declaracao(m)} disabled={m.avaliacao == null}>
+								Declaração
+							</Button>
+						</span>
 						<Button variant="danger" icon="delete" onClick={() => setRemover(m)}>
 							Remover da banca
 						</Button>

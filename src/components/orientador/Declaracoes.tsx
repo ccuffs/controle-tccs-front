@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { filtroComoTexto, usePeriodo } from "../../contexts/PeriodoContext";
 import { useListaLocal } from "../../hooks/useListaLocal";
+import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { gerarDeclaracaoHtml, gerarDeclaracaoTabelaHtml, getDeclaracoes } from "../../services/declaracoes-service";
 import type { Declaracao } from "../../types/declaracao";
 import { abrirHtmlEmNovaAba } from "../../utils/abrirHtml";
@@ -75,6 +76,9 @@ export default function Declaracoes() {
 		},
 	];
 
+	// Perfil Banca: só participações em bancas (não orienta, então não há declaração de orientações).
+	const soBanca = usePerfilAtual() === "banca";
+
 	const consolidado = (tipo: Participacao, icone: string, titulo: string, texto: string) => (
 		<Card className="card declaration-card">
 			<div className="document-icon">
@@ -92,18 +96,24 @@ export default function Declaracoes() {
 
 	return (
 		<>
-			<PageHeader title="Declarações" description="Emita comprovantes das suas orientações e participações em bancas." />
-			<FilterBar>
-				<FilterField label="Participação">
-					<Select value={participacao || TODOS} onChange={(e) => setParticipacao(e.target.value === TODOS ? "" : (e.target.value as Participacao))}>
-						<option value={TODOS}>Todas</option>
-						<option value="orientacao">Orientador</option>
-						<option value="banca">Banca</option>
-					</Select>
-				</FilterField>
-			</FilterBar>
+			<PageHeader
+				title="Declarações"
+				description={soBanca ? "Emita comprovantes das suas participações em bancas." : "Emita comprovantes das suas orientações e participações em bancas."}
+			/>
+			{!soBanca && (
+				<FilterBar>
+					<FilterField label="Participação">
+						<Select value={participacao || TODOS} onChange={(e) => setParticipacao(e.target.value === TODOS ? "" : (e.target.value as Participacao))}>
+							<option value={TODOS}>Todas</option>
+							<option value="orientacao">Orientador</option>
+							<option value="banca">Banca</option>
+						</Select>
+					</FilterField>
+				</FilterBar>
+			)}
 			<div className="declaration-cards">
-				{consolidado("orientacao", "description", "Declaração consolidada de orientações", "Reúne todas as orientações concluídas no período selecionado.")}
+				{!soBanca &&
+					consolidado("orientacao", "description", "Declaração consolidada de orientações", "Reúne todas as orientações concluídas no período selecionado.")}
 				{consolidado("banca", "groups", "Declaração consolidada de bancas", "Reúne suas participações como membro de banca.")}
 			</div>
 			<DataTable

@@ -596,7 +596,10 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 					<label className="full">
 						<span>Discente</span>
 						<Select
-							value={form.tcc}
+							// Ao fechar depois de editar, o formulário ainda guarda o TCC editado, que não está na
+							// lista de agendamento (já tem defesa): sem a guarda, o MUI avisa "out-of-range value".
+							value={trabalhos.some((t) => String(t.id_tcc) === form.tcc) ? form.tcc : ""}
+							displayEmpty
 							onChange={(e) => {
 								const novoTcc = e.target.value;
 								const t = trabalhos.find((x) => String(x.id_tcc) === novoTcc);

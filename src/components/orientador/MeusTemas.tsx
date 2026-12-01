@@ -285,12 +285,12 @@ export default function MeusTemas() {
 					<h2>Vagas neste curso em {rotuloPeriodo(periodoEfetivo)}</h2>
 					<p>
 						As vagas são compartilhadas entre todos os seus temas ativos. {ocupadas} {ocupadas === 1 ? "vaga ocupada" : "vagas ocupadas"} no
-						período.
+						período. Com 0 vagas, você atende por demanda (sem limite) e continua recebendo convites.
 					</p>
 				</div>
 				<div className="vacancy-editor">
 					<Input type="number" min={0} value={vagas} onChange={(e) => setVagas(e.target.value)} aria-label="Vagas" />
-					<span>vagas</span>
+					<span>{Number(vagas) === 0 ? "vagas · por demanda" : "vagas"}</span>
 					<Button variant="secondary" icon="save" onClick={salvarVagas} disabled={ocupado}>
 						Salvar
 					</Button>

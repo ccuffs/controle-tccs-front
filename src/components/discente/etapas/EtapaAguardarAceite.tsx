@@ -1,5 +1,5 @@
 import type { Convite } from "../../../types/convite";
-import { dataBr } from "../../../utils/formatos";
+import { dataBr, fraseConviteRecusado } from "../../../utils/formatos";
 import { Avatar, EmptyState, Icon, PlainButton, StatusChip, type StatusTone } from "../../ui";
 import type { OrientacaoRegistrada } from "./EtapaEscolherOrientador";
 
@@ -138,8 +138,8 @@ export default function EtapaAguardarAceite({
 					<Icon name="info" />
 					<span>
 						{somenteLeitura
-							? `${nomeDe(atual)} recusou o convite; ${equipe ? "o discente não enviou" : "você não enviou"} um novo.`
-							: `${nomeDe(atual)} recusou o convite. Volte à etapa anterior e escolha outro orientador.`}
+							? `${fraseConviteRecusado(nomeDe(atual), atual.mensagem_feedback)}; ${equipe ? "o discente não enviou" : "você não enviou"} um novo convite.`
+							: `${fraseConviteRecusado(nomeDe(atual), atual.mensagem_feedback)}. Volte à etapa anterior e escolha outro orientador.`}
 					</span>
 				</div>
 			)}

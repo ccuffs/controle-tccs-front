@@ -35,3 +35,12 @@ export function comSinal(valor: number, casas = 0): string {
 export function percentual(valor: number): string {
 	return `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`;
 }
+
+/** Mensagem gravada pela API quando a coordenação remove a orientação principal (convite passa a recusado). */
+export const ORIENTACAO_REMOVIDA = "Orientação removida pelo professor do CCR";
+
+/** Frase do convite de orientação recusado: recusa do docente ou remoção da orientação pela coordenação. */
+export function fraseConviteRecusado(nome: string, mensagemFeedback?: string | null): string {
+	if (mensagemFeedback === ORIENTACAO_REMOVIDA) return `A coordenação removeu a orientação de ${nome}`;
+	return `${nome} recusou o convite${mensagemFeedback ? `: “${mensagemFeedback}”` : ""}`;
+}

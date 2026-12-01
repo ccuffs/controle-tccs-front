@@ -47,7 +47,12 @@ export default function DefenseList({
 			</div>
 			<div className="defense-list">
 				{visiveis.map((defesa) => (
-					<div className="defense-row" key={`${defesa.id_tcc}-${defesa.fase}-${defesa.data_hora}`}>
+					// A linha inteira abre o detalhe com o mouse; pelo teclado, o botão da seta.
+					<div
+						className="defense-row clicavel"
+						key={`${defesa.id_tcc}-${defesa.fase}-${defesa.data_hora}`}
+						onClick={() => setSelecionada(defesa)}
+					>
 						<DateTile data={defesa.data} />
 						<div className="defense-main">
 							<strong>{defesa.estudante}</strong>
@@ -70,7 +75,10 @@ export default function DefenseList({
 						<ActionIconButton
 							className="icon-button"
 							aria-label={`Ver detalhes da defesa de ${defesa.estudante}`}
-							onClick={() => setSelecionada(defesa)}
+							onClick={(e) => {
+								e.stopPropagation();
+								setSelecionada(defesa);
+							}}
 						>
 							<Icon name="chevron_right" />
 						</ActionIconButton>

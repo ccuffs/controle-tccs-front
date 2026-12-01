@@ -1,5 +1,5 @@
 import type { Convite } from "../../../types/convite";
-import { dataBr } from "../../../utils/formatos";
+import { dataBr, fraseConviteRecusado } from "../../../utils/formatos";
 import { Avatar, Button, Icon, PlainButton, StatusChip } from "../../ui";
 import CatalogoTemas from "../CatalogoTemas";
 
@@ -121,7 +121,7 @@ export default function EtapaEscolherOrientador({
 				<Icon name="info" />
 				<span>
 					{recusado
-						? `${nome} recusou o convite${convite?.mensagem_feedback ? `: “${convite.mensagem_feedback}”` : ""}. ${semNovo}`
+						? `${fraseConviteRecusado(nome, convite?.mensagem_feedback)}. ${semNovo}`
 						: semConvite}
 				</span>
 			</div>
@@ -134,7 +134,7 @@ export default function EtapaEscolherOrientador({
 				<div className="readonly-box warning-box" style={{ marginBottom: 16 }}>
 					<Icon name="info" />
 					<span>
-						{nome} recusou o convite{convite?.mensagem_feedback ? `: “${convite.mensagem_feedback}”` : ""}. Escolha outro orientador.
+						{fraseConviteRecusado(nome, convite?.mensagem_feedback)}. Escolha outro orientador.
 					</span>
 				</div>
 			)}
