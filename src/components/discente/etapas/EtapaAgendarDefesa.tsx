@@ -187,13 +187,21 @@ export default function EtapaAgendarDefesa({
 
 	return (
 		<>
+		<div className="readonly-box" style={{ marginTop: 0 }}>
+			<Icon name="groups" size={18} />
+			<span>
+				Horários em que {nomes.slice(0, -1).join(", ")} e {nomes[nomes.length - 1]} estão disponíveis.
+				{somenteLeitura && " A defesa ainda não foi agendada."}
+			</span>
+		</div>
+		{!somenteLeitura && (
 			<div className="readonly-box" style={{ marginTop: 0 }}>
-				<Icon name="groups" size={18} />
+				<Icon name="info" size={18} />
 				<span>
-					Horários em que {nomes.slice(0, -1).join(", ")} e {nomes[nomes.length - 1]} estão disponíveis.
-					{somenteLeitura && " A defesa ainda não foi agendada."}
+					Os horários exibidos são os disponíveis na interseção entre a agenda do orientador e dos membros da banca. Não é necessário confirmar o agendamento por e-mail.
 				</span>
 			</div>
+		)}
 
 			{carregando ? (
 				<EmptyState icon="hourglass_top" title="Carregando horários…" text="Buscando a disponibilidade do orientador e da banca." />
