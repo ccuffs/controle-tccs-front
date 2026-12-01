@@ -297,7 +297,9 @@ function NovaOrientacao({ aberta, idCurso, periodo, rotulo, carregarOrientadores
 			if (!ativo) return;
 			const lista = itens.filter((i) => !i.orientador);
 			setSemOrientador(lista);
-			setTcc(lista[0] ? String(lista[0].id_tcc) : "");
+			// Sem seleção automática: a coordenação escolhe o discente e o orientador.
+			setTcc("");
+			setDocente("");
 		})().catch((e) => notificar(getErrorMessage(e, "Erro ao carregar os discentes"), "error"));
 		return () => {
 			ativo = false;
@@ -309,7 +311,7 @@ function NovaOrientacao({ aberta, idCurso, periodo, rotulo, carregarOrientadores
 		if (!selecionado) return;
 		carregarOrientadores(selecionado.id_curso).then((lista) => {
 			setOrientadores(lista);
-			setDocente(lista[0]?.codigo_docente ?? "");
+			setDocente((atual) => (lista.some((o) => o.codigo_docente === atual) ? atual : ""));
 		});
 	}, [selecionado?.id_tcc]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -358,7 +360,8 @@ function NovaOrientacao({ aberta, idCurso, periodo, rotulo, carregarOrientadores
 					<div className="form-stack">
 						<label>
 							<span>Discente</span>
-							<Select value={tcc} onChange={(e) => setTcc(e.target.value)}>
+							<Select value={tcc} onChange={(e) => setTcc(e.target.value)} displayEmpty>
+								<option value="">Selecione…</option>
 								{semOrientador.map((i) => (
 									<option key={i.id_tcc} value={String(i.id_tcc)}>
 										{`${i.nome} · ${i.matricula} · ${i.fase === 2 ? "TCC II" : "TCC I"}`}
@@ -368,7 +371,8 @@ function NovaOrientacao({ aberta, idCurso, periodo, rotulo, carregarOrientadores
 						</label>
 						<label>
 							<span>Orientador</span>
-							<Select value={docente} onChange={(e) => setDocente(e.target.value)}>
+							<Select value={docente} onChange={(e) => setDocente(e.target.value)} displayEmpty disabled={!selecionado}>
+								<option value="">Selecione…</option>
 								{orientadores.map((o) => (
 									<option key={o.codigo_docente} value={o.codigo_docente}>
 										{o.docente?.nome ?? o.codigo_docente}

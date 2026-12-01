@@ -43,7 +43,12 @@ export async function definirOrientador({ idTcc, fase, novoCodigo, atual }: Troc
 	const convites = orientacaoController.filtrarConvitesOrientacao(await orientacaoService.getConvites({ id_tcc: idTcc }), fase);
 
 	if (atual) await orientacaoService.deletarOrientacao(atual.idOrientacao);
-	if (!novoCodigo) return;
+	if (!novoCodigo) {
+		// "Sem orientador" (a API já marcou o convite do orientador como recusado): no TCC I o discente
+		// volta para "Escolher orientador e tema". Tema, título e resumo continuam gravados.
+		if (atual && fase === 1) await orientacaoService.atualizarTrabalhoConclusao(idTcc, { etapa: 0 });
+		return;
+	}
 
 	if (atual && convites.some((c) => c.codigo_docente === atual.codigo)) {
 		await orientacaoService.deletarConvite(idTcc, atual.codigo, fase);

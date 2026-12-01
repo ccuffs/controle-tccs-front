@@ -178,8 +178,8 @@ export default function Temas() {
 	const vagasDoDocente = (codigo: string) => temas.find((t) => t.codigo_docente === codigo)?.vagasOferta ?? 0;
 
 	const abrirNovo = () => {
-		const docente = orientadores[0]?.codigo_docente ?? "";
-		setForm({ id: null, docente, area: "", novaArea: "", descricao: "", ativo: true, vagas: String(vagasDoDocente(docente)), vagasOriginais: vagasDoDocente(docente) });
+		// Sem docente pré-selecionado: as vagas aparecem quando o docente for escolhido.
+		setForm({ id: null, docente: "", area: "", novaArea: "", descricao: "", ativo: true, vagas: "0", vagasOriginais: 0 });
 	};
 
 	const abrirEdicao = (t: TemaTcc) =>
@@ -484,7 +484,8 @@ export default function Temas() {
 						<div className="form-stack">
 							<label>
 								<span>Docente</span>
-								<Select value={form.docente} onChange={(e) => alterar("docente", e.target.value)} disabled={Boolean(form.id)}>
+								<Select value={form.docente} onChange={(e) => alterar("docente", e.target.value)} disabled={Boolean(form.id)} displayEmpty>
+									<option value="">Selecione…</option>
 									{orientadores.map((o) => (
 										<option key={o.codigo_docente} value={o.codigo_docente}>
 											{o.docente?.nome ?? o.codigo_docente}
@@ -530,7 +531,7 @@ export default function Temas() {
 							</label>
 							<label>
 								<span>Vagas da oferta em {rotuloPeriodo(periodoEfetivo)}</span>
-								<Input type="number" min={0} value={form.vagas} onChange={(e) => alterar("vagas", e.target.value)} />
+								<Input type="number" min={0} value={form.vagas} onChange={(e) => alterar("vagas", e.target.value)} disabled={!form.docente} />
 								<small>Vagas do docente neste curso, compartilhadas entre todos os temas ativos dele.</small>
 							</label>
 						</div>
