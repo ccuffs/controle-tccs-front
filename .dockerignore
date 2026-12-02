@@ -1,0 +1,7 @@
+node_modules
+build
+design
+.git
+.react-router
+.idea
+.DS_Store

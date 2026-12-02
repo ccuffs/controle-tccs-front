@@ -8,7 +8,9 @@ WORKDIR /app
 COPY package*.json yarn.lock ./
 
 # Instala dependências
-RUN yarn install --frozen-lockfile
+# Cache do yarn fora da imagem (BuildKit): se o yarn.lock mudar, só baixa os pacotes novos
+RUN --mount=type=cache,target=/usr/local/share/.cache/yarn,sharing=locked \
+	yarn install --frozen-lockfile
 
 # Copia o restante do código-fonte necessário para o build
 COPY . .
