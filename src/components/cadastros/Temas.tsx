@@ -92,6 +92,15 @@ interface Formulario {
 }
 
 /** Temas de TCC por docente e curso (imagem temas_coordenador.png). */
+/** Dica das vagas: o número cadastrado já é o que resta (cada aceite diminui 1). */
+const TITULO_VAGAS = "Orientandos no período e vagas restantes do docente (cada convite aceito diminui 1; com 0, atende por demanda)";
+
+/** "2 ocupadas · 3 vagas restantes" ou "2 ocupadas · por demanda". */
+function textoVagas(ocupadas: number, restantes: number): string {
+	const base = `${ocupadas} ${ocupadas === 1 ? "ocupada" : "ocupadas"}`;
+	return restantes > 0 ? `${base} · ${restantes} ${restantes === 1 ? "vaga restante" : "vagas restantes"}` : `${base} · por demanda`;
+}
+
 export default function Temas() {
 	const notificar = useNotice();
 	const { cursos, padrao } = useCursosCoordenacao();
@@ -282,12 +291,7 @@ export default function Temas() {
 		{
 			key: "vagas",
 			header: "Vagas",
-			render: (t) =>
-				(t.vagasOferta ?? 0) === 0 ? (
-					<strong title="O docente atende por demanda (sem limite de vagas)">{`${t.vagasOcupadas ?? 0} ocupadas · por demanda`}</strong>
-				) : (
-					<strong title="Vagas ocupadas de vagas ofertadas pelo docente">{`${t.vagasOcupadas ?? 0} de ${t.vagasOferta ?? 0}`}</strong>
-				),
+			render: (t) => <strong title={TITULO_VAGAS}>{textoVagas(t.vagasOcupadas ?? 0, t.vagasOferta ?? 0)}</strong>,
 		},
 		{
 			key: "acoes",
@@ -354,32 +358,20 @@ export default function Temas() {
 			level: "group",
 			width: 170,
 			render: (g) => {
-				const { vagasOcupadas: ocupadas, vagasOferta: ofertadas, totalTemas } = g.data;
-				const lotado = ofertadas > 0 && ocupadas >= ofertadas;
-				const largura = ofertadas > 0 ? Math.min(100, (ocupadas / ofertadas) * 100) : 0;
-				// 0 vagas cadastradas: o docente atende por demanda (sem limite).
-				if (ofertadas === 0)
-					return (
-						<div className="vagas-docente" title="O docente atende por demanda (sem limite de vagas)">
-							<strong>{`${ocupadas} ${ocupadas === 1 ? "ocupada" : "ocupadas"}`}</strong>
-							<span>por demanda</span>
-						</div>
-					);
+				// As vagas cadastradas já são as restantes; com 0, o docente atende por demanda.
+				const { vagasOcupadas: ocupadas, vagasOferta: restantes, totalTemas } = g.data;
+				const largura = restantes > 0 ? Math.min(100, (ocupadas / (ocupadas + restantes)) * 100) : 0;
 				return (
-					<div className={`vagas-docente ${lotado ? "lotado" : ""}`} title="Vagas ocupadas de vagas ofertadas pelo docente">
-						<strong>{`${ocupadas} de ${ofertadas}`}</strong>
-						<div className="mini-progress" aria-hidden="true">
-							<i style={{ width: `${largura}%` }} />
-						</div>
+					<div className="vagas-docente" title={TITULO_VAGAS}>
+						<strong>{`${ocupadas} ${ocupadas === 1 ? "ocupada" : "ocupadas"}`}</strong>
+						{restantes > 0 && (
+							<div className="mini-progress" aria-hidden="true">
+								<i style={{ width: `${largura}%` }} />
+							</div>
+						)}
 						<span>
-							{lotado ? (
-								"Sem vagas livres"
-							) : (
-								<>
-									ocupadas
-									{totalTemas > 1 && <span className="vagas-compartilhadas"> · compartilhadas entre os temas</span>}
-								</>
-							)}
+							{restantes > 0 ? `${restantes} ${restantes === 1 ? "vaga restante" : "vagas restantes"}` : "por demanda"}
+							{totalTemas > 1 && <span className="vagas-compartilhadas"> · compartilhadas entre os temas</span>}
 						</span>
 					</div>
 				);
@@ -543,9 +535,9 @@ export default function Temas() {
 								</Select>
 							</label>
 							<label>
-								<span>Vagas da oferta em {rotuloPeriodo(periodoEfetivo)}</span>
+								<span>Vagas restantes em {rotuloPeriodo(periodoEfetivo)}</span>
 								<Input type="number" min={0} value={form.vagas} onChange={(e) => alterar("vagas", e.target.value)} disabled={!form.docente} />
-								<small>Vagas do docente neste curso, compartilhadas entre todos os temas ativos dele. 0 = atende por demanda, sem limite.</small>
+								<small>Compartilhadas entre os temas ativos do docente. Cada convite de orientação aceito diminui 1; com 0, ele atende por demanda e decide em cada convite.</small>
 							</label>
 						</div>
 					</section>

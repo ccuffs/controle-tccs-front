@@ -92,9 +92,10 @@ export default function CatalogoTemas({ idCurso, bloqueado = false, onConvidar }
 			</Surface>
 			<div className="theme-grid">
 				{visiveis.map((t) => {
-					// 0 vagas cadastradas: o docente atende por demanda (sem limite).
-					const porDemanda = (t.vagasOferta ?? 0) === 0;
-					const livres = Math.max((t.vagasOferta ?? 0) - (t.vagasOcupadas ?? 0), 0);
+					// As vagas cadastradas já são as restantes (cada convite aceito diminui 1); com 0, o docente
+					// atende por demanda e decide em cada convite.
+					const livres = Math.max(t.vagasOferta ?? 0, 0);
+					const porDemanda = livres === 0;
 					return (
 						<Card className="card theme-card" key={t.id}>
 							<div className="person-line">
@@ -129,9 +130,7 @@ export default function CatalogoTemas({ idCurso, bloqueado = false, onConvidar }
 											<Icon name="group" size={17} />
 											{livres} {livres === 1 ? "vaga" : "vagas"}
 										</span>
-										<span className={livres === 1 ? "last-vacancy" : ""}>
-											{livres === 0 ? "Sem vagas" : livres === 1 ? "Última vaga" : "Disponível"}
-										</span>
+										<span className={livres === 1 ? "last-vacancy" : ""}>{livres === 1 ? "Última vaga" : "Disponível"}</span>
 									</>
 								)}
 							</div>
