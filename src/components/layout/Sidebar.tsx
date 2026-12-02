@@ -1,3 +1,4 @@
+import logoCurso from "../../assets/cc-logo-icon-bg-transparent.svg";
 import { Icon, PlainButton } from "../ui";
 import { caminhoDoItem, type ItemNavegacao, type Perfil } from "./navegacao";
 
@@ -29,7 +30,7 @@ export function Sidebar({
 	return (
 		<aside className={`sidebar ${recolhido ? "collapsed" : ""} ${abertoMobile ? "mobile-open" : ""}`}>
 			<div className="sidebar-brand">
-				<img className="sidebar-logo" src="/cc-logo-icon-bg-transparent.svg" alt="Ciência da Computação" />
+				<img className="sidebar-logo" src={logoCurso} alt="Ciência da Computação" />
 				<div>
 					<strong>Sistema de Controles de TCCs</strong>
 					<small>Ciência da Computação</small>
