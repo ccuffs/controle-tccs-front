@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Alert } from "@mui/material";
 
+import logoCurso from "../../assets/cc-logo-bg-transparent.svg";
+import logoUffs from "../../assets/uffs_logo.png";
 import { useLogin } from "../../hooks/useLogin";
 import { Button, Icon, Input, PlainButton } from "../ui";
 
@@ -14,14 +16,14 @@ export default function Login() {
 			<section className="login-brand">
 				<img
 					className="login-logo-cc"
-					src="/cc-logo-bg-transparent.svg"
+					src={logoCurso}
 					alt="Ciência da Computação"
 				/>
 				<div className="login-brand-center">
 					<span className="eyebrow light">SISTEMA DE CONTROLES DE TCCs</span>
 					<img
 						className="login-logo-uffs"
-						src="/uffs_logo.png"
+						src={logoUffs}
 						alt="Universidade Federal da Fronteira Sul"
 					/>
 				</div>
@@ -36,7 +38,7 @@ export default function Login() {
 				<div className="mobile-brand">
 					<img
 						className="mobile-logo-cc"
-						src="/cc-logo-bg-transparent.svg"
+						src={logoCurso}
 						alt="Ciência da Computação"
 					/>
 					<span className="eyebrow">SISTEMA DE CONTROLES DE TCCs</span>
