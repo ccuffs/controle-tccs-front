@@ -1,3 +1,5 @@
+import { useRef, useState } from "react";
+import { ListItemText, Menu, MenuItem } from "@mui/material";
 import { useNavigate } from "react-router";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
@@ -6,6 +8,8 @@ import { usePeriodo } from "../../contexts/PeriodoContext";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import { useConvitesPorMes, useVisaoGeral } from "../../hooks/useVisaoGeral";
 import type { FiltrosPainel } from "../../services/visao-geral-service";
+import { baixarRelatorio, RELATORIOS, type Relatorio } from "../../services/relatorios-service";
+import { getErrorMessage } from "../../utils/apiError";
 import type { PorDocenteItem } from "../../types/dashboard";
 import { comSinal, nomeCurto, percentual } from "../../utils/formatos";
 import DefenseList from "../defesas/DefenseList";
@@ -81,6 +85,23 @@ export default function VisaoGeral() {
 	const totalEtapas = dados.etapas.reduce((soma, e) => soma + e.quantidade, 0);
 	const v = (valor: string | number | undefined | null) => (carregando || valor === undefined || valor === null ? "—" : valor);
 
+	// Exportar relatório: CSV com os filtros da tela (período, curso e fase).
+	const [menuExportar, setMenuExportar] = useState<HTMLElement | null>(null);
+	const ancoraExportar = useRef<HTMLSpanElement>(null);
+	const [exportando, setExportando] = useState(false);
+	const exportar = async (relatorio: Relatorio) => {
+		setMenuExportar(null);
+		if (!filtros) return;
+		setExportando(true);
+		try {
+			await baixarRelatorio(relatorio, filtros);
+		} catch (e) {
+			notificar(getErrorMessage(e, "Não foi possível exportar o relatório."), "error");
+		} finally {
+			setExportando(false);
+		}
+	};
+
 	return (
 		<>
 			<PageHeader
@@ -88,11 +109,26 @@ export default function VisaoGeral() {
 				title="Visão geral"
 				description="Acompanhe o período letivo e antecipe as pendências do curso."
 				action={
-					<span title="Exportação do relatório em breve">
-						<Button icon="download" disabled>
-							Exportar relatório
-						</Button>
-					</span>
+					<>
+						<span ref={ancoraExportar} style={{ display: "inline-flex" }}>
+							<Button icon="download" disabled={!filtros || exportando} onClick={() => setMenuExportar(ancoraExportar.current)}>
+								{exportando ? "Exportando…" : "Exportar relatório"}
+							</Button>
+						</span>
+						<Menu
+							anchorEl={menuExportar}
+							open={Boolean(menuExportar)}
+							onClose={() => setMenuExportar(null)}
+							anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+							transformOrigin={{ vertical: "top", horizontal: "right" }}
+						>
+							{RELATORIOS.map((r) => (
+								<MenuItem key={r.id} onClick={() => exportar(r.id)}>
+									<ListItemText primary={`${r.rotulo} (CSV)`} secondary={r.descricao} />
+								</MenuItem>
+							))}
+						</Menu>
+					</>
 				}
 			/>
 			<AvisoPeriodoUnico />

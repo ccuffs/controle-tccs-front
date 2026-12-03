@@ -26,7 +26,7 @@ export interface FiltrosPainel {
 	codigo_docente?: string;
 }
 
-function montarQuery(filtros: FiltrosPainel, extras: Record<string, string | number | boolean | undefined> = {}): string {
+export function montarQuery(filtros: FiltrosPainel, extras: Record<string, string | number | boolean | undefined> = {}): string {
 	const params = new URLSearchParams();
 	for (const [chave, valor] of Object.entries({ ...filtros, ...extras })) {
 		if (valor !== undefined && valor !== null && valor !== "") params.set(chave, String(valor));
