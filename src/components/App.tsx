@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 
 import { AuthProvider } from "../contexts/AuthContext";
+import { NotificacoesProvider } from "../contexts/NotificacoesContext";
 import { PeriodoProvider } from "../contexts/PeriodoContext";
 import ProtectedRoute from "../contexts/ProtectedRoute";
 
@@ -12,6 +13,7 @@ import type { Perfil } from "./layout/navegacao";
 import { NoticeProvider } from "./ui";
 
 import DesignSystem from "./paginas/DesignSystem";
+import Notificacoes from "./paginas/Notificacoes";
 import Disponibilidade from "./paginas/Disponibilidade";
 import MeuTcc from "./discente/MeuTcc";
 import TemasDisponiveis from "./discente/Temas";
@@ -69,9 +71,11 @@ function App() {
 						element={
 							<ProtectedRoute>
 								<PeriodoProvider>
-									<NoticeProvider>
-										<AppLayout />
-									</NoticeProvider>
+									<NotificacoesProvider>
+										<NoticeProvider>
+											<AppLayout />
+										</NoticeProvider>
+									</NotificacoesProvider>
 								</PeriodoProvider>
 							</ProtectedRoute>
 						}
@@ -91,6 +95,7 @@ function App() {
 							<Route path="temas" element={pagina("coordenacao", "temas", <Temas />)} />
 							<Route path="cursos" element={<Navigate to="/administracao/cursos" replace />} />
 							<Route path="importar" element={pagina("coordenacao", "importar", <ImportarLista />)} />
+							<Route path="notificacoes" element={<Notificacoes />} />
 							<Route path="design-system" element={<Navigate to="/administracao/design-system" replace />} />
 						</Route>
 
@@ -108,6 +113,7 @@ function App() {
 							<Route path="externos" element={pagina("orientador", "externos", <MembrosExternosDocente />)} />
 							<Route path="declaracoes" element={pagina("orientador", "declaracoes", <DeclaracoesDocente />)} />
 							<Route path="perfil" element={pagina("orientador", "perfil", <PerfilDocente />)} />
+							<Route path="notificacoes" element={<Notificacoes />} />
 						</Route>
 
 						<Route path="banca" element={<ExigirPerfil perfil="banca" />}>
@@ -119,6 +125,7 @@ function App() {
 							<Route path="avaliacoes" element={pagina("banca", "avaliacoes", <AvaliacoesDocente />)} />
 							<Route path="declaracoes" element={pagina("banca", "declaracoes", <DeclaracoesDocente />)} />
 							<Route path="perfil" element={pagina("banca", "perfil", <PerfilDocente />)} />
+							<Route path="notificacoes" element={<Notificacoes />} />
 						</Route>
 
 						<Route path="discente" element={<ExigirPerfil perfil="discente" />}>
@@ -128,6 +135,7 @@ function App() {
 							<Route path="convites" element={pagina("discente", "convites", <ConvitesDiscente />)} />
 							<Route path="agenda" element={pagina("discente", "agenda", <AgendaDefesasDiscente />)} />
 							<Route path="perfil" element={pagina("discente", "perfil", <PerfilDiscenteNovo />)} />
+							<Route path="notificacoes" element={<Notificacoes />} />
 						</Route>
 
 						<Route path="administracao" element={<ExigirPerfil perfil="administracao" />}>
@@ -144,6 +152,7 @@ function App() {
 							<Route path="cursos" element={pagina("administracao", "cursos", <CursosPagina />)} />
 							<Route path="importar" element={pagina("administracao", "importar", <ImportarLista />)} />
 							<Route path="design-system" element={pagina("administracao", "design-system", <DesignSystem />)} />
+							<Route path="notificacoes" element={<Notificacoes />} />
 						</Route>
 
 						{/* Endereços antigos */}

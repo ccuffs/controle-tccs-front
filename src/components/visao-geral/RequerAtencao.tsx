@@ -4,6 +4,11 @@ import { useLocation, useNavigate } from "react-router";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { useEstadoNavegacao, useOrigem } from "../../hooks/useVoltar";
 import convitesService from "../../services/convites-service";
+import {
+	lembrarDocentesSemDisponibilidade,
+	lembrarEstudantesSemConviteBanca,
+	textoLembrete,
+} from "../../services/notificacoes-service";
 import orientacaoService from "../../services/orientacao-service";
 import type { FiltrosPainel } from "../../services/visao-geral-service";
 import type { Convite } from "../../types/convite";
@@ -27,7 +32,6 @@ import {
 	useNotice,
 } from "../ui";
 
-const EM_BREVE = "Envio de lembretes por e-mail em breve";
 const DIA = 24 * 60 * 60 * 1000;
 
 type Painel = "estudantes" | "docentes" | "convites" | "atrasados";
@@ -83,6 +87,28 @@ export default function RequerAtencao({
 	const [versao, setVersao] = useState(0);
 	const [encerrar, setEncerrar] = useState<Convite | null>(null);
 	const [ocupado, setOcupado] = useState(false);
+	/** Lembrete em envio: "todos" ou o código/matrícula da linha. */
+	const [lembrando, setLembrando] = useState<string | null>(null);
+
+	/** Avisa no sistema (sino) os docentes ou discentes da lista; a API recalcula a lista e limita a um aviso a cada 20 h. */
+	const lembrar = async (alvo: "docentes" | "estudantes", ids?: string[]) => {
+		if (!filtros) return;
+		setLembrando(ids?.[0] ?? "todos");
+		try {
+			const r =
+				alvo === "docentes"
+					? await lembrarDocentesSemDisponibilidade(filtros, ids)
+					: await lembrarEstudantesSemConviteBanca(filtros, ids);
+			notificar(
+				textoLembrete(r, alvo === "docentes" ? ["docente", "docentes"] : ["discente", "discentes"]),
+				r.enviados > 0 ? "success" : "info",
+			);
+		} catch (e) {
+			notificar(getErrorMessage(e, "Não foi possível enviar o lembrete"), "error");
+		} finally {
+			setLembrando(null);
+		}
+	};
 	const chaveFiltros = JSON.stringify(filtros);
 
 	useEffect(() => {
@@ -242,14 +268,14 @@ export default function RequerAtencao({
 				title={aberto ? TITULOS[aberto] : ""}
 				className="attention-drawer"
 				footer={
-					aberto === "docentes" ? (
+					(aberto === "docentes" && docentes.length > 0) || (aberto === "estudantes" && estudantes.length > 0) ? (
 						<>
 							<Button variant="secondary" onClick={fechar}>
 								Fechar
 							</Button>
-							<span title={EM_BREVE}>
-								<Button icon="send" disabled>
-									Lembrar todos
+							<span title="Aviso no sistema (sino do topo); cada pessoa recebe no máximo um a cada 20 h">
+								<Button icon="send" disabled={lembrando !== null || !filtros} onClick={() => lembrar(aberto)}>
+									{lembrando === "todos" ? "Enviando…" : "Lembrar todos"}
 								</Button>
 							</span>
 						</>
@@ -301,6 +327,15 @@ export default function RequerAtencao({
 										{e.prazo ? ` · defesas a partir de ${diaMes(e.prazo)}` : ""}
 									</small>
 								</div>
+								<ActionIconButton
+									className="icon-button bordered"
+									aria-label={`Lembrar ${e.nome}`}
+									title="Lembrar (aviso no sistema)"
+									disabled={lembrando !== null || !filtros}
+									onClick={() => lembrar("estudantes", [e.matricula])}
+								>
+									<Icon name="send" size={17} />
+								</ActionIconButton>
 								<Button
 									variant="tertiary"
 									onClick={() => navigate(`/${perfil}/orientacoes?q=${encodeURIComponent(e.matricula)}`, { state: origem })}
@@ -347,11 +382,14 @@ export default function RequerAtencao({
 									<span>{d.siape ? `SIAPE ${d.siape}` : "SIAPE não informado"}</span>
 									<small>{d.email ?? d.codigo_docente}</small>
 								</div>
-								<span title={EM_BREVE}>
-									<Button variant="secondary" icon="send" disabled>
-										Lembrar
-									</Button>
-								</span>
+								<Button
+									variant="secondary"
+									icon="send"
+									disabled={lembrando !== null || !filtros}
+									onClick={() => lembrar("docentes", [d.codigo_docente])}
+								>
+									{lembrando === d.codigo_docente ? "Enviando…" : "Lembrar"}
+								</Button>
 							</Surface>
 						))}
 					{aberto === "convites" &&

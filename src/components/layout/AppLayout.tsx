@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Outlet, useLocation, useMatch, useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
+import { useNotificacoes } from "../../contexts/NotificacoesContext";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { useThemeContext } from "../customs/CustomThemeProvider";
 import { BottomNav } from "./BottomNav";
@@ -30,6 +31,7 @@ export default function AppLayout() {
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const notificar = useNotice();
+	const { convites_pendentes } = useNotificacoes();
 
 	const [recolhido, setRecolhido] = useState(lerRecolhido);
 	const [abertoMobile, setAbertoMobile] = useState(false);
@@ -90,13 +92,14 @@ export default function AppLayout() {
 					onNavegar={navegar}
 					onFecharMobile={() => setAbertoMobile(false)}
 					onAlternarRecolhido={alternarRecolhido}
+					badges={convites_pendentes ? { convites: convites_pendentes } : undefined}
 					onSair={logout}
 				/>
 			)}
 			{abertoMobile && <div className="mobile-scrim" onClick={() => setAbertoMobile(false)} />}
 			<div className="app-main" style={perfil ? undefined : { marginLeft: 0 }}>
 				<Topbar
-					tituloPagina={itemAtivo?.rotulo ?? "Gestão de TCCs"}
+					tituloPagina={itemAtivo?.rotulo ?? (segmento === "notificacoes" ? "Notificações" : "Gestão de TCCs")}
 					nomeUsuario={usuario?.nome ?? usuario?.id ?? ""}
 					perfil={perfil}
 					perfisDisponiveis={perfis}

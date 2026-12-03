@@ -4,6 +4,7 @@ import { mesmoPeriodo, rotuloPeriodo, type EscolhaPeriodo } from "../../contexts
 import type { AnoSemestre } from "../../types/dashboard";
 import { Avatar, Icon, PlainButton } from "../ui";
 import { PERFIS, type Perfil } from "./navegacao";
+import { SinoNotificacoes } from "./SinoNotificacoes";
 
 interface TopbarProps {
 	tituloPagina: string;
@@ -103,6 +104,8 @@ export function Topbar({
 						);
 					})}
 				</Menu>
+
+				<SinoNotificacoes perfil={perfil} />
 
 				<PlainButton className="icon-button theme-toggle" onClick={onAlternarTema} aria-label="Alternar tema">
 					<Icon name={escuro ? "light_mode" : "dark_mode"} />

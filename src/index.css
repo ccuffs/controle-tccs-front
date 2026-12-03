@@ -389,3 +389,16 @@ div.day-head{display:flex;flex-direction:column;align-items:center;justify-conte
 .chips-coluna{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .journey-steps em.prazo-passo{color:var(--muted)}.journey-steps em.prazo-passo.atrasado{color:var(--danger);font-weight:600}
 .journey-content>p.prazo-etapa{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+/* Notificações: sino do topo, painel e página. */
+.icon-button.sino{border:1px solid var(--border)}.icon-button.sino .MuiBadge-badge{font-size:9px;height:16px;min-width:16px;padding:0 4px;background:var(--orange);color:#302106;font-weight:700}
+.sino-painel{width:380px;max-width:calc(100vw - 24px);border:1px solid var(--border);border-radius:12px!important;background:var(--surface)!important;color:var(--text)!important;box-shadow:0 12px 40px rgba(0,0,0,.16)!important}
+.sino-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border)}.sino-cabecalho strong{font-size:14px}
+.sino-lista{max-height:min(440px,60vh);overflow-y:auto}.sino-vazio{padding:22px 16px;margin:0;color:var(--muted);font-size:12px;text-align:center}
+.sino-rodape{display:block!important;width:100%;border:0;border-top:1px solid var(--border)!important;background:transparent;color:var(--teal-600)!important;font-weight:600;font-size:12px!important;padding:12px!important;text-align:center;border-radius:0!important}.sino-rodape:hover{background:var(--surface-2)}
+.notificacao-item{display:flex!important;align-items:flex-start!important;gap:11px;width:100%;border:0;border-bottom:1px solid var(--border)!important;background:transparent;color:var(--text)!important;text-align:left!important;padding:12px 16px!important;border-radius:0!important;justify-content:flex-start!important;font-weight:400!important;letter-spacing:normal!important;line-height:normal!important}.notificacao-item:last-child{border-bottom:0!important}.notificacao-item:hover{background:var(--surface-2)}
+.notificacao-item.nao-lida{background:color-mix(in srgb,var(--teal-50) 55%,transparent)}.dark .notificacao-item.nao-lida{background:rgba(112,200,183,.08)}
+.notificacao-icone{flex:0 0 32px;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--teal-600)}.notificacao-item.nao-lida .notificacao-icone{background:var(--teal-50);color:var(--teal-700)}.dark .notificacao-item.nao-lida .notificacao-icone{background:#18383a;color:var(--teal-300)}
+.notificacao-corpo{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.notificacao-corpo strong{font-size:12.5px;font-weight:600;line-height:1.35}.notificacao-item:not(.nao-lida) .notificacao-corpo strong{font-weight:500}.notificacao-corpo small{font-size:11.5px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}.notificacao-corpo time{font-size:10.5px;color:var(--subtle);margin-top:2px}
+.notificacao-ponto{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-top:6px}
+.notificacoes-filtro{margin-bottom:14px}.notificacoes-pagina{overflow:hidden;padding:0}
+@media(max-width:520px){.icon-button.sino{border:0}}

@@ -3,6 +3,7 @@ import { Tab, Tabs } from "@mui/material";
 import { useVoltar } from "../../hooks/useVoltar";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
+import { useNotificacoes } from "../../contexts/NotificacoesContext";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import convitesService from "../../services/convites-service";
 import type { Convite } from "../../types/convite";
@@ -64,6 +65,7 @@ export default function Convites() {
 	const perfil = usePerfilAtual();
 	const { codigo } = useDocenteAtual();
 	const { filtro, escolha } = usePeriodo();
+	const { recarregar: recarregarNotificacoes } = useNotificacoes();
 	const [convites, setConvites] = useState<Convite[]>([]);
 	const [carregando, setCarregando] = useState(true);
 	const [recarregar, setRecarregar] = useState(0);
@@ -115,6 +117,7 @@ export default function Convites() {
 			setRecusar(null);
 			setMotivo("");
 			setRecarregar((x) => x + 1);
+			recarregarNotificacoes();
 		} catch (e) {
 			notificar(getErrorMessage(e, "Não foi possível responder ao convite."), "error");
 		} finally {
