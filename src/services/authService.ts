@@ -26,9 +26,13 @@ export async function login(
 	}
 }
 
-export async function logout(): Promise<void> {
+/**
+ * Revoga na API todos os tokens do usuário (este e os de outros dispositivos). Recebe o token
+ * porque o `AuthContext` já o removeu do armazenamento ao sair.
+ */
+export async function logout(token: string): Promise<void> {
 	try {
-		await axiosInstance.post("/auth/logout");
+		await axiosInstance.post("/auth/logout", undefined, { headers: { Authorization: `Bearer ${token}` } });
 	} catch (error) {
 		console.error("Erro no logout:", error);
 	}

@@ -76,7 +76,7 @@ async function handleResponseError(error: unknown) {
 	}
 
 	const originalRequest = error.config as RetryableRequestConfig | undefined;
-	const isAuthenticationRequest = ["/auth/login", "/auth/refresh"].some(
+	const isAuthenticationRequest = ["/auth/login", "/auth/refresh", "/auth/logout"].some(
 		(path) => originalRequest?.url?.endsWith(path),
 	);
 

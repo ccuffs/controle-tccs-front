@@ -141,8 +141,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	};
 
 	const logout = () => {
+		const token = localStorage.getItem("auth_token");
 		localStorage.removeItem("auth_token");
 		dispatch({ type: "LOGOUT" });
+		// Revoga o token na API (sem esperar): sair invalida também uma cópia do token que tenha vazado.
+		if (token) void authService.logout(token);
 	};
 
 	const carregarPermissoes = async () => {
