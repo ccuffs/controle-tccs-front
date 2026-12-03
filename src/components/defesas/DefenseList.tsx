@@ -9,7 +9,7 @@ interface DefenseListProps {
 	subtitulo?: string;
 	acao?: ReactNode;
 	carregando?: boolean;
-	/** Mostra o papel do docente (Orientador/Avaliador) na linha. */
+	/** Mostra o papel do docente (Orientador/Avaliador) na linha; sem participação, mostra só o orientador. */
 	modoDocente?: boolean;
 	/** Ações do rodapé do painel de detalhes. */
 	acoesDetalhe?: (defesa: DefesaAgenda, fechar: () => void) => ReactNode;
@@ -57,7 +57,7 @@ export default function DefenseList({
 						<div className="defense-main">
 							<strong>{defesa.estudante}</strong>
 							<span>{defesa.titulo || "Título não informado"}</span>
-							{modoDocente ? (
+							{modoDocente && defesa.papel_docente ? (
 								<small className="participation-line">
 									<StatusChip type="neutral">{defesa.papel_docente === "orientador" ? "Orientador" : "Avaliador"}</StatusChip>
 									<span>Orientador: {defesa.orientador || "—"}</span>

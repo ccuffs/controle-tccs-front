@@ -57,7 +57,10 @@ export const visaoGeralService = {
 		get<{ itens: PorDocenteItem[] }>(`/dashboard/orientandos-por-docente?${montarQuery(f)}`, "Erro ao buscar orientandos"),
 	bancasPorDocente: (f: FiltrosPainel) =>
 		get<{ itens: PorDocenteItem[] }>(`/dashboard/defesas-aceitas-por-docente?${montarQuery(f)}`, "Erro ao buscar bancas"),
-	defesas: (f: FiltrosPainel, extras: { dias?: number; status?: string; incluir_historico?: boolean } = {}) =>
+	defesas: (
+		f: FiltrosPainel,
+		extras: { dias?: number; status?: string; incluir_historico?: boolean; agenda_geral?: boolean } = {},
+	) =>
 		get<ListaComTotal<DefesaAgenda>>(`/dashboard/defesas-agendadas?${montarQuery(f, extras)}`, "Erro ao buscar defesas"),
 	estudantesPendentesBanca: (f: FiltrosPainel) =>
 		get<ListaComTotal<EstudantePendenteBanca>>(

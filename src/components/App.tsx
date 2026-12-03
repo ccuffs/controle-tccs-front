@@ -88,6 +88,7 @@ function App() {
 							<Route path="temas" element={pagina("orientador", "temas", <MeusTemas />)} />
 							<Route path="convites" element={pagina("orientador", "convites", <ConvitesOrientador />)} />
 							<Route path="defesas" element={pagina("orientador", "defesas", <MinhasDefesas />)} />
+							<Route path="defesas/agenda" element={pagina("orientador", "defesas", <MinhasDefesas key="agenda" agendaGeral />)} />
 							<Route path="disponibilidade" element={pagina("orientador", "disponibilidade", <Disponibilidade />)} />
 							<Route path="avaliacoes" element={pagina("orientador", "avaliacoes", <AvaliacoesDocente />)} />
 							<Route path="externos" element={pagina("orientador", "externos", <MembrosExternosDocente />)} />

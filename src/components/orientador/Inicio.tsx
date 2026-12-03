@@ -240,6 +240,9 @@ export default function Inicio() {
 				acao={
 					<div className="card-title-actions">
 						<Button variant="tertiary" onClick={() => navigate("/orientador/defesas", { state: origem })}>
+							Minhas defesas
+						</Button>
+						<Button variant="tertiary" onClick={() => navigate("/orientador/defesas/agenda", { state: origem })}>
 							Ver agenda completa
 						</Button>
 						{orientandos.length > 0 && (

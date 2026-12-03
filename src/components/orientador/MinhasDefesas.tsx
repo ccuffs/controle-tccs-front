@@ -12,7 +12,7 @@ import type { DefesaAgenda } from "../../types/dashboard";
 import { getErrorMessage } from "../../utils/apiError";
 import AgendamentoDialog from "../defesas/AgendamentoDialog";
 import DefenseList from "../defesas/DefenseList";
-import { Button, FilterBar, FilterField, PageHeader, Select, useNotice } from "../ui";
+import { Button, FilterBar, FilterField, Icon, PageHeader, Select, useNotice } from "../ui";
 
 type Quando = "proximas" | "realizadas" | "todas";
 const TODOS = "__todos__";
@@ -21,6 +21,12 @@ const TODOS = "__todos__";
 const instante = (d: DefesaAgenda) => new Date(`${d.data}T${d.hora}:00`).getTime();
 /** Mesma tolerância do Início: a defesa em andamento (até 2 horas) ainda conta como próxima. */
 const TOLERANCIA = 2 * 60 * 60 * 1000;
+
+const VAZIO_AGENDA: Record<Quando, { titulo: string; texto: string }> = {
+	proximas: { titulo: "Nenhuma próxima defesa", texto: "Não há defesas futuras agendadas no período selecionado." },
+	realizadas: { titulo: "Nenhuma defesa realizada", texto: "Ainda não houve defesas no período selecionado." },
+	todas: { titulo: "Nenhuma defesa", texto: "Não há defesas agendadas no período selecionado." },
+};
 
 const VAZIO: Record<Quando, { titulo: string; texto: string }> = {
 	proximas: {
@@ -32,14 +38,18 @@ const VAZIO: Record<Quando, { titulo: string; texto: string }> = {
 };
 
 /**
- * Agenda das defesas de que o docente participa ("Ver agenda completa" do Início), nos perfis
+ * Agenda das defesas de que o docente participa ("Minhas defesas" do Início), nos perfis
  * Orientador e Banca: como orientador e como membro de banca, de qualquer curso e fase.
+ *
+ * Com `agendaGeral` (perfil Orientador, "Ver agenda completa"): todas as defesas dos cursos do
+ * docente. As de outros orientadores abrem só para consulta (sem editar, sem notas); nas suas,
+ * as ações são as mesmas de "Minhas defesas".
  */
-export default function MinhasDefesas() {
+export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: boolean }) {
 	const navigate = useNavigate();
 	const notificar = useNotice();
 	const voltar = useVoltar();
-	const origem = useOrigem("Minhas defesas");
+	const origem = useOrigem(agendaGeral ? "Agenda de defesas" : "Minhas defesas");
 	const perfil = usePerfilAtual() ?? "orientador";
 	const ehOrientador = perfil === "orientador";
 	const { filtro, escolha } = usePeriodo();
@@ -50,6 +60,7 @@ export default function MinhasDefesas() {
 	const quando = (["realizadas", "todas"].includes(params.get("quando") ?? "") ? params.get("quando") : "proximas") as Quando;
 	const fase = params.get("fase") ?? "";
 	const papel = ehOrientador ? (params.get("papel") ?? "") : "";
+	const orientador = agendaGeral ? (params.get("orientador") ?? "") : "";
 
 	const [defesas, setDefesas] = useState<DefesaAgenda[]>([]);
 	const [carregando, setCarregando] = useState(true);
@@ -62,7 +73,7 @@ export default function MinhasDefesas() {
 		setCarregando(true);
 		visaoGeralService
 			// Histórico: o período é atribuído pela data da defesa; sem ano/semestre ("todos"), traz todas.
-			.defesas({ ...filtro, codigo_docente: codigo }, { incluir_historico: true })
+			.defesas({ ...filtro, codigo_docente: codigo }, { incluir_historico: true, agenda_geral: agendaGeral || undefined })
 			.then((r) => ativo && setDefesas(r.itens))
 			.catch((e) => {
 				if (!ativo) return;
@@ -73,14 +84,26 @@ export default function MinhasDefesas() {
 		return () => {
 			ativo = false;
 		};
-	}, [filtro, escolha, codigo, recarregar, notificar]);
+	}, [filtro, escolha, codigo, recarregar, notificar, agendaGeral]);
+
+	// Orientadores presentes na agenda (filtro da agenda completa).
+	const orientadores = useMemo(
+		() =>
+			[...new Set(defesas.map((d) => d.orientador).filter(Boolean))].sort((a, b) =>
+				a.localeCompare(b, "pt", { sensitivity: "base" }),
+			),
+		[defesas],
+	);
 
 	const filtradas = useMemo(
 		() =>
 			defesas.filter(
-				(d) => (!fase || String(d.fase) === fase) && (!papel || d.papel_docente === papel),
+				(d) =>
+					(!fase || String(d.fase) === fase) &&
+					(!orientador || d.orientador === orientador) &&
+					(!papel || (papel === "nenhum" ? !d.papel_docente : d.papel_docente === papel)),
 			),
-		[defesas, fase, papel],
+		[defesas, fase, papel, orientador],
 	);
 
 	const { proximas, realizadas } = useMemo(() => {
@@ -99,11 +122,25 @@ export default function MinhasDefesas() {
 		<>
 			<PageHeader
 				voltar={voltar}
-				title="Minhas defesas"
+				title={agendaGeral ? "Agenda de defesas" : "Minhas defesas"}
 				description={
-					ehOrientador
-						? "Defesas de que você participa como orientador ou membro de banca."
-						: "Defesas das bancas de que você participa."
+					agendaGeral
+						? "Todas as defesas do curso. As de outros orientadores ficam disponíveis apenas para consulta."
+						: ehOrientador
+							? "Defesas de que você participa como orientador ou membro de banca."
+							: "Defesas das bancas de que você participa."
+				}
+				action={
+					ehOrientador &&
+					(agendaGeral ? (
+						<Button variant="secondary" icon="co_present" onClick={() => navigate("/orientador/defesas", { state: origem })}>
+							Minhas defesas
+						</Button>
+					) : (
+						<Button variant="secondary" icon="calendar_month" onClick={() => navigate("/orientador/defesas/agenda", { state: origem })}>
+							Ver agenda completa
+						</Button>
+					))
 				}
 			/>
 			<Tabs className="segments" value={quando} onChange={(_, v: Quando) => mudarFiltros({ quando: v === "proximas" ? null : v })}>
@@ -111,7 +148,7 @@ export default function MinhasDefesas() {
 				<Tab value="realizadas" label={`Realizadas · ${contagem(realizadas.length)}`} />
 				<Tab value="todas" label={`Todas · ${contagem(filtradas.length)}`} />
 			</Tabs>
-			<FilterBar onClear={() => mudarFiltros({ fase: null, papel: null })}>
+			<FilterBar onClear={() => mudarFiltros({ fase: null, papel: null, orientador: null })}>
 				<FilterField label="Fase">
 					<Select value={fase || TODOS} onChange={(e) => mudarFiltros({ fase: e.target.value === TODOS ? null : e.target.value })}>
 						<option value={TODOS}>Todas as fases</option>
@@ -119,12 +156,28 @@ export default function MinhasDefesas() {
 						<option value="2">TCC (TCC II)</option>
 					</Select>
 				</FilterField>
+				{agendaGeral && (
+					<FilterField label="Orientador">
+						<Select
+							value={orientador || TODOS}
+							onChange={(e) => mudarFiltros({ orientador: e.target.value === TODOS ? null : e.target.value })}
+						>
+							<option value={TODOS}>Todos os orientadores</option>
+							{orientadores.map((nome) => (
+								<option key={nome} value={nome}>
+									{nome}
+								</option>
+							))}
+						</Select>
+					</FilterField>
+				)}
 				{ehOrientador && (
 					<FilterField label="Participação">
 						<Select value={papel || TODOS} onChange={(e) => mudarFiltros({ papel: e.target.value === TODOS ? null : e.target.value })}>
-							<option value={TODOS}>Orientador e avaliador</option>
-							<option value="orientador">Orientador</option>
-							<option value="avaliador">Avaliador</option>
+							<option value={TODOS}>{agendaGeral ? "Todas as defesas" : "Orientador e avaliador"}</option>
+							<option value="orientador">{agendaGeral ? "Sou orientador" : "Orientador"}</option>
+							<option value="avaliador">{agendaGeral ? "Sou avaliador" : "Avaliador"}</option>
+							{agendaGeral && <option value="nenhum">Não participo</option>}
 						</Select>
 					</FilterField>
 				)}
@@ -136,9 +189,23 @@ export default function MinhasDefesas() {
 				subtitulo={carregando ? "Carregando…" : `${visiveis.length} ${visiveis.length === 1 ? "defesa" : "defesas"}`}
 				modoDocente
 				carregando={carregando}
-				vazio={VAZIO[quando]}
+				vazio={(agendaGeral ? VAZIO_AGENDA : VAZIO)[quando]}
+				extraDetalhe={(d) =>
+					!d.papel_docente && (
+						<section className="drawer-section">
+							<div className="readonly-box">
+								<Icon name="visibility" />
+								<span>Defesa de outro orientador: disponível apenas para consulta.</span>
+							</div>
+						</section>
+					)
+				}
 				acoesDetalhe={(d, fechar) =>
-					d.papel_docente === "orientador" ? (
+					!d.papel_docente ? (
+						<Button variant="secondary" onClick={fechar}>
+							Fechar
+						</Button>
+					) : d.papel_docente === "orientador" ? (
 						<>
 							<Button
 								variant="secondary"
