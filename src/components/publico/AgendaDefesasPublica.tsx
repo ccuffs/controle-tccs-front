@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import axios from "axios";
 import logoCurso from "../../assets/cc-logo-bg-transparent.svg";
+import logoUffs from "../../assets/uffs_logo.png";
 import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
 import { buscarAgendaPublica } from "../../services/agenda-publica-service";
 import type { AgendaDefesasPublicaCurso } from "../../types/dashboard";
@@ -64,8 +65,20 @@ export default function AgendaDefesasPublica() {
 				<img className="public-logo" src={logoCurso} alt="Ciência da Computação" />
 				<div className="public-brand">
 					<span className="eyebrow">SISTEMA DE CONTROLES DE TCCs</span>
-					<strong>{agenda?.curso.nome ?? (carregando ? "Carregando…" : "Agenda de defesas")}</strong>
+					<strong>
+						{agenda?.curso.nome ? (
+							<>
+								<span className="public-titulo-prefixo">Agenda de defesas · </span>
+								{agenda.curso.nome}
+							</>
+						) : carregando ? (
+							"Carregando…"
+						) : (
+							"Agenda de defesas"
+						)}
+					</strong>
 				</div>
+				<img className="public-logo public-logo-uffs" src={logoUffs} alt="Universidade Federal da Fronteira Sul" />
 			</header>
 			<main className="content">
 				{erro ? (

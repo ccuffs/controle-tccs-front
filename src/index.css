@@ -303,6 +303,9 @@ div.day-head{display:flex;flex-direction:column;align-items:center;justify-conte
 .seletor-docente{min-width:0;max-width:min(440px,100%)}
 /* Agenda pública de defesas (sem login, sem menu). */
 .public-page{min-height:100vh}.public-topbar{justify-content:flex-start;gap:14px}.public-logo{display:block;height:44px;width:auto;padding:6px 10px;background:#123f48;border-radius:8px}.public-brand{display:flex;flex-direction:column;min-width:0}.public-brand>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.public-brand strong{font-size:15px}
+/* Logo da UFFS (branco) no fim do cabeçalho; some em telas estreitas para o título caber. */
+.public-logo-uffs{margin-left:auto;flex-shrink:0;padding:8px 12px}/* No celular o título da página já diz "Agenda de defesas": o cabeçalho mostra só o curso. */
+@media(max-width:640px){.public-logo-uffs,.public-titulo-prefixo{display:none}}
 .seletor-periodo{min-width:120px}
 @media(max-width:800px){.table-toolbar .seletor-docente{flex:1 1 100%;max-width:100%}}
 .readonly-banner{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;margin-bottom:12px;font-size:11px;color:var(--muted);border-left:3px solid var(--teal-500)}.readonly-banner>span{flex:1}.readonly-banner strong{color:var(--text)}.readonly-banner>.material-symbols-rounded{color:var(--teal-600);flex:none}
