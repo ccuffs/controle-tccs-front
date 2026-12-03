@@ -19,6 +19,7 @@ import ConvitesDiscente from "./discente/Convites";
 import PerfilDiscenteNovo from "./discente/Perfil";
 import AgendaDefesasDiscente from "./discente/AgendaDefesas";
 import Login from "./utils/Login";
+import AgendaDefesasPublica from "./publico/AgendaDefesasPublica";
 import Discentes from "./cadastros/Discentes";
 import Docentes from "./cadastros/Docentes";
 import Temas from "./cadastros/Temas";
@@ -54,6 +55,15 @@ function App() {
 			<CustomThemeProvider>
 				<Routes>
 					<Route path="/login" element={<Login />} />
+					{/* Sem login: agenda de defesas de um curso, para divulgação por link. */}
+					<Route
+						path="/agenda-defesas/:idCurso"
+						element={
+							<NoticeProvider>
+								<AgendaDefesasPublica />
+							</NoticeProvider>
+						}
+					/>
 					<Route
 						element={
 							<ProtectedRoute>

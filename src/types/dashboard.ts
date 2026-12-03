@@ -128,8 +128,19 @@ export interface DefesaAgendaPublica {
 	local: string | null;
 	orientador: string;
 	avaliadores: string[];
-	/** Defesa do próprio discente logado. */
-	propria: boolean;
+	/** Defesa do próprio discente logado (ausente na agenda pública). */
+	propria?: boolean;
+}
+
+/** Agenda pública (sem login) de um curso: GET /publico/agenda-defesas/:idCurso. */
+export interface AgendaDefesasPublicaCurso {
+	curso: { id: number; nome: string | null };
+	ano: number;
+	semestre: number;
+	/** Períodos com defesas do curso, mais o atual (do mais recente ao mais antigo). */
+	periodos: { ano: number; semestre: number }[];
+	total: number;
+	itens: DefesaAgendaPublica[];
 }
 
 export interface DefesaAgenda {
