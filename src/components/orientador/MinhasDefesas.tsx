@@ -11,6 +11,7 @@ import visaoGeralService from "../../services/visao-geral-service";
 import type { DefesaAgenda } from "../../types/dashboard";
 import { getErrorMessage } from "../../utils/apiError";
 import AgendamentoDialog from "../defesas/AgendamentoDialog";
+import { chaveAvaliacao } from "../defesas/DefenseDetailDrawer";
 import DefenseList from "../defesas/DefenseList";
 import { Button, FilterBar, FilterField, Icon, PageHeader, Select, useNotice } from "../ui";
 
@@ -231,8 +232,12 @@ export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: b
 							<Button variant="secondary" onClick={fechar}>
 								Fechar
 							</Button>
-							<Button icon="fact_check" onClick={() => navigate(`/${perfil}/avaliacoes`, { state: origem })}>
-								{ehOrientador ? "Registrar avaliação" : "Ver avaliação"}
+							{/* Ramo do avaliador: só o orientador registra notas, então é sempre consulta. */}
+							<Button
+								icon="fact_check"
+								onClick={() => navigate(`/${perfil}/avaliacoes`, { state: { ...origem, avaliar: chaveAvaliacao(d) } })}
+							>
+								Ver avaliação
 							</Button>
 						</>
 					)
