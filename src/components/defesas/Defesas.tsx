@@ -10,7 +10,7 @@ import type { ItemAcompanhamento } from "../../types/acompanhamento";
 import type { DefesaAgenda } from "../../types/dashboard";
 import { getErrorMessage } from "../../utils/apiError";
 import { dataBr } from "../../utils/formatos";
-import { Button, ConfirmDialog, FilterBar, FilterField, PageHeader, Select, useNotice } from "../ui";
+import { Button, ConfirmDialog, FilterBar, FilterField, Input, ModalDialog, PageHeader, Select, useNotice } from "../ui";
 import AgendamentoDialog from "./AgendamentoDialog";
 import DefenseList from "./DefenseList";
 import HistoricoDefesa from "./HistoricoDefesa";
@@ -42,6 +42,17 @@ export default function Defesas() {
 
 	const [dialogo, setDialogo] = useState<{ defesa: DefesaAgenda | null } | null>(null);
 	const [cancelar, setCancelar] = useState<DefesaAgenda | null>(null);
+	const [compartilhar, setCompartilhar] = useState(false);
+	// Link da agenda pública (sem login) do curso escolhido; não existe para "Todos os cursos".
+	const linkAgenda = cursoEfetivo ? new URL(`/agenda-defesas/${cursoEfetivo}`, window.location.origin).toString() : "";
+	const copiarLink = async () => {
+		try {
+			await navigator.clipboard.writeText(linkAgenda);
+			notificar("Link copiado.");
+		} catch {
+			notificar("Não foi possível copiar. Selecione o link e copie manualmente.", "warning");
+		}
+	};
 	const [ocupado, setOcupado] = useState(false);
 
 	useEffect(() => {
@@ -108,9 +119,20 @@ export default function Defesas() {
 				title="Defesas"
 				description="Acompanhe agendamentos, bancas e resultados do curso."
 				action={
-					<Button icon="calendar_add_on" onClick={abrirNovo}>
-						Agendar defesa
-					</Button>
+					<>
+						<Button
+							variant="secondary"
+							icon="share"
+							onClick={() => setCompartilhar(true)}
+							disabled={!cursoEfetivo}
+							title={cursoEfetivo ? undefined : "Escolha um curso para compartilhar a agenda"}
+						>
+							Agenda pública
+						</Button>
+						<Button icon="calendar_add_on" onClick={abrirNovo}>
+							Agendar defesa
+						</Button>
+					</>
 				}
 			/>
 			<FilterBar onClear={limpar}>
@@ -193,6 +215,31 @@ export default function Defesas() {
 					setRecarregar((x) => x + 1);
 				}}
 			/>
+
+			<ModalDialog
+				open={compartilhar}
+				onClose={() => setCompartilhar(false)}
+				icon="share"
+				title="Agenda pública de defesas"
+				description="Qualquer pessoa com o link vê as defesas do curso (discente, título, orientador, banca, data e local), sem notas e sem precisar entrar no sistema."
+				actions={
+					<>
+						<Button variant="secondary" icon="open_in_new" onClick={() => window.open(linkAgenda, "_blank", "noopener")}>
+							Abrir
+						</Button>
+						<Button icon="content_copy" onClick={copiarLink}>
+							Copiar link
+						</Button>
+					</>
+				}
+			>
+				<div className="form-grid dialog-form" style={{ marginTop: 16 }}>
+					<label className="full">
+						<span>Link</span>
+						<Input value={linkAgenda} readOnly onFocus={(e) => e.target.select()} />
+					</label>
+				</div>
+			</ModalDialog>
 
 			<ConfirmDialog
 				open={Boolean(cancelar)}
