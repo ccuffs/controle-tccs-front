@@ -397,7 +397,12 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 					</div>
 				</Card>
 			)}
-			<DefenseDetailDrawer defesa={defesaAberta} onClose={() => setDefesaAberta(null)} />
+			<DefenseDetailDrawer
+				defesa={defesaAberta}
+				onClose={() => setDefesaAberta(null)}
+				// Em consulta, as defesas de que você não participa abrem sem notas nem pendências.
+				restrito={h.somenteLeitura && !defesaAberta?.papel_docente}
+			/>
 			{!h.somenteLeitura && <SaveBar changes={alteracoes} onDiscard={h.descartarAlteracoes} onSave={() => void h.sincronizarDisponibilidades()} saving={h.loading} />}
 
 			<ModalDialog

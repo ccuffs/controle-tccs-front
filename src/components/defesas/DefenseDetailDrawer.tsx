@@ -57,13 +57,19 @@ interface DefenseDetailDrawerProps {
 	acoes?: ReactNode;
 	/** Conteúdo extra no fim do painel (ex.: histórico). */
 	extra?: ReactNode;
+	/**
+	 * Defesa de outro orientador vista na agenda completa ou na disponibilidade em consulta:
+	 * sem notas e sem a seção de pendências e avaliação.
+	 */
+	restrito?: boolean;
 }
 
-export default function DefenseDetailDrawer({ defesa, onClose, acoes, extra }: DefenseDetailDrawerProps) {
+export default function DefenseDetailDrawer({ defesa, onClose, acoes, extra, restrito = false }: DefenseDetailDrawerProps) {
 	const { gruposUsuario } = useAuth();
 	// A tela de Avaliações é do perfil Orientador.
 	const podeAvaliar = perfisDoUsuario(gruposUsuario).includes("orientador");
 	const status = defesa ? STATUS_DEFESA[defesa.status] : null;
+	const notaMedia = restrito ? null : (defesa?.nota_media ?? null);
 	const membrosBanca = defesa?.membros.filter((m) => m.papel === "banca") ?? [];
 	const confirmados = membrosBanca.filter((m) => m.confirmacao === "confirmado").length;
 	const pendentes = membrosBanca.filter((m) => m.confirmacao !== "confirmado");
@@ -84,7 +90,7 @@ export default function DefenseDetailDrawer({ defesa, onClose, acoes, extra }: D
 							Fechar
 						</Button>
 					)}
-					{defesa && podeAvaliar && <BotaoAvaliacao defesa={defesa} />}
+					{defesa && podeAvaliar && !restrito && <BotaoAvaliacao defesa={defesa} />}
 				</>
 			}
 		>
@@ -119,13 +125,11 @@ export default function DefenseDetailDrawer({ defesa, onClose, acoes, extra }: D
 							</span>
 						</div>
 						<div>
-							<Icon name={defesa.nota_media !== null ? "grade" : "groups"} />
+							<Icon name={notaMedia !== null ? "grade" : "groups"} />
 							<span>
-								{defesa.nota_media !== null ? "Nota média" : "Banca"}
+								{notaMedia !== null ? "Nota média" : "Banca"}
 								<strong>
-									{defesa.nota_media !== null
-										? formatarNota(defesa.nota_media)
-										: `${confirmados} de ${membrosBanca.length} confirmados`}
+									{notaMedia !== null ? formatarNota(notaMedia) : `${confirmados} de ${membrosBanca.length} confirmados`}
 								</strong>
 							</span>
 						</div>
@@ -143,7 +147,7 @@ export default function DefenseDetailDrawer({ defesa, onClose, acoes, extra }: D
 										<strong>{membro.nome}</strong>
 										<span>
 											{membro.papel === "orientador" ? "Orientador" : membro.externo ? "Membro externo" : "Membro da banca"}
-											{membro.avaliacao !== null ? ` · nota ${formatarNota(membro.avaliacao)}` : ""}
+											{membro.avaliacao !== null && !restrito ? ` · nota ${formatarNota(membro.avaliacao)}` : ""}
 										</span>
 									</div>
 									{membro.externo && (
@@ -157,29 +161,31 @@ export default function DefenseDetailDrawer({ defesa, onClose, acoes, extra }: D
 							);
 						})}
 					</section>
-					<section className="drawer-section">
-						<h3>Pendências e avaliação</h3>
-						{defesa.status === "concluida" ? (
-							<div className="readonly-box success-box">
-								<Icon name="check_circle" />
-								<span>Avaliação registrada por todos os membros.</span>
-							</div>
-						) : pendentes.length > 0 ? (
-							<div className="readonly-box warning-box">
-								<Icon name="notification_important" />
-								<span>
-									{pendentes.length === 1
-										? "Um convite de banca ainda aguarda resposta ou foi recusado."
-										: `${pendentes.length} convites de banca aguardam resposta ou foram recusados.`}
-								</span>
-							</div>
-						) : (
-							<div className="readonly-box success-box">
-								<Icon name="check_circle" />
-								<span>Banca confirmada. A avaliação será liberada no dia da defesa.</span>
-							</div>
-						)}
-					</section>
+					{!restrito && (
+						<section className="drawer-section">
+							<h3>Pendências e avaliação</h3>
+							{defesa.status === "concluida" ? (
+								<div className="readonly-box success-box">
+									<Icon name="check_circle" />
+									<span>Avaliação registrada por todos os membros.</span>
+								</div>
+							) : pendentes.length > 0 ? (
+								<div className="readonly-box warning-box">
+									<Icon name="notification_important" />
+									<span>
+										{pendentes.length === 1
+											? "Um convite de banca ainda aguarda resposta ou foi recusado."
+											: `${pendentes.length} convites de banca aguardam resposta ou foram recusados.`}
+									</span>
+								</div>
+							) : (
+								<div className="readonly-box success-box">
+									<Icon name="check_circle" />
+									<span>Banca confirmada. A avaliação será liberada no dia da defesa.</span>
+								</div>
+							)}
+						</section>
+					)}
 					{extra}
 				</>
 			)}

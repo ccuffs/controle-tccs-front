@@ -16,6 +16,8 @@ interface DefenseListProps {
 	/** Conteúdo extra no fim do painel de detalhes (ex.: histórico). */
 	extraDetalhe?: (defesa: DefesaAgenda) => ReactNode;
 	vazio?: { titulo: string; texto: string };
+	/** Defesas abertas no painel só para consulta (sem notas nem pendências de avaliação). */
+	restrito?: (defesa: DefesaAgenda) => boolean;
 	/** Quantidade máxima de linhas exibidas (ex.: 5 na Visão geral). */
 	limite?: number;
 }
@@ -32,6 +34,7 @@ export default function DefenseList({
 	extraDetalhe,
 	vazio = { titulo: "Nenhuma defesa encontrada", texto: "Não há defesas para a combinação de filtros selecionada." },
 	limite,
+	restrito,
 }: DefenseListProps) {
 	const visiveis = limite ? defesas.slice(0, limite) : defesas;
 	const [selecionada, setSelecionada] = useState<DefesaAgenda | null>(null);
@@ -97,6 +100,7 @@ export default function DefenseList({
 				onClose={() => setSelecionada(null)}
 				acoes={selecionada && acoesDetalhe ? acoesDetalhe(selecionada, () => setSelecionada(null)) : undefined}
 				extra={selecionada && extraDetalhe ? extraDetalhe(selecionada) : undefined}
+				restrito={Boolean(selecionada && restrito?.(selecionada))}
 			/>
 		</Card>
 	);

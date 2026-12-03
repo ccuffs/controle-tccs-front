@@ -190,6 +190,7 @@ export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: b
 				modoDocente
 				carregando={carregando}
 				vazio={(agendaGeral ? VAZIO_AGENDA : VAZIO)[quando]}
+				restrito={(d) => agendaGeral && !d.papel_docente}
 				extraDetalhe={(d) =>
 					!d.papel_docente && (
 						<section className="drawer-section">
