@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router";
 import { Alert, Autocomplete, TextField } from "@mui/material";
 import axiosInstance from "../../auth/axios";
+import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import orientacaoService from "../../services/orientacao-service";
 import { salvarAgendamento } from "../../services/defesas-acoes";
 import { visaoGeralService } from "../../services/visao-geral-service";
@@ -96,6 +98,10 @@ export default function AgendamentoDialog({
 	orientadorFixo,
 }: AgendamentoDialogProps) {
 	const notificar = useNotice();
+	const navigate = useNavigate();
+	const perfil = usePerfilAtual();
+	/** Coordenação e administrador cadastram as datas de defesa no Calendário do semestre. */
+	const gestao = perfil === "coordenacao" || perfil === "administracao";
 
 	// Com `buscarTrabalhos`, a lista vem do servidor conforme a busca; o TCC escolhido fica guardado
 	// para não sumir quando a busca muda.
@@ -512,7 +518,16 @@ export default function AgendamentoDialog({
 				<EmptyState
 					icon="calendar_month"
 					title="Datas de defesa não definidas"
-					text="A coordenação ainda não cadastrou as datas de defesa deste período. Informe a data manualmente abaixo."
+					text={
+						gestao
+							? "As datas de defesa deste período ainda não foram cadastradas. Defina-as no Calendário do semestre ou informe a data manualmente abaixo."
+							: "A coordenação ainda não cadastrou as datas de defesa deste período. Informe a data manualmente abaixo."
+					}
+					action={gestao ? "Definir no Calendário do semestre" : undefined}
+					onAction={() => {
+						onClose();
+						navigate(`/${perfil}/calendario`);
+					}}
 				/>
 			);
 		}

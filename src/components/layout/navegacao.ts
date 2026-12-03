@@ -35,6 +35,7 @@ const ORDEM_PERFIS: Perfil[] = ["coordenacao", "orientador", "banca", "discente"
 export const NAVEGACAO: Record<Perfil, ItemNavegacao[]> = {
 	coordenacao: [
 		{ id: "visao-geral", rotulo: "Visão geral", icone: "space_dashboard", caminho: "visao-geral", grupoMenu: "GESTÃO" },
+		{ id: "calendario", rotulo: "Calendário do semestre", icone: "event_note", caminho: "calendario", grupoMenu: "GESTÃO" },
 		{ id: "orientacoes", rotulo: "Orientações", icone: "route", caminho: "orientacoes", grupoMenu: "ACOMPANHAMENTO" },
 		{ id: "defesas", rotulo: "Defesas", icone: "co_present", caminho: "defesas", grupoMenu: "ACOMPANHAMENTO" },
 		{ id: "disponibilidade", rotulo: "Disponibilidade", icone: "calendar_month", caminho: "disponibilidade", grupoMenu: "ACOMPANHAMENTO" },
@@ -74,6 +75,7 @@ export const NAVEGACAO: Record<Perfil, ItemNavegacao[]> = {
 	/** Mesmas telas da coordenação, mas com todos os períodos (desde 2020/1), mais Cursos e Design System. */
 	administracao: [
 		{ id: "visao-geral", rotulo: "Visão geral", icone: "space_dashboard", caminho: "visao-geral", grupoMenu: "GESTÃO" },
+		{ id: "calendario", rotulo: "Calendário do semestre", icone: "event_note", caminho: "calendario", grupoMenu: "GESTÃO" },
 		{ id: "orientacoes", rotulo: "Orientações", icone: "route", caminho: "orientacoes", grupoMenu: "ACOMPANHAMENTO" },
 		{ id: "defesas", rotulo: "Defesas", icone: "co_present", caminho: "defesas", grupoMenu: "ACOMPANHAMENTO" },
 		{ id: "disponibilidade", rotulo: "Disponibilidade", icone: "calendar_month", caminho: "disponibilidade", grupoMenu: "ACOMPANHAMENTO" },

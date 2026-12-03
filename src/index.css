@@ -379,3 +379,8 @@ div.day-head{display:flex;flex-direction:column;align-items:center;justify-conte
 .tema-status-switch{display:inline-flex;align-items:center;gap:2px;color:var(--muted);font-size:11px;cursor:pointer}
 /* Tabela agrupada sem subgrupos visíveis (só grupo e linhas): sem cabeçalho de seção vazio nos cartões. */
 .grouped-card-section-head:empty{display:none}
+/* Calendário do semestre: cartão do período letivo, texto secundário e aviso dos prazos. */
+.periodo-letivo{margin-bottom:16px;padding:18px 20px}
+.periodo-letivo .section-icon{background:var(--info-bg);color:var(--info)}
+.muted-text{color:var(--muted);font-size:12px}
+.aviso-prazo{color:var(--warning)!important;font-weight:600}

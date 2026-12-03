@@ -43,6 +43,8 @@ interface PeriodoContextValue {
 	 */
 	periodoEfetivo: AnoSemestre | null;
 	selecionar: (escolha: EscolhaPeriodo) => void;
+	/** Busca de novo os períodos letivos (ex.: depois de criar ou editar um no Calendário do semestre). */
+	recarregar: () => void;
 	carregando: boolean;
 }
 
@@ -54,6 +56,7 @@ const PeriodoContext = createContext<PeriodoContextValue>({
 	filtro: {},
 	periodoEfetivo: null,
 	selecionar: () => {},
+	recarregar: () => {},
 	carregando: true,
 });
 
@@ -113,12 +116,15 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
 	const [atual, setAtual] = useState<AnoSemestre | null>(null);
 	const [escolha, setEscolha] = useState<EscolhaPeriodo | null>(null);
 	const [carregando, setCarregando] = useState(true);
+	const [versao, setVersao] = useState(0);
+	const recarregar = useCallback(() => setVersao((v) => v + 1), []);
 
 	useEffect(() => {
 		if (!isAuthenticated) return;
 		let cancelado = false;
 		(async () => {
-			setCarregando(true);
+			// Recarregar (versao > 0) não volta ao estado "carregando": a tela atual continua visível.
+			if (versao === 0) setCarregando(true);
 			try {
 				const [lista, periodoAtual] = await Promise.all([
 					dashboardService.getAnoSemestres(),
@@ -132,8 +138,9 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
 				const preferido = lerPreferencia();
 				setTodosPeriodos(ordenados);
 				setAtual(atualNormalizado);
-				// Validada contra os períodos do perfil em `escolhaValida` (abaixo).
-				setEscolha(preferido ?? atualNormalizado);
+				// Validada contra os períodos do perfil em `escolhaValida` (abaixo). Ao recarregar,
+				// mantém a escolha que já estava na tela.
+				setEscolha((anterior) => anterior ?? preferido ?? atualNormalizado);
 			} catch (error) {
 				console.error("Erro ao carregar períodos letivos:", error);
 			} finally {
@@ -143,7 +150,7 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
 		return () => {
 			cancelado = true;
 		};
-	}, [isAuthenticated]);
+	}, [isAuthenticated, versao]);
 
 	// Discente: períodos dos próprios TCCs (a API restringe a listagem à matrícula de quem pede).
 	useEffect(() => {
@@ -215,9 +222,10 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
 			filtro,
 			periodoEfetivo: todos ? atual : especifico,
 			selecionar,
+			recarregar,
 			carregando,
 		};
-	}, [periodos, atual, escolhaValida, todos, especifico, filtro, selecionar, carregando]);
+	}, [periodos, atual, escolhaValida, todos, especifico, filtro, selecionar, recarregar, carregando]);
 
 	return <PeriodoContext.Provider value={valor}>{children}</PeriodoContext.Provider>;
 }

@@ -28,6 +28,7 @@ import Orientacoes from "./orientacoes/Orientacoes";
 import Defesas from "./defesas/Defesas";
 import ImportarLista from "./importar/ImportarLista";
 import VisaoGeral from "./visao-geral/VisaoGeral";
+import CalendarioSemestre from "./calendario/CalendarioSemestre";
 import InicioOrientador from "./orientador/Inicio";
 import ConvitesOrientador from "./orientador/Convites";
 import MeusOrientandos from "./orientador/MeusOrientandos";
@@ -80,6 +81,7 @@ function App() {
 						<Route path="coordenacao" element={<ExigirPerfil perfil="coordenacao" />}>
 							<Route index element={<RedirecionarInicioPerfil perfil="coordenacao" />} />
 							<Route path="visao-geral" element={pagina("coordenacao", "visao-geral", <VisaoGeral />)} />
+							<Route path="calendario" element={pagina("coordenacao", "calendario", <CalendarioSemestre />)} />
 							<Route path="orientacoes" element={pagina("coordenacao", "orientacoes", <Orientacoes />)} />
 							<Route path="orientacoes/tcc/:idTcc" element={pagina("coordenacao", "orientacoes", <JornadaDiscente />)} />
 							<Route path="defesas" element={pagina("coordenacao", "defesas", <Defesas />)} />
@@ -131,6 +133,7 @@ function App() {
 						<Route path="administracao" element={<ExigirPerfil perfil="administracao" />}>
 							<Route index element={<RedirecionarInicioPerfil perfil="administracao" />} />
 							<Route path="visao-geral" element={pagina("administracao", "visao-geral", <VisaoGeral />)} />
+							<Route path="calendario" element={pagina("administracao", "calendario", <CalendarioSemestre />)} />
 							<Route path="orientacoes" element={pagina("administracao", "orientacoes", <Orientacoes />)} />
 							<Route path="orientacoes/tcc/:idTcc" element={pagina("administracao", "orientacoes", <JornadaDiscente />)} />
 							<Route path="defesas" element={pagina("administracao", "defesas", <Defesas />)} />

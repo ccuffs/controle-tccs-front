@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useMemo, useState } from "react";
-import { useBlocker } from "react-router";
+import { useBlocker, useNavigate } from "react-router";
 import { useVoltar } from "../../hooks/useVoltar";
 import { useAuth } from "../../contexts/AuthContext";
 import { usePeriodo } from "../../contexts/PeriodoContext";
@@ -101,6 +101,7 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 	const voltar = useVoltar();
 	const { periodoEfetivo: selecionado } = usePeriodo();
 	const perfil = usePerfilAtual();
+	const navigate = useNavigate();
 	// Coordenador e Administrador: grade de qualquer docente do curso (só consulta); as defesas
 	// abertas no painel podem ser editadas, como na tela Defesas.
 	const modoCoordenacao = perfil === "coordenacao" || perfil === "administracao";
@@ -342,6 +343,8 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 							icon="calendar_month"
 							title={h.loading ? "Carregando…" : "Sem período de defesas"}
 							text="Não há datas de defesa cadastradas para o curso, período e fase selecionados."
+							action={modoCoordenacao && !h.loading ? "Definir no Calendário do semestre" : undefined}
+							onAction={() => navigate(`/${perfil}/calendario`)}
 						/>
 					)}
 				</Card>
