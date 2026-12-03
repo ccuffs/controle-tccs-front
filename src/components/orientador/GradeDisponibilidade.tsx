@@ -1,7 +1,11 @@
 import { forwardRef, useEffect, useMemo, useState } from "react";
 import { useBlocker } from "react-router";
 import { useVoltar } from "../../hooks/useVoltar";
+import { useAuth } from "../../contexts/AuthContext";
 import { usePeriodo } from "../../contexts/PeriodoContext";
+import { usePerfilAtual } from "../../hooks/usePerfilAtual";
+import { getBancaPorCurso } from "../../services/banca-curso-service";
+import { getOrientadoresPorCurso } from "../../services/orientadores-service";
 import { useGerenciarDisponibilidadeBanca, type GerenciarDisponibilidadeHandle } from "../../hooks/useGerenciarDisponibilidadeBanca";
 import { addMinutesToTime } from "../../controllers/disponibilidade-banca-controller";
 import type { DefesaAgenda } from "../../types/dashboard";
@@ -34,6 +38,37 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 
 const dataLocal = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`);
 
+const PROPRIA = "__propria__";
+
+interface DocenteCurso {
+	codigo: string;
+	nome: string;
+	papeis: string;
+}
+
+/** Orientadores e bancas do curso, sem repetir quem é as duas coisas. */
+async function docentesDoCurso(idCurso: number): Promise<DocenteCurso[]> {
+	const [orientadores, banca] = await Promise.all([getOrientadoresPorCurso(idCurso), getBancaPorCurso(idCurso)]);
+	const mapa = new Map<string, { nome: string; orientador: boolean; banca: boolean }>();
+	for (const [lista, papel] of [
+		[orientadores, "orientador"],
+		[banca, "banca"],
+	] as const) {
+		for (const v of lista) {
+			const atual = mapa.get(v.codigo_docente) ?? { nome: v.docente?.nome || v.codigo_docente, orientador: false, banca: false };
+			atual[papel] = true;
+			mapa.set(v.codigo_docente, atual);
+		}
+	}
+	return [...mapa.entries()]
+		.map(([codigo, d]) => ({ codigo, nome: d.nome, papeis: d.orientador ? "Orientador" : "Banca" }))
+		.sort((a, b) => a.nome.localeCompare(b.nome, "pt", { sensitivity: "base" }));
+}
+
+/** Papel de um docente na defesa (para a grade de quem é consultado). */
+const papelNaDefesa = (defesa: DefesaAgenda, codigo: string | null) =>
+	codigo ? defesa.membros.find((m) => m.codigo === codigo)?.papel : defesa.papel_docente === "orientador" ? "orientador" : "banca";
+
 /** Segunda-feira da semana de uma data "AAAA-MM-DD". */
 function inicioDaSemana(iso: string): string {
 	const d = dataLocal(iso);
@@ -59,6 +94,10 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 	const voltar = useVoltar();
 	const { periodoEfetivo: selecionado } = usePeriodo();
 	const h = useGerenciarDisponibilidadeBanca(ref);
+	const { usuario } = useAuth();
+	// Consultar a grade dos demais orientadores e bancas do curso: só no perfil Orientador.
+	const podeConsultar = usePerfilAtual() === "orientador";
+	const [docentes, setDocentes] = useState<DocenteCurso[]>([]);
 	const [semana, setSemana] = useState(0);
 	const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 	const [defesaAberta, setDefesaAberta] = useState<DefesaAgenda | null>(null);
@@ -91,6 +130,28 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 
 	useEffect(() => setSemana(0), [semanas.length, h.cursoSelecionado, h.fase]);
 
+	useEffect(() => {
+		if (!podeConsultar || !h.cursoSelecionado) {
+			setDocentes([]);
+			return;
+		}
+		let ativo = true;
+		docentesDoCurso(Number(h.cursoSelecionado))
+			.then((lista) => ativo && setDocentes(lista.filter((d) => d.codigo !== usuario?.id)))
+			.catch(() => ativo && setDocentes([]));
+		return () => {
+			ativo = false;
+		};
+	}, [podeConsultar, h.cursoSelecionado, usuario?.id]);
+
+	// Trocar de curso volta para a própria grade (o docente consultado pode não estar no novo curso).
+	useEffect(() => {
+		h.setDocenteConsulta(null);
+	}, [h.cursoSelecionado]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	const consultado = h.somenteLeitura ? docentes.find((d) => d.codigo === h.docenteConsulta) : undefined;
+	const nomeConsultado = consultado?.nome ?? h.docenteConsulta ?? "";
+
 	const datas = semanas[Math.min(semana, semanas.length - 1)] ?? [];
 	const horarios = h.grade?.horarios ?? [];
 	const alteracoes = h.calcularNumeroAlteracoes();
@@ -104,6 +165,14 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 		if (blocker.state === "blocked") blocker.proceed();
 	};
 
+	const escolherDocente = (valor: string) => {
+		if (alteracoes > 0) {
+			notificar("Salve ou descarte suas alterações antes de consultar outra grade.", "warning");
+			return;
+		}
+		h.setDocenteConsulta(valor === PROPRIA ? null : valor);
+	};
+
 	const diaCompleto = (data: string) =>
 		horarios.every((hora) => h.bloqueados.has(`${data}-${hora}`) || h.disponibilidades[`${data}-${hora}`]);
 
@@ -112,7 +181,11 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 			<PageHeader
 				voltar={voltar}
 				title="Disponibilidade para bancas"
-				description="Marque os horários em que você pode participar de defesas."
+				description={
+					h.somenteLeitura
+						? `Horários em que ${nomeConsultado} pode participar de defesas. Somente consulta.`
+						: "Marque os horários em que você pode participar de defesas."
+				}
 				action={
 					semanas.length > 0 && (
 						<div className="week-nav">
@@ -132,7 +205,7 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 				}
 			/>
 			<AvisoPeriodoUnico />
-			<TableToolbar filterCount={0} filtersOpen={filtrosAbertos} onToggleFilters={() => setFiltrosAbertos((x) => !x)}>
+			<TableToolbar filterCount={h.somenteLeitura ? 1 : 0} filtersOpen={filtrosAbertos} onToggleFilters={() => setFiltrosAbertos((x) => !x)}>
 				<Select value={String(h.cursoSelecionado ?? "")} onChange={(e) => h.setCursoSelecionado(e.target.value)} aria-label="Curso" displayEmpty>
 					{cursos.length === 0 && <option value="">Nenhum curso</option>}
 					{cursos.map((c) => (
@@ -150,7 +223,30 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 							<option value="2">TCC (TCC II)</option>
 						</Select>
 					</FilterField>
+					{podeConsultar && (
+						<FilterField label="Grade de">
+							<Select value={h.somenteLeitura ? (h.docenteConsulta ?? PROPRIA) : PROPRIA} onChange={(e) => escolherDocente(e.target.value)}>
+								<option value={PROPRIA}>Minha disponibilidade</option>
+								{docentes.map((d) => (
+									<option key={d.codigo} value={d.codigo}>
+										{`${d.nome} · ${d.papeis}`}
+									</option>
+								))}
+							</Select>
+						</FilterField>
+					)}
 				</AdvancedFilters>
+			)}
+			{h.somenteLeitura && (
+				<Surface className="card readonly-banner">
+					<Icon name="visibility" />
+					<span>
+						Você está vendo a disponibilidade de <strong>{nomeConsultado}</strong>. Somente consulta: não é possível alterar.
+					</span>
+					<Button variant="tertiary" onClick={() => h.setDocenteConsulta(null)}>
+						Voltar para a minha
+					</Button>
+				</Surface>
 			)}
 			<Surface className="calendar-legend card">
 				<span>
@@ -167,15 +263,21 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 				</span>
 				<span>
 					<i className="busy-swatch own" />
-					Defesa de orientando
+					{h.somenteLeitura ? "Defesa como orientador" : "Defesa de orientando"}
 				</span>
 				<span>
 					<i className="blocked-swatch" />
 					Indisponível
 				</span>
-				<small>
-					<Icon name="ads_click" size={16} /> Clique para marcar horários
-				</small>
+				{h.somenteLeitura ? (
+					<small>
+						<Icon name="visibility" size={16} /> Somente consulta
+					</small>
+				) : (
+					<small>
+						<Icon name="ads_click" size={16} /> Clique para marcar horários
+					</small>
+				)}
 			</Surface>
 			{datas.length === 0 ? (
 				<Card className="card">
@@ -192,6 +294,13 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 						{datas.map((data) => {
 							const d = dataLocal(data);
 							const completo = diaCompleto(data);
+							if (h.somenteLeitura) {
+								return (
+									<div className="day-head" key={data}>
+										{`${DIAS[d.getDay()]} ${d.getDate()}`}
+									</div>
+								);
+							}
 							return (
 								<PlainButton className={`day-head ${completo ? "selected" : ""}`} key={data} onClick={() => h.handleHeaderClick(data)}>
 									{`${DIAS[d.getDay()]} ${d.getDate()}`}
@@ -216,11 +325,12 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 									const ocupaDuas = Boolean(bloqueio.inicio && seguinte && !seguinte.inicio && seguinte.defesa === defesa);
 									const inicio = defesa.hora.slice(0, 5);
 									const fim = addMinutesToTime(`${inicio}:00`, 60).slice(0, 5);
-									const papel = defesa.papel_docente === "orientador" ? "Orientação" : "Avaliação";
+									const orienta = papelNaDefesa(defesa, h.somenteLeitura ? h.docenteConsulta : null) === "orientador";
+									const papel = orienta ? "Orientação" : "Avaliação";
 									return (
 										<PlainButton
 											key={chave}
-											className={`slot busy defense ${ocupaDuas ? "" : "compact"} ${defesa.papel_docente === "orientador" ? "own" : ""}`}
+											className={`slot busy defense ${ocupaDuas ? "" : "compact"} ${orienta ? "own" : ""}`}
 											style={ocupaDuas ? { gridRow: "span 2" } : undefined}
 											onClick={() => setDefesaAberta(defesa)}
 											title={[`Defesa de ${defesa.estudante}`, defesa.titulo, defesa.local].filter(Boolean).join("\n")}
@@ -255,6 +365,16 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 								}
 
 								const marcado = Boolean(h.disponibilidades[chave]);
+								if (h.somenteLeitura) {
+									return (
+										<div
+											key={chave}
+											className={`slot readonly ${marcado ? "selected" : ""}`}
+											role="img"
+											aria-label={`${data} ${hora.slice(0, 5)}: ${marcado ? "disponível" : "não marcado"}`}
+										/>
+									);
+								}
 								return (
 									<PlainButton
 										key={chave}
@@ -270,7 +390,7 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 				</Card>
 			)}
 			<DefenseDetailDrawer defesa={defesaAberta} onClose={() => setDefesaAberta(null)} />
-			<SaveBar changes={alteracoes} onDiscard={h.descartarAlteracoes} onSave={() => void h.sincronizarDisponibilidades()} saving={h.loading} />
+			{!h.somenteLeitura && <SaveBar changes={alteracoes} onDiscard={h.descartarAlteracoes} onSave={() => void h.sincronizarDisponibilidades()} saving={h.loading} />}
 
 			<ModalDialog
 				open={blocker.state === "blocked"}

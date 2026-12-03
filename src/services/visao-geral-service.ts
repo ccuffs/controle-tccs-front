@@ -59,7 +59,14 @@ export const visaoGeralService = {
 		get<{ itens: PorDocenteItem[] }>(`/dashboard/defesas-aceitas-por-docente?${montarQuery(f)}`, "Erro ao buscar bancas"),
 	defesas: (
 		f: FiltrosPainel,
-		extras: { dias?: number; status?: string; incluir_historico?: boolean; agenda_geral?: boolean } = {},
+		extras: {
+			dias?: number;
+			status?: string;
+			incluir_historico?: boolean;
+			agenda_geral?: boolean;
+			/** Com `agenda_geral`: só as defesas de que este docente participa. */
+			codigo_participante?: string;
+		} = {},
 	) =>
 		get<ListaComTotal<DefesaAgenda>>(`/dashboard/defesas-agendadas?${montarQuery(f, extras)}`, "Erro ao buscar defesas"),
 	estudantesPendentesBanca: (f: FiltrosPainel) =>

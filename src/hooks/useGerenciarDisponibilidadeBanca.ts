@@ -1,6 +1,7 @@
 import {
 	useState,
 	useEffect,
+	useRef,
 	useImperativeHandle,
 	type Ref,
 } from "react";
@@ -42,6 +43,11 @@ export function useGerenciarDisponibilidadeBanca(
 		disponibilidadeBancaController.getAnoSemestreAtual().semestre,
 	);
 	const [fase, setFase] = useState<string | number>(1);
+	/** Docente cuja grade é consultada (outro orientador ou banca do curso); null = a própria, editável. */
+	const [docenteConsulta, setDocenteConsulta] = useState<string | null>(null);
+	const somenteLeitura = docenteConsulta !== null && docenteConsulta !== usuario?.id;
+	/** Última busca da grade: respostas de buscas anteriores (outro docente, curso ou fase) são descartadas. */
+	const ultimaBusca = useRef(0);
 	const [grade, setGrade] = useState<GradeDisponibilidade | null>(null);
 	const [disponibilidades, setDisponibilidades] = useState<MapaDisponibilidades>(
 		{},
@@ -95,7 +101,7 @@ export function useGerenciarDisponibilidadeBanca(
 			setRows([]);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [cursoSelecionado, ano, semestre, fase]);
+	}, [cursoSelecionado, ano, semestre, fase, docenteConsulta]);
 
 	// Gerar linhas para o DataGrid
 	useEffect(() => {
@@ -213,12 +219,14 @@ export function useGerenciarDisponibilidadeBanca(
 
 	async function buscarGradeDisponibilidade() {
 		if (!cursoSelecionado) return;
+		const busca = ++ultimaBusca.current;
+		const atual = () => busca === ultimaBusca.current;
 
 		try {
 			setLoading(true);
 			setError("");
 
-			const codigoDocente = usuario?.id ?? "";
+			const codigoDocente = somenteLeitura ? (docenteConsulta as string) : (usuario?.id ?? "");
 
 			// Buscar ofertas
 			const ofertas = await disponibilidadeBancaService.getOfertasTcc({
@@ -228,6 +236,7 @@ export function useGerenciarDisponibilidadeBanca(
 				fase,
 			});
 
+			if (!atual()) return;
 			if (ofertas && ofertas.length > 0) {
 				const oferta = ofertas[0];
 				if (!oferta) return;
@@ -242,6 +251,7 @@ export function useGerenciarDisponibilidadeBanca(
 						oferta.fase,
 					);
 
+				if (!atual()) return;
 				if (gradeData) {
 					setGrade(gradeData);
 
@@ -265,17 +275,27 @@ export function useGerenciarDisponibilidadeBanca(
 					// Defesas do docente no período (como orientador ou banca), de qualquer curso/fase:
 					// GET /dashboard/defesas-agendadas já traz discente, título, local e banca.
 					try {
-						const { itens: defesas } = await visaoGeralService.defesas({
-							ano: Number(oferta.ano),
-							semestre: Number(oferta.semestre),
-							codigo_docente: codigoDocente,
-						});
+						// Em consulta, a agenda completa filtrada pelo docente consultado (a API só aceita o próprio código).
+						const { itens: defesas } = somenteLeitura
+							? await visaoGeralService.defesas(
+									{ ano: Number(oferta.ano), semestre: Number(oferta.semestre) },
+									{ agenda_geral: true, codigo_participante: codigoDocente },
+								)
+							: await visaoGeralService.defesas({
+									ano: Number(oferta.ano),
+									semestre: Number(oferta.semestre),
+									codigo_docente: codigoDocente,
+								});
 
+						if (!atual()) return;
 						const novosBloqueados =
 							disponibilidadeBancaController.processarDefesasParaBloqueios(
 								defesas,
 							);
 						setBloqueados(novosBloqueados);
+
+						// Consulta: nada é gravado (a limpeza abaixo é da própria grade).
+						if (somenteLeitura) return;
 
 						// Remover disponibilidades bloqueadas do banco
 						try {
@@ -317,7 +337,7 @@ export function useGerenciarDisponibilidadeBanca(
 							// Ignora falhas de limpeza
 						}
 					} catch (e) {
-						setBloqueados(new Map());
+						if (atual()) setBloqueados(new Map());
 					}
 				}
 			} else {
@@ -327,6 +347,7 @@ export function useGerenciarDisponibilidadeBanca(
 				);
 			}
 		} catch (error) {
+			if (!atual()) return;
 			console.error("Erro ao buscar grade de disponibilidade:", error);
 			setError(
 				error instanceof Error
@@ -336,12 +357,12 @@ export function useGerenciarDisponibilidadeBanca(
 			setGrade(null);
 			setBloqueados(new Map());
 		} finally {
-			setLoading(false);
+			if (atual()) setLoading(false);
 		}
 	}
 
 	function handleCheckboxChange(data: string, hora: string, checked: boolean) {
-		if (!cursoSelecionado) return;
+		if (!cursoSelecionado || somenteLeitura) return;
 
 		const keyBloq = `${data}-${hora}`;
 		if (disponibilidadeBancaController.isSlotBloqueado(bloqueados, keyBloq))
@@ -355,7 +376,7 @@ export function useGerenciarDisponibilidadeBanca(
 	}
 
 	function handleHeaderClick(data: string) {
-		if (!cursoSelecionado || !grade) return;
+		if (!cursoSelecionado || !grade || somenteLeitura) return;
 
 		const novasDisponibilidades =
 			disponibilidadeBancaController.alternarSelecaoData(
@@ -369,6 +390,7 @@ export function useGerenciarDisponibilidadeBanca(
 	}
 
 	async function sincronizarDisponibilidades() {
+		if (somenteLeitura) return;
 		if (!cursoSelecionado || !ano || !semestre) {
 			setError(
 				"Selecione curso, ano, semestre e fase antes de sincronizar",
@@ -469,6 +491,9 @@ export function useGerenciarDisponibilidadeBanca(
 		setSemestre,
 		fase,
 		setFase,
+		docenteConsulta,
+		setDocenteConsulta,
+		somenteLeitura,
 		// Estados de dados
 		grade,
 		disponibilidades,

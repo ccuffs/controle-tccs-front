@@ -280,6 +280,9 @@ mark.realce{background:rgba(253,174,22,.32);color:inherit;border-radius:3px;padd
 .dark .breadcrumb .selo-perfil.selo-discente{color:#7fd3ab}
 /* Disponibilidade para bancas: card de defesa (ocupa a hora da defesa) e intervalo indisponível */
 .slot.busy:hover{border-color:var(--orange)}
+div.day-head{display:flex;flex-direction:column;align-items:center;justify-content:center}.slot.readonly:hover{border-color:var(--border)}.slot.readonly.selected:hover{border-color:var(--teal-500)}
+.readonly-banner{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;margin-bottom:12px;font-size:11px;color:var(--muted);border-left:3px solid var(--teal-500)}.readonly-banner>span{flex:1}.readonly-banner strong{color:var(--text)}.readonly-banner>.material-symbols-rounded{color:var(--teal-600);flex:none}
+@media(max-width:520px){.readonly-banner{flex-wrap:wrap}.readonly-banner>span{flex:1 1 calc(100% - 40px)}}
 .slot.defense{height:auto;min-height:49px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:6px 8px;text-align:left;overflow:hidden;cursor:pointer;line-height:1.25}
 .slot.defense>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slot.defense .defense-slot-head{display:flex;align-items:center;gap:4px;font-size:8px;font-weight:700;letter-spacing:.03em;color:var(--warning)}
