@@ -17,6 +17,7 @@ import MeuTcc from "./discente/MeuTcc";
 import TemasDisponiveis from "./discente/Temas";
 import ConvitesDiscente from "./discente/Convites";
 import PerfilDiscenteNovo from "./discente/Perfil";
+import AgendaDefesasDiscente from "./discente/AgendaDefesas";
 import Login from "./utils/Login";
 import Discentes from "./cadastros/Discentes";
 import Docentes from "./cadastros/Docentes";
@@ -112,6 +113,7 @@ function App() {
 							<Route path="meu-tcc" element={pagina("discente", "meu-tcc", <MeuTcc />)} />
 							<Route path="temas" element={pagina("discente", "temas", <TemasDisponiveis />)} />
 							<Route path="convites" element={pagina("discente", "convites", <ConvitesDiscente />)} />
+							<Route path="agenda" element={pagina("discente", "agenda", <AgendaDefesasDiscente />)} />
 							<Route path="perfil" element={pagina("discente", "perfil", <PerfilDiscenteNovo />)} />
 						</Route>
 

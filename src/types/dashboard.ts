@@ -115,6 +115,23 @@ export interface MembroDefesa {
 	avaliacao: number | null;
 }
 
+/** Defesa na agenda do discente (GET /dashboard/agenda-defesas): só dados públicos. */
+export interface DefesaAgendaPublica {
+	chave: string;
+	data: string;
+	hora: string;
+	fase: number;
+	fase_label: string;
+	fase_descricao: string;
+	estudante: string;
+	titulo: string;
+	local: string | null;
+	orientador: string;
+	avaliadores: string[];
+	/** Defesa do próprio discente logado. */
+	propria: boolean;
+}
+
 export interface DefesaAgenda {
 	id_tcc: number;
 	data: string;

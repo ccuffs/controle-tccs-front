@@ -15,7 +15,7 @@ export function BottomNav({
 }) {
 	return (
 		<nav className="bottom-nav" aria-label="Navegação">
-			{itens.slice(0, 4).map((item) => (
+			{itens.slice(0, 5).map((item) => (
 				<PlainButton
 					key={item.id}
 					className={item.id === itemAtivo ? "active" : ""}

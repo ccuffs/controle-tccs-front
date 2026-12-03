@@ -4,6 +4,7 @@ import type {
 	ConvitesMesPonto,
 	ConvitesStatusDetalhe,
 	DefesaAgenda,
+	DefesaAgendaPublica,
 	DocenteSemDisponibilidade,
 	EstudantePendenteBanca,
 	EtapaFaseItem,
@@ -57,6 +58,9 @@ export const visaoGeralService = {
 		get<{ itens: PorDocenteItem[] }>(`/dashboard/orientandos-por-docente?${montarQuery(f)}`, "Erro ao buscar orientandos"),
 	bancasPorDocente: (f: FiltrosPainel) =>
 		get<{ itens: PorDocenteItem[] }>(`/dashboard/defesas-aceitas-por-docente?${montarQuery(f)}`, "Erro ao buscar bancas"),
+	/** Agenda de defesas do discente: todas as do curso no período, sem dados restritos. */
+	agendaDefesas: (f: { ano?: number; semestre?: number; fase?: string }) =>
+		get<{ total: number; itens: DefesaAgendaPublica[] }>(`/dashboard/agenda-defesas?${montarQuery(f)}`, "Erro ao buscar a agenda de defesas"),
 	defesas: (
 		f: FiltrosPainel,
 		extras: {

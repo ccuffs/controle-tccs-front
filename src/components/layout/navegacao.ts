@@ -67,6 +67,7 @@ export const NAVEGACAO: Record<Perfil, ItemNavegacao[]> = {
 		{ id: "meu-tcc", rotulo: "Meu TCC", icone: "route", caminho: "meu-tcc" },
 		{ id: "temas", rotulo: "Temas disponíveis", icone: "menu_book", caminho: "temas" },
 		{ id: "convites", rotulo: "Convites", icone: "mail", caminho: "convites" },
+		{ id: "agenda", rotulo: "Agenda de defesas", icone: "calendar_month", caminho: "agenda" },
 		{ id: "perfil", rotulo: "Perfil", icone: "person", caminho: "perfil" },
 	],
 	/** Mesmas telas da coordenação, mas com todos os períodos (desde 2020/1), mais Cursos e Design System. */
