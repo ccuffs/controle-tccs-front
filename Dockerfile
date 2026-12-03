@@ -25,6 +25,9 @@ FROM nginx:alpine
 RUN rm -rf /usr/share/nginx/html/*
 COPY --from=build /app/build/client /usr/share/nginx/html
 
+# Configuração com cache longo para /assets/ (nomes com hash) e index.html sempre revalidado
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
 # Expõe a porta padrão do Nginx
 EXPOSE 80
 
