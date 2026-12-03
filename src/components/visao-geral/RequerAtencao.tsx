@@ -328,7 +328,7 @@ export default function RequerAtencao({
 									</small>
 								</div>
 								<ActionIconButton
-									className="icon-button bordered"
+									className="icon-button bordered lembrar"
 									aria-label={`Lembrar ${e.nome}`}
 									title="Lembrar (aviso no sistema)"
 									disabled={lembrando !== null || !filtros}
