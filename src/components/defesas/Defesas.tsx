@@ -4,7 +4,7 @@ import { useVoltar } from "../../hooks/useVoltar";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import acompanhamentoService from "../../services/acompanhamento-service";
-import { abrirAta, cancelarDefesa, historicoDefesa, type EventoHistorico } from "../../services/defesas-acoes";
+import { abrirAta, cancelarDefesa } from "../../services/defesas-acoes";
 import visaoGeralService from "../../services/visao-geral-service";
 import type { ItemAcompanhamento } from "../../types/acompanhamento";
 import type { DefesaAgenda } from "../../types/dashboard";
@@ -13,47 +13,9 @@ import { dataBr } from "../../utils/formatos";
 import { Button, ConfirmDialog, FilterBar, FilterField, PageHeader, Select, useNotice } from "../ui";
 import AgendamentoDialog from "./AgendamentoDialog";
 import DefenseList from "./DefenseList";
+import HistoricoDefesa from "./HistoricoDefesa";
 
 const TODOS = "__todos__";
-
-/** Histórico exibido no painel da defesa (carregado ao abrir). */
-function Historico({ defesa }: { defesa: DefesaAgenda }) {
-	const [eventos, setEventos] = useState<EventoHistorico[] | null>(null);
-	useEffect(() => {
-		let ativo = true;
-		historicoDefesa(defesa.id_tcc, defesa.fase)
-			.then((e) => ativo && setEventos(e))
-			.catch(() => ativo && setEventos([]));
-		return () => {
-			ativo = false;
-		};
-	}, [defesa.id_tcc, defesa.fase]);
-	return (
-		<section className="drawer-section">
-			<h3>Histórico</h3>
-			{eventos === null ? (
-				<div className="readonly-box">Carregando…</div>
-			) : eventos.length === 0 ? (
-				<div className="readonly-box">Sem registros.</div>
-			) : (
-				<div className="defense-timeline">
-					{eventos.map((e, i) => (
-						<div key={`${e.data}-${i}`}>
-							<i />
-							<span>
-								<strong>{e.titulo}</strong>
-								<small>
-									{dataBr(e.data)}
-									{e.detalhe ? ` · ${e.detalhe}` : ""}
-								</small>
-							</span>
-						</div>
-					))}
-				</div>
-			)}
-		</section>
-	);
-}
 
 /** Agenda de defesas do curso (imagem defesas_coordenador.png). */
 export default function Defesas() {
@@ -170,7 +132,7 @@ export default function Defesas() {
 				titulo="Defesas"
 				subtitulo={carregando ? "Carregando…" : `${defesas.length} ${defesas.length === 1 ? "defesa encontrada" : "defesas encontradas"}`}
 				carregando={carregando}
-				extraDetalhe={(d) => <Historico defesa={d} />}
+				extraDetalhe={(d) => <HistoricoDefesa defesa={d} />}
 				acoesDetalhe={(d, fechar) => (
 					<>
 						<Button

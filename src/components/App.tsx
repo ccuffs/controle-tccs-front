@@ -73,6 +73,7 @@ function App() {
 							<Route path="orientacoes" element={pagina("coordenacao", "orientacoes", <Orientacoes />)} />
 							<Route path="orientacoes/tcc/:idTcc" element={pagina("coordenacao", "orientacoes", <JornadaDiscente />)} />
 							<Route path="defesas" element={pagina("coordenacao", "defesas", <Defesas />)} />
+							<Route path="disponibilidade" element={pagina("coordenacao", "disponibilidade", <Disponibilidade />)} />
 							<Route path="discentes" element={pagina("coordenacao", "discentes", <Discentes />)} />
 							<Route path="docentes" element={pagina("coordenacao", "docentes", <Docentes />)} />
 							<Route path="temas" element={pagina("coordenacao", "temas", <Temas />)} />
@@ -123,6 +124,7 @@ function App() {
 							<Route path="orientacoes" element={pagina("administracao", "orientacoes", <Orientacoes />)} />
 							<Route path="orientacoes/tcc/:idTcc" element={pagina("administracao", "orientacoes", <JornadaDiscente />)} />
 							<Route path="defesas" element={pagina("administracao", "defesas", <Defesas />)} />
+							<Route path="disponibilidade" element={pagina("administracao", "disponibilidade", <Disponibilidade />)} />
 							<Route path="discentes" element={pagina("administracao", "discentes", <Discentes />)} />
 							<Route path="docentes" element={pagina("administracao", "docentes", <Docentes />)} />
 							<Route path="temas" element={pagina("administracao", "temas", <Temas />)} />

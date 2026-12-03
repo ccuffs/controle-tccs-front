@@ -300,6 +300,8 @@ div.day-head{display:flex;flex-direction:column;align-items:center;justify-conte
 /* Grade de disponibilidade em consulta: divs com o mesmo visual dos botões da própria grade (reset do MUI Button). */
 .slot.readonly{margin:0;border:0;border-radius:8px}
 .day-head.readonly{border:0;border-radius:8px;color:var(--teal-600);font-size:13px;font-weight:600;line-height:1.75}.day-head.readonly.selected{color:var(--teal-700)}
+.seletor-docente{min-width:0;max-width:min(440px,100%)}
+@media(max-width:800px){.table-toolbar .seletor-docente{flex:1 1 100%;max-width:100%}}
 .readonly-banner{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;margin-bottom:12px;font-size:11px;color:var(--muted);border-left:3px solid var(--teal-500)}.readonly-banner>span{flex:1}.readonly-banner strong{color:var(--text)}.readonly-banner>.material-symbols-rounded{color:var(--teal-600);flex:none}
 @media(max-width:520px){.readonly-banner{flex-wrap:wrap}.readonly-banner>span{flex:1 1 calc(100% - 40px)}}
 .slot.defense{height:auto;min-height:49px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:6px 8px;text-align:left;overflow:hidden;cursor:pointer;line-height:1.25}

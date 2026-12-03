@@ -21,10 +21,20 @@ export interface GerenciarDisponibilidadeHandle {
 	confirmNavigation: () => boolean;
 }
 
+/**
+ * Coordenação (perfis Coordenador e Administrador): os cursos vêm de fora (os da coordenação), a
+ * grade é sempre de um docente escolhido e só para consulta.
+ */
+export interface OpcoesCoordenacao {
+	cursos: { id: number | string; nome?: string | null }[];
+}
+
 export function useGerenciarDisponibilidadeBanca(
 	ref: Ref<GerenciarDisponibilidadeHandle>,
+	coordenacao?: OpcoesCoordenacao,
 ) {
 	const { usuario, gruposUsuario } = useAuth();
+	const modoCoordenacao = Boolean(coordenacao);
 
 	/** Mesma regra do perfil Banca: os cursos vêm de banca_curso, não de orientadores_curso. */
 	const isBanca = ehApenasBanca(gruposUsuario ?? []);
@@ -45,7 +55,7 @@ export function useGerenciarDisponibilidadeBanca(
 	const [fase, setFase] = useState<string | number>(1);
 	/** Docente cuja grade é consultada (outro orientador ou banca do curso); null = a própria, editável. */
 	const [docenteConsulta, setDocenteConsulta] = useState<string | null>(null);
-	const somenteLeitura = docenteConsulta !== null && docenteConsulta !== usuario?.id;
+	const somenteLeitura = modoCoordenacao || (docenteConsulta !== null && docenteConsulta !== usuario?.id);
 	/** Última busca da grade: respostas de buscas anteriores (outro docente, curso ou fase) são descartadas. */
 	const ultimaBusca = useRef(0);
 	const [grade, setGrade] = useState<GradeDisponibilidade | null>(null);
@@ -88,13 +98,23 @@ export function useGerenciarDisponibilidadeBanca(
 
 	// Buscar cursos do orientador
 	useEffect(() => {
-		getCursosOrientador();
+		if (!modoCoordenacao) getCursosOrientador();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	// Buscar grade quando filtros mudarem
+	// Coordenação: cursos da coordenação; mantém o escolhido se ainda estiver na lista.
+	const cursosCoordenacao = coordenacao?.cursos;
 	useEffect(() => {
-		if (cursoSelecionado) {
+		if (!cursosCoordenacao) return;
+		setCursos(cursosCoordenacao);
+		setCursoSelecionado((atual) =>
+			cursosCoordenacao.some((c) => String(c.id) === String(atual)) ? atual : (cursosCoordenacao[0]?.id ?? ""),
+		);
+	}, [cursosCoordenacao]);
+
+	// Buscar grade quando filtros mudarem (na coordenação, só com um docente escolhido)
+	useEffect(() => {
+		if (cursoSelecionado && (!modoCoordenacao || docenteConsulta)) {
 			buscarGradeDisponibilidade();
 		} else {
 			setGrade(null);
@@ -226,7 +246,7 @@ export function useGerenciarDisponibilidadeBanca(
 			setLoading(true);
 			setError("");
 
-			const codigoDocente = somenteLeitura ? (docenteConsulta as string) : (usuario?.id ?? "");
+			const codigoDocente = docenteConsulta && somenteLeitura ? docenteConsulta : (usuario?.id ?? "");
 
 			// Buscar ofertas
 			const ofertas = await disponibilidadeBancaService.getOfertasTcc({
@@ -278,7 +298,7 @@ export function useGerenciarDisponibilidadeBanca(
 						// Em consulta, a agenda completa filtrada pelo docente consultado (a API só aceita o próprio código).
 						const { itens: defesas } = somenteLeitura
 							? await visaoGeralService.defesas(
-									{ ano: Number(oferta.ano), semestre: Number(oferta.semestre) },
+									{ ano: Number(oferta.ano), semestre: Number(oferta.semestre), id_curso: String(oferta.id_curso) },
 									{ agenda_geral: true, codigo_participante: codigoDocente },
 								)
 							: await visaoGeralService.defesas({
@@ -494,6 +514,8 @@ export function useGerenciarDisponibilidadeBanca(
 		docenteConsulta,
 		setDocenteConsulta,
 		somenteLeitura,
+		/** Busca a grade de novo (ex.: depois de editar ou cancelar uma defesa). */
+		recarregar: buscarGradeDisponibilidade,
 		// Estados de dados
 		grade,
 		disponibilidades,
