@@ -15,7 +15,7 @@ interface PainelPeriodoProps {
 }
 
 /**
- * Criar ou editar o período letivo (administrador e coordenação). Ano e semestre não mudam depois
+ * Criar ou editar o período letivo (só o administrador). Ano e semestre não mudam depois
  * de criados; a API recusa datas que cruzem outro período.
  */
 export default function PainelPeriodo({ periodo, sugestao, open, onClose, onSalvo }: PainelPeriodoProps) {

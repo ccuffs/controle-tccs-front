@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../contexts/AuthContext";
 import { mesmoPeriodo, rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
+import { Permissoes } from "../../enums/permissoes";
 import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import { useVoltar } from "../../hooks/useVoltar";
@@ -71,6 +73,9 @@ export default function CalendarioSemestre() {
 	const voltar = useVoltar();
 	const { periodoEfetivo, recarregar: recarregarPeriodos, selecionar } = usePeriodo();
 	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
+	// O período letivo vale para todos os cursos: só o administrador cria e edita (a API recusa os demais).
+	const { gruposUsuario } = useAuth();
+	const ehAdministrador = gruposUsuario.some((g) => g.id === Permissoes.GRUPOS.ADMIN);
 	const [params, mudarFiltros] = useFiltrosUrl();
 	const curso = params.get("curso");
 	const cursoEfetivo = curso ?? padrao;
@@ -233,9 +238,11 @@ export default function CalendarioSemestre() {
 				description="Período letivo, ofertas de cada curso e fase, datas de defesa e prazos das etapas."
 				voltar={voltar}
 				action={
-					<Button icon="add" onClick={() => setPainelPeriodo({ periodo: null })}>
-						Novo período
-					</Button>
+					ehAdministrador && (
+						<Button icon="add" onClick={() => setPainelPeriodo({ periodo: null })}>
+							Novo período
+						</Button>
+					)
 				}
 			/>
 			<AvisoPeriodoUnico />
@@ -273,7 +280,7 @@ export default function CalendarioSemestre() {
 						</div>
 						{situacao && <StatusChip type={situacao.tom}>{situacao.texto}</StatusChip>}
 					</div>
-					{periodo && (
+					{periodo && ehAdministrador && (
 						<Button variant="secondary" icon="edit" onClick={() => setPainelPeriodo({ periodo })}>
 							Editar datas
 						</Button>
