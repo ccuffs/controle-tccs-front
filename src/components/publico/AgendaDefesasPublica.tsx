@@ -8,6 +8,13 @@ import type { AgendaDefesasPublicaCurso } from "../../types/dashboard";
 import GradeAgendaDefesas from "../defesas/GradeAgendaDefesas";
 import { Card, EmptyState, Select } from "../ui";
 
+const ERROS = {
+	nao_encontrada: { icon: "link_off", title: "Agenda não encontrada", text: "Confira o link recebido: o curso informado não existe." },
+	// A API limita as consultas por IP (60 por minuto).
+	limite: { icon: "hourglass_top", title: "Muitas consultas seguidas", text: "Aguarde um minuto e recarregue a página." },
+	falha: { icon: "cloud_off", title: "Não foi possível carregar a agenda", text: "Tente novamente em alguns instantes." },
+};
+
 /**
  * Agenda de defesas de um curso sem login (/agenda-defesas/:idCurso), para divulgação por link.
  * Mesma grade da agenda do discente. Período e fase ficam na URL (?ano=&semestre=&fase=), para o
@@ -22,7 +29,7 @@ export default function AgendaDefesasPublica() {
 
 	const [agenda, setAgenda] = useState<AgendaDefesasPublicaCurso | null>(null);
 	const [carregando, setCarregando] = useState(true);
-	const [erro, setErro] = useState<"nao_encontrada" | "falha" | null>(null);
+	const [erro, setErro] = useState<"nao_encontrada" | "limite" | "falha" | null>(null);
 
 	useEffect(() => {
 		let ativo = true;
@@ -37,7 +44,7 @@ export default function AgendaDefesasPublica() {
 				if (!ativo) return;
 				setAgenda(null);
 				const status = axios.isAxiosError(e) ? e.response?.status : undefined;
-				setErro(status === 404 || status === 400 ? "nao_encontrada" : "falha");
+				setErro(status === 404 || status === 400 ? "nao_encontrada" : status === 429 ? "limite" : "falha");
 			})
 			.finally(() => ativo && setCarregando(false));
 		return () => {
@@ -63,15 +70,7 @@ export default function AgendaDefesasPublica() {
 			<main className="content">
 				{erro ? (
 					<Card className="card">
-						<EmptyState
-							icon={erro === "nao_encontrada" ? "link_off" : "cloud_off"}
-							title={erro === "nao_encontrada" ? "Agenda não encontrada" : "Não foi possível carregar a agenda"}
-							text={
-								erro === "nao_encontrada"
-									? "Confira o link recebido: o curso informado não existe."
-									: "Tente novamente em alguns instantes."
-							}
-						/>
+						<EmptyState {...ERROS[erro]} />
 					</Card>
 				) : (
 					<GradeAgendaDefesas
