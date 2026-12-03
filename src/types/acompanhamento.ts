@@ -49,6 +49,10 @@ export interface FiltrosAcompanhamento {
 	desde_semestre?: string;
 	fase?: string;
 	codigo_docente?: string;
+	/** "true": só TCCs com orientador principal. */
+	com_orientador?: "true";
+	/** "true": só TCCs sem defesa com data na fase atual. */
+	sem_defesa?: "true";
 	pagina?: number;
 	limite?: number;
 }

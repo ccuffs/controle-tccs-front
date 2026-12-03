@@ -5,8 +5,8 @@ import { useTccDiscente } from "../../hooks/useTccDiscente";
 import orientacaoService from "../../services/orientacao-service";
 import type { Convite } from "../../types/convite";
 import { getErrorMessage } from "../../utils/apiError";
-import { dataBr } from "../../utils/formatos";
-import { Avatar, Card, EmptyState, Icon, PageHeader, PhaseChip, StatusChip, Surface, useNotice } from "../ui";
+import { CONVITE_ENCERRADO_COORDENACAO, dataBr } from "../../utils/formatos";
+import { Avatar, Button, Card, ConfirmDialog, EmptyState, Icon, PageHeader, PhaseChip, StatusChip, Surface, useNotice } from "../ui";
 
 type Aba = "pendentes" | "respondidos" | "todos";
 const pendente = (c: Convite) => c.data_feedback === null;
@@ -18,6 +18,27 @@ export default function ConvitesDiscente() {
 	const { todos } = usePeriodo();
 	const [convites, setConvites] = useState<Convite[]>([]);
 	const [aba, setAba] = useState<Aba>("todos");
+	const [cancelar, setCancelar] = useState<Convite | null>(null);
+	const [ocupado, setOcupado] = useState(false);
+	const [recarregar, setRecarregar] = useState(0);
+
+	// Só convites sem resposta do TCC atual (fora do modo consulta) podem ser cancelados.
+	const cancelavel = (c: Convite) => pendente(c) && !consulta && Boolean(tcc) && c.id_tcc === tcc?.id;
+
+	const confirmarCancelamento = async () => {
+		if (!cancelar) return;
+		setOcupado(true);
+		try {
+			await orientacaoService.deletarConvite(cancelar.id_tcc, cancelar.codigo_docente, cancelar.fase);
+			notificar("Convite cancelado.");
+			setCancelar(null);
+			setRecarregar((x) => x + 1);
+		} catch (e) {
+			notificar(getErrorMessage(e, "Não foi possível cancelar o convite."), "error");
+		} finally {
+			setOcupado(false);
+		}
+	};
 
 	useEffect(() => {
 		// "Todos os períodos": sem id_tcc, a API devolve os convites de todos os TCCs do discente.
@@ -33,7 +54,7 @@ export default function ConvitesDiscente() {
 		return () => {
 			ativo = false;
 		};
-	}, [tcc, todos, notificar]);
+	}, [tcc, todos, notificar, recarregar]);
 
 	const contagem = { pendentes: convites.filter(pendente).length, respondidos: convites.filter((c) => !pendente(c)).length, todos: convites.length };
 	const visiveis = convites.filter((c) => (aba === "todos" ? true : aba === "pendentes" ? pendente(c) : !pendente(c)));
@@ -75,9 +96,20 @@ export default function ConvitesDiscente() {
 									<span className={`status-dot ${!pendente(c) && c.aceito ? "success-dot" : ""}`} />
 									{pendente(c)
 										? "Aguardando resposta do docente"
-										: `${c.aceito ? "Aceito" : "Recusado"} pelo docente em ${dataBr(c.data_feedback)}`}
-									{!pendente(c) && c.mensagem_feedback ? ` · ${c.mensagem_feedback}` : ""}
+										: c.mensagem_feedback === CONVITE_ENCERRADO_COORDENACAO
+											? `Encerrado pela coordenação em ${dataBr(c.data_feedback)}, sem resposta do docente`
+											: `${c.aceito ? "Aceito" : "Recusado"} pelo docente em ${dataBr(c.data_feedback)}`}
+									{!pendente(c) && c.mensagem_feedback && c.mensagem_feedback !== CONVITE_ENCERRADO_COORDENACAO
+										? ` · ${c.mensagem_feedback}`
+										: ""}
 								</div>
+								{cancelavel(c) && (
+									<div className="invite-actions">
+										<Button variant="secondary" icon="close" onClick={() => setCancelar(c)}>
+											Cancelar convite
+										</Button>
+									</div>
+								)}
 							</div>
 						</Card>
 					);
@@ -100,6 +132,20 @@ export default function ConvitesDiscente() {
 					</Surface>
 				)}
 			</div>
+
+			<ConfirmDialog
+				open={Boolean(cancelar)}
+				title="Cancelar convite"
+				description={
+					cancelar
+						? `Cancelar o convite de ${cancelar.orientacao ? "orientação" : "banca"} enviado a ${cancelar.docente?.nome ?? cancelar.codigo_docente}? O docente deixa de vê-lo e você pode convidar outra pessoa.`
+						: ""
+				}
+				confirmLabel="Cancelar convite"
+				busy={ocupado}
+				onConfirm={confirmarCancelamento}
+				onClose={() => setCancelar(null)}
+			/>
 		</>
 	);
 }

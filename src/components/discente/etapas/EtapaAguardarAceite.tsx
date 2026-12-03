@@ -1,6 +1,7 @@
+import { useState } from "react";
 import type { Convite } from "../../../types/convite";
 import { dataBr, fraseConviteRecusado } from "../../../utils/formatos";
-import { Avatar, EmptyState, Icon, PlainButton, StatusChip, type StatusTone } from "../../ui";
+import { Avatar, ConfirmDialog, EmptyState, Icon, PlainButton, StatusChip, type StatusTone } from "../../ui";
 import type { OrientacaoRegistrada } from "./EtapaEscolherOrientador";
 
 interface EtapaAguardarAceiteProps {
@@ -8,6 +9,8 @@ interface EtapaAguardarAceiteProps {
 	convites: Convite[];
 	/** Abre o convite enviado (só o discente, com convite pendente). */
 	onVerConvite?: () => void;
+	/** Cancela o convite pendente (só o discente); depois dele, o discente pode convidar outro docente. */
+	onCancelarConvite?: (convite: Convite) => Promise<void>;
 	/** Consulta (período anterior ou equipe): sem ações. */
 	somenteLeitura?: boolean;
 	/** Consulta pela equipe (textos em terceira pessoa); sem isso, os textos falam com o discente. */
@@ -32,10 +35,14 @@ const nomeDe = (c: Convite) => c.docente?.nome ?? c.codigo_docente;
 export default function EtapaAguardarAceite({
 	convites,
 	onVerConvite,
+	onCancelarConvite,
 	somenteLeitura = false,
 	equipe = false,
 	orientacao = null,
 }: EtapaAguardarAceiteProps) {
+	const [confirmarCancelamento, setConfirmarCancelamento] = useState(false);
+	const [cancelando, setCancelando] = useState(false);
+
 	if (convites.length === 0 && orientacao) {
 		return (
 			<div className="readonly-box success-box" style={{ marginTop: 0 }}>
@@ -127,10 +134,38 @@ export default function EtapaAguardarAceite({
 								: `Aguardando a resposta de ${nomeDe(atual)}. Você receberá a resposta aqui assim que o docente responder.`}
 						</span>
 					</div>
-					{!somenteLeitura && onVerConvite && (
-						<PlainButton className="text-link" onClick={onVerConvite}>
-							Ver convite enviado
-						</PlainButton>
+					{!somenteLeitura && (onVerConvite || onCancelarConvite) && (
+						<div className="invite-actions">
+							{onVerConvite && (
+								<PlainButton className="text-link" onClick={onVerConvite}>
+									Ver convite enviado
+								</PlainButton>
+							)}
+							{onCancelarConvite && (
+								<PlainButton className="text-link" onClick={() => setConfirmarCancelamento(true)}>
+									Cancelar convite
+								</PlainButton>
+							)}
+						</div>
+					)}
+					{onCancelarConvite && (
+						<ConfirmDialog
+							open={confirmarCancelamento}
+							title="Cancelar convite"
+							description={`Cancelar o convite de orientação enviado a ${nomeDe(atual)}? Você poderá escolher outro orientador e tema.`}
+							confirmLabel="Cancelar convite"
+							busy={cancelando}
+							onConfirm={async () => {
+								setCancelando(true);
+								try {
+									await onCancelarConvite(atual);
+									setConfirmarCancelamento(false);
+								} finally {
+									setCancelando(false);
+								}
+							}}
+							onClose={() => setConfirmarCancelamento(false)}
+						/>
 					)}
 				</>
 			) : (

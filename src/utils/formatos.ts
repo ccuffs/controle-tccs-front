@@ -39,8 +39,12 @@ export function percentual(valor: number): string {
 /** Mensagem gravada pela API quando a coordenação remove a orientação principal (convite passa a recusado). */
 export const ORIENTACAO_REMOVIDA = "Orientação removida pelo professor do CCR";
 
+/** Motivo gravado quando a coordenação encerra um convite que ficou sem resposta (Visão geral). */
+export const CONVITE_ENCERRADO_COORDENACAO = "Encerrado pela coordenação";
+
 /** Frase do convite de orientação recusado: recusa do docente ou remoção da orientação pela coordenação. */
 export function fraseConviteRecusado(nome: string, mensagemFeedback?: string | null): string {
 	if (mensagemFeedback === ORIENTACAO_REMOVIDA) return `A coordenação removeu a orientação de ${nome}`;
+	if (mensagemFeedback === CONVITE_ENCERRADO_COORDENACAO) return `A coordenação encerrou o convite para ${nome}, que ficou sem resposta`;
 	return `${nome} recusou o convite${mensagemFeedback ? `: “${mensagemFeedback}”` : ""}`;
 }

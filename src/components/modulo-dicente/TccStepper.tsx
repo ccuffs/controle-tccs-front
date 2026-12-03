@@ -76,6 +76,7 @@ export default function TccStepper({
 		handleBack,
 		handleInputChange,
 		handleOpenConviteModal,
+		cancelarConvite,
 		handleCloseConviteModal,
 		handleOpenConviteBancaModal,
 		handleCloseConviteBancaModal,
@@ -148,6 +149,7 @@ export default function TccStepper({
 								setOrientadorSugerido(undefined);
 								handleOpenConviteModal();
 							}}
+							onCancelarConvite={somenteLeitura ? undefined : cancelarConvite}
 						/>
 					);
 				}

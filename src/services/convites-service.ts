@@ -47,11 +47,14 @@ export async function responderConvite(
 	codigoDocente: string,
 	fase: number,
 	aceito: boolean,
+	/** Motivo opcional (ex.: da recusa), mostrado ao discente. */
+	mensagem?: string,
 ): Promise<unknown> {
 	try {
+		const motivo = mensagem?.trim();
 		const response = await axiosInstance.put<{ data: unknown }>(
 			`/convites/${idTcc}/${codigoDocente}/${fase}`,
-			{ aceito },
+			motivo ? { aceito, mensagem_feedback: motivo } : { aceito },
 		);
 		return response.data;
 	} catch (error) {

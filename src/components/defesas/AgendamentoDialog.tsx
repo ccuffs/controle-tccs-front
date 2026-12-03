@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Alert } from "@mui/material";
+import { Alert, Autocomplete, TextField } from "@mui/material";
 import axiosInstance from "../../auth/axios";
 import orientacaoService from "../../services/orientacao-service";
 import { salvarAgendamento } from "../../services/defesas-acoes";
@@ -10,6 +10,7 @@ import type { DefesaAgenda } from "../../types/dashboard";
 import type { Docente } from "../../types/docente";
 import type { OrientadorCurso } from "../../types/curso";
 import { getErrorMessage } from "../../utils/apiError";
+import { dataBr } from "../../utils/formatos";
 import { Button, DateTile, EmptyState, Icon, Input, ModalDialog, PlainButton, Select, useNotice } from "../ui";
 
 interface AgendamentoDialogProps {
@@ -18,6 +19,11 @@ interface AgendamentoDialogProps {
 	defesa: DefesaAgenda | null;
 	/** TCCs com orientador que podem ser agendados (apenas para nova defesa). */
 	trabalhos: ItemAcompanhamento[];
+	/**
+	 * Busca paginada no servidor dos TCCs que podem ser agendados (coordenação): troca a lista fixa
+	 * `trabalhos` por um campo de busca por nome ou matrícula.
+	 */
+	buscarTrabalhos?: (q: string) => Promise<ItemAcompanhamento[]>;
 	onClose: () => void;
 	onSalvo: () => void;
 	/** Quando informado, fixa o orientador (perfil de orientador: o próprio usuário). */
@@ -80,8 +86,54 @@ function datasNaoDefinidas(e: unknown): boolean {
  * a interseção de disponibilidades é calculada e os horários em comum são exibidos para seleção.
  * Há opção de selecionar data/hora manualmente (com verificação de conflitos ao confirmar).
  */
-export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, onSalvo, orientadorFixo }: AgendamentoDialogProps) {
+export default function AgendamentoDialog({
+	open,
+	defesa,
+	trabalhos: trabalhosFixos,
+	buscarTrabalhos,
+	onClose,
+	onSalvo,
+	orientadorFixo,
+}: AgendamentoDialogProps) {
 	const notificar = useNotice();
+
+	// Com `buscarTrabalhos`, a lista vem do servidor conforme a busca; o TCC escolhido fica guardado
+	// para não sumir quando a busca muda.
+	const [busca, setBusca] = useState("");
+	const [encontrados, setEncontrados] = useState<ItemAcompanhamento[]>([]);
+	const [buscando, setBuscando] = useState(false);
+	const [escolhido, setEscolhido] = useState<ItemAcompanhamento | null>(null);
+	useEffect(() => {
+		if (!open || defesa || !buscarTrabalhos) return;
+		let ativo = true;
+		setBuscando(true);
+		const espera = setTimeout(() => {
+			buscarTrabalhos(busca.trim())
+				.then((lista) => ativo && setEncontrados(lista))
+				.catch((e) => ativo && notificar(getErrorMessage(e, "Erro ao buscar os trabalhos."), "error"))
+				.finally(() => ativo && setBuscando(false));
+		}, 350);
+		return () => {
+			ativo = false;
+			clearTimeout(espera);
+		};
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [open, defesa, busca]);
+	useEffect(() => {
+		if (!open) {
+			setBusca("");
+			setEscolhido(null);
+		}
+	}, [open]);
+	const trabalhos = useMemo(
+		() =>
+			buscarTrabalhos
+				? escolhido && !encontrados.some((t) => t.id_tcc === escolhido.id_tcc)
+					? [escolhido, ...encontrados]
+					: encontrados
+				: trabalhosFixos,
+		[buscarTrabalhos, escolhido, encontrados, trabalhosFixos],
+	);
 	const [form, setForm] = useState<Form>({ tcc: "", orientador: "", data: "", hora: "", local: "", avaliador1: "", avaliador2: "" });
 	const [docentes, setDocentes] = useState<Docente[]>([]);
 	const [orientadoresCurso, setOrientadoresCurso] = useState<OrientadorCurso[]>([]);
@@ -96,6 +148,8 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 	const [horariosComuns, setHorariosComuns] = useState<Record<string, string[]>>({});
 	/** Grades brutas dos três docentes — usadas para verificar conflitos no modo manual. */
 	const [gradesDocentes, setGradesDocentes] = useState<GradeDocente[]>([]);
+	/** Dias do período de defesas da oferta (vêm da grade): fora deles, a data manual gera aviso. */
+	const [diasJanela, setDiasJanela] = useState<string[]>([]);
 
 	/** Habilita entrada manual de data/hora quando há horários comuns disponíveis. */
 	const [modoManual, setModoManual] = useState(false);
@@ -117,8 +171,9 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 				avaliador2: banca[1] ?? "",
 			});
 		} else {
-			const tccId = trabalhos[0] ? String(trabalhos[0].id_tcc) : "";
-			const primeiroTcc = trabalhos[0];
+			// Na busca, o trabalho é escolhido pelo usuário (nada pré-selecionado).
+			const primeiroTcc = buscarTrabalhos ? undefined : trabalhosFixos[0];
+			const tccId = primeiroTcc ? String(primeiroTcc.id_tcc) : "";
 			setForm({
 				tcc: tccId,
 				orientador: orientadorFixo?.codigo ?? primeiroTcc?.orientador?.codigo ?? "",
@@ -129,7 +184,8 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 				avaliador2: "",
 			});
 		}
-	}, [open, defesa, trabalhos, orientadorFixo]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [open, defesa, trabalhosFixos, orientadorFixo]);
 
 	const trabalho = trabalhos.find((t) => String(t.id_tcc) === form.tcc);
 	const idCurso = defesa?.id_curso ?? trabalho?.id_curso;
@@ -258,6 +314,7 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 			.then((respostas) => {
 				if (!ativo) return;
 				const base = respostas[0]?.grade;
+				setDiasJanela([...(base?.datas ?? [])].sort());
 				if (!base || !base.datas?.length) {
 					setSemDatas(true);
 					return;
@@ -396,7 +453,7 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 					return;
 				}
 			}
-			await salvarAgendamento({
+			const aviso = await salvarAgendamento({
 				idTcc,
 				fase,
 				orientador: form.orientador,
@@ -406,6 +463,7 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 				local: form.local,
 			});
 			notificar(defesa ? "Agendamento atualizado com sucesso." : "Defesa agendada.");
+			if (aviso) notificar(aviso, "warning");
 			onSalvo();
 		} catch (e) {
 			notificar(getErrorMessage(e, "Não foi possível salvar o agendamento."), "error");
@@ -506,6 +564,10 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 	};
 
 	/** Seção de data/hora manual: somente renderizada após carregar. */
+	const inicioJanela = diasJanela[0];
+	const fimJanela = diasJanela[diasJanela.length - 1];
+	const foraDaJanela = Boolean(form.data && inicioJanela && fimJanela && (form.data < inicioJanela || form.data > fimJanela));
+
 	const renderDataHoraManual = () => {
 		if (!todosSelecionados || carregandoHorarios) return null;
 
@@ -568,6 +630,11 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 						</Select>
 					</label>
 				</div>
+				{foraDaJanela && (
+					<Alert severity="warning" sx={{ mt: 1.5 }}>
+						{`A data está fora do período de defesas (${dataBr(inicioJanela)} a ${dataBr(fimJanela)}). O agendamento é permitido, mas confira se é mesmo uma exceção.`}
+					</Alert>
+				)}
 			</div>
 		);
 	};
@@ -592,7 +659,38 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 		>
 			<div className="form-grid dialog-form">
 				{/* Discente — apenas ao criar */}
-				{!defesa && (
+				{!defesa && buscarTrabalhos && (
+					<label className="full">
+						<span>Discente</span>
+						<Autocomplete
+							size="small"
+							options={trabalhos}
+							value={escolhido}
+							loading={buscando}
+							filterOptions={(x) => x}
+							getOptionLabel={(t) => `${t.nome} · ${t.matricula} · ${t.fase === 2 ? "TCC II" : "TCC I"}`}
+							isOptionEqualToValue={(a, b) => a.id_tcc === b.id_tcc}
+							noOptionsText={busca ? "Nenhum trabalho encontrado" : "Nenhum trabalho com orientador e sem defesa marcada"}
+							loadingText="Buscando…"
+							onInputChange={(_, valor, motivo) => {
+								if (motivo === "input") setBusca(valor);
+								if (motivo === "clear") setBusca("");
+							}}
+							onChange={(_, t) => {
+								setEscolhido(t);
+								setForm((f) => ({
+									...f,
+									tcc: t ? String(t.id_tcc) : "",
+									orientador: orientadorFixo?.codigo ?? t?.orientador?.codigo ?? "",
+									avaliador1: "",
+									avaliador2: "",
+								}));
+							}}
+							renderInput={(params) => <TextField {...params} placeholder="Buscar por nome ou matrícula…" />}
+						/>
+					</label>
+				)}
+				{!defesa && !buscarTrabalhos && (
 					<label className="full">
 						<span>Discente</span>
 						<Select
@@ -662,7 +760,7 @@ export default function AgendamentoDialog({ open, defesa, trabalhos, onClose, on
 				</label>
 			</div>
 
-			{!defesa && trabalhos.length === 0 && (
+			{!defesa && !buscarTrabalhos && trabalhos.length === 0 && (
 				<Alert severity="info" sx={{ mt: 2 }}>
 					Não há trabalhos com orientador no período selecionado.
 				</Alert>

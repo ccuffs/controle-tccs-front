@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
 import { useVoltar } from "../../hooks/useVoltar";
 import { usePeriodo } from "../../contexts/PeriodoContext";
-import { useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
+import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import acompanhamentoService from "../../services/acompanhamento-service";
 import { abrirAta, cancelarDefesa } from "../../services/defesas-acoes";
 import visaoGeralService from "../../services/visao-geral-service";
@@ -16,18 +16,24 @@ import DefenseList from "./DefenseList";
 import HistoricoDefesa from "./HistoricoDefesa";
 
 const TODOS = "__todos__";
+/** Lista fixa vazia (estável entre renderizações): na coordenação os trabalhos vêm da busca. */
+const SEM_TRABALHOS: ItemAcompanhamento[] = [];
 
 /** Agenda de defesas do curso (imagem defesas_coordenador.png). */
 export default function Defesas() {
 	const notificar = useNotice();
 	const voltar = useVoltar();
 	const { filtro, periodoEfetivo: selecionado } = usePeriodo();
-	const { padrao } = useCursosCoordenacao();
+	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
 
-	// Filtros na URL: voltar a esta tela ou recarregá-la os mantém.
+	// Filtros na URL: voltar a esta tela ou recarregá-la os mantém. Curso: ausente = padrão do
+	// usuário; vazio = todos (só o administrador).
 	const [params, mudarFiltros] = useFiltrosUrl();
 	const status = params.get("status") ?? "";
 	const fase = params.get("fase") ?? "";
+	const curso = params.get("curso");
+	const cursoEfetivo = curso ?? padrao;
+	const setCurso = (valor: string) => mudarFiltros({ curso: valor });
 	const setStatus = (valor: string) => mudarFiltros({ status: valor || null });
 	const setFase = (valor: string) => mudarFiltros({ fase: valor || null });
 	const [defesas, setDefesas] = useState<DefesaAgenda[]>([]);
@@ -35,7 +41,6 @@ export default function Defesas() {
 	const [recarregar, setRecarregar] = useState(0);
 
 	const [dialogo, setDialogo] = useState<{ defesa: DefesaAgenda | null } | null>(null);
-	const [trabalhos, setTrabalhos] = useState<ItemAcompanhamento[]>([]);
 	const [cancelar, setCancelar] = useState<DefesaAgenda | null>(null);
 	const [ocupado, setOcupado] = useState(false);
 
@@ -44,7 +49,7 @@ export default function Defesas() {
 		setCarregando(true);
 		visaoGeralService
 			.defesas(
-				{ ...filtro, fase, id_curso: padrao },
+				{ ...filtro, fase, id_curso: cursoEfetivo },
 				{ incluir_historico: true, status: status || undefined },
 			)
 			.then((r) => ativo && setDefesas(r.itens))
@@ -57,27 +62,26 @@ export default function Defesas() {
 		return () => {
 			ativo = false;
 		};
-	}, [filtro, status, fase, padrao, recarregar, notificar]);
+	}, [filtro, status, fase, cursoEfetivo, recarregar, notificar]);
 
-	const abrirNovo = async () => {
+	/** TCCs do período com orientador e sem defesa marcada, buscados no servidor (20 por vez). */
+	const buscarTrabalhos = async (q: string): Promise<ItemAcompanhamento[]> => {
+		if (!selecionado) return [];
+		const r = await acompanhamentoService.listarAcompanhamento({
+			q: q || undefined,
+			ano: String(selecionado.ano),
+			semestre: String(selecionado.semestre),
+			id_curso: cursoEfetivo || undefined,
+			com_orientador: "true",
+			sem_defesa: "true",
+			limite: 20,
+		});
+		return r.itens;
+	};
+
+	const abrirNovo = () => {
 		if (!selecionado) return;
-		try {
-			const [acomp, ds] = await Promise.all([
-				acompanhamentoService.listarAcompanhamento({
-					ano: String(selecionado.ano),
-					semestre: String(selecionado.semestre),
-					id_curso: padrao,
-					limite: 100,
-				}),
-				// Busca todas as defesas agendadas do período (sem filtro de status) para excluir quem já tem banca
-				visaoGeralService.defesas({ ano: selecionado.ano, semestre: selecionado.semestre, id_curso: padrao }),
-			]);
-			const agendados = new Set(ds.itens.map((d) => `${d.id_tcc}|${d.fase}`));
-			setTrabalhos(acomp.itens.filter((i) => i.orientador && !agendados.has(`${i.id_tcc}|${i.fase}`)));
-			setDialogo({ defesa: null });
-		} catch (e) {
-			notificar(getErrorMessage(e, "Erro ao carregar os trabalhos"), "error");
-		}
+		setDialogo({ defesa: null });
 	};
 
 	const confirmarCancelamento = async () => {
@@ -95,7 +99,7 @@ export default function Defesas() {
 		}
 	};
 
-	const limpar = () => mudarFiltros({ status: null, fase: null });
+	const limpar = () => mudarFiltros({ status: null, fase: null, curso: null });
 
 	return (
 		<>
@@ -110,6 +114,16 @@ export default function Defesas() {
 				}
 			/>
 			<FilterBar onClear={limpar}>
+				<FilterField label="Curso">
+					<Select value={cursoEfetivo || TODOS} onChange={(e) => setCurso(e.target.value === TODOS ? "" : e.target.value)}>
+						{podeVerTodos && cursos.length !== 1 && <option value={TODOS}>Todos os cursos</option>}
+						{cursos.map((c) => (
+							<option key={c.id} value={String(c.id)}>
+								{nomeCurso(c)}
+							</option>
+						))}
+					</Select>
+				</FilterField>
 				<FilterField label="Status">
 					<Select value={status || TODOS} onChange={(e) => setStatus(e.target.value === TODOS ? "" : e.target.value)}>
 						<option value={TODOS}>Todas as defesas</option>
@@ -171,7 +185,8 @@ export default function Defesas() {
 			<AgendamentoDialog
 				open={Boolean(dialogo)}
 				defesa={dialogo?.defesa ?? null}
-				trabalhos={trabalhos}
+				trabalhos={SEM_TRABALHOS}
+				buscarTrabalhos={buscarTrabalhos}
 				onClose={() => setDialogo(null)}
 				onSalvo={() => {
 					setDialogo(null);

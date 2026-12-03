@@ -1,23 +1,60 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert } from "@mui/material";
 import { useLocation, useNavigate } from "react-router";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { useEstadoNavegacao, useOrigem } from "../../hooks/useVoltar";
+import convitesService from "../../services/convites-service";
+import orientacaoService from "../../services/orientacao-service";
+import type { FiltrosPainel } from "../../services/visao-geral-service";
+import type { Convite } from "../../types/convite";
 import type { DocenteSemDisponibilidade, EstudantePendenteBanca } from "../../types/dashboard";
-import { diaMes } from "../../utils/formatos";
-import { ActionIconButton, Avatar, Button, Icon, PlainButton, SideDrawer, Surface } from "../ui";
+import { getErrorMessage } from "../../utils/apiError";
+import { CONVITE_ENCERRADO_COORDENACAO, dataBr, diaMes } from "../../utils/formatos";
+import {
+	ActionIconButton,
+	Avatar,
+	Button,
+	ConfirmDialog,
+	EmptyState,
+	FilterField,
+	Icon,
+	PhaseChip,
+	PlainButton,
+	Select,
+	SideDrawer,
+	StatusChip,
+	Surface,
+	useNotice,
+} from "../ui";
 
 const EM_BREVE = "Envio de lembretes por e-mail em breve";
+const DIA = 24 * 60 * 60 * 1000;
 
-type Painel = "estudantes" | "docentes";
+type Painel = "estudantes" | "docentes" | "convites";
+const PAINEIS: Painel[] = ["estudantes", "docentes", "convites"];
+const TITULOS: Record<Painel, string> = {
+	estudantes: "Discentes sem convite de banca",
+	docentes: "Docentes sem disponibilidade",
+	convites: "Convites sem resposta",
+};
 
 interface RequerAtencaoProps {
 	estudantes: EstudantePendenteBanca[];
 	docentes: DocenteSemDisponibilidade[];
+	/** Convites pendentes há mais de `diasPendencia` dias (orientação + banca). */
+	convitesAntigos: number;
+	diasPendencia: number;
+	/** Filtros da Visão geral (período, curso e fase), usados na lista de convites. */
+	filtros: FiltrosPainel | null;
+	/** Chamado depois de encerrar convites, para atualizar os números da tela. */
+	onAlterado: () => void;
 }
 
+const diasParado = (c: Convite) => Math.max(0, Math.floor((Date.now() - new Date(c.data_envio).getTime()) / DIA));
+
 /** Bloco "Requer atenção" da Visão geral e o painel lateral com as listas. */
-export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoProps) {
+export default function RequerAtencao({ estudantes, docentes, convitesAntigos, diasPendencia, filtros, onAlterado }: RequerAtencaoProps) {
+	const notificar = useNotice();
 	const navigate = useNavigate();
 	// Coordenador ou Administrador (mesmas telas): os atalhos ficam no perfil em que se está.
 	const perfil = usePerfilAtual() ?? "coordenacao";
@@ -25,8 +62,65 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 	const estadoNav = useEstadoNavegacao();
 	// Ao voltar de uma tela aberta pelo painel, ele reabre (o painel aberto vai na origem).
 	const [aberto, setAberto] = useState<Painel | null>(() =>
-		estadoNav.atencao === "estudantes" || estadoNav.atencao === "docentes" ? estadoNav.atencao : null,
+		PAINEIS.includes(estadoNav.atencao as Painel) ? (estadoNav.atencao as Painel) : null,
 	);
+
+	// Painel "Convites sem resposta": carregado ao abrir, com os filtros da tela.
+	const [dias, setDias] = useState(String(diasPendencia));
+	const [tipo, setTipo] = useState<"" | "true" | "false">("");
+	const [convites, setConvites] = useState<Convite[] | null>(null);
+	const [versao, setVersao] = useState(0);
+	const [encerrar, setEncerrar] = useState<Convite | null>(null);
+	const [ocupado, setOcupado] = useState(false);
+	const chaveFiltros = JSON.stringify(filtros);
+
+	useEffect(() => {
+		if (aberto !== "convites" || !filtros) return;
+		let ativo = true;
+		setConvites(null);
+		orientacaoService
+			.getConvites({
+				pendente: "true",
+				dias_pendencia: dias === "0" ? undefined : dias,
+				orientacao: tipo || undefined,
+				ano: filtros.ano,
+				semestre: filtros.semestre,
+				id_curso: filtros.id_curso || undefined,
+				fase: filtros.fase || undefined,
+			})
+			.then((lista) => ativo && setConvites([...lista].sort((a, b) => a.data_envio.localeCompare(b.data_envio))))
+			.catch((e) => {
+				if (!ativo) return;
+				setConvites([]);
+				notificar(getErrorMessage(e, "Erro ao carregar os convites."), "error");
+			});
+		return () => {
+			ativo = false;
+		};
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [aberto, chaveFiltros, dias, tipo, versao]);
+
+	const confirmarEncerramento = async () => {
+		if (!encerrar) return;
+		setOcupado(true);
+		try {
+			await convitesService.responderConvite(
+				encerrar.id_tcc,
+				encerrar.codigo_docente,
+				encerrar.fase,
+				false,
+				CONVITE_ENCERRADO_COORDENACAO,
+			);
+			notificar("Convite encerrado. O discente já pode convidar outro docente.");
+			setEncerrar(null);
+			setVersao((v) => v + 1);
+			onAlterado();
+		} catch (e) {
+			notificar(getErrorMessage(e, "Não foi possível encerrar o convite."), "error");
+		} finally {
+			setOcupado(false);
+		}
+	};
 	const origem = useOrigem("Visão geral", { extra: { atencao: aberto ?? undefined } });
 	const fechar = () => {
 		setAberto(null);
@@ -93,6 +187,23 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 							<Icon name="chevron_right" />
 						</ActionIconButton>
 					</div>
+					<div className="attention-item clicavel" onClick={() => setAberto("convites")}>
+						<span className="count amber-bg">{convitesAntigos}</span>
+						<div>
+							<strong>Convites sem resposta</strong>
+							<p>{`Enviados há mais de ${diasPendencia} dias`}</p>
+						</div>
+						<ActionIconButton
+							className="icon-button"
+							aria-label="Ver convites sem resposta"
+							onClick={(e) => {
+								e.stopPropagation();
+								setAberto("convites");
+							}}
+						>
+							<Icon name="chevron_right" />
+						</ActionIconButton>
+					</div>
 				</div>
 			</Surface>
 
@@ -100,7 +211,7 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 				open={Boolean(aberto)}
 				onClose={fechar}
 				eyebrow="REQUER ATENÇÃO"
-				title={aberto === "estudantes" ? "Discentes sem convite de banca" : "Docentes sem disponibilidade"}
+				title={aberto ? TITULOS[aberto] : ""}
 				className="attention-drawer"
 				footer={
 					aberto === "docentes" ? (
@@ -117,11 +228,32 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 					) : undefined
 				}
 			>
-				<Alert severity={aberto === "estudantes" ? "warning" : "error"}>
+				<Alert severity={aberto === "docentes" ? "error" : "warning"}>
 					{aberto === "estudantes"
 						? "Estes discentes já possuem orientação, mas ainda não enviaram os dois convites de banca."
-						: "Estes docentes ainda não informaram horários disponíveis para bancas no período."}
+						: aberto === "convites"
+							? "Convites que o docente ainda não respondeu. Encerrar marca o convite como recusado (“Encerrado pela coordenação”) e libera o discente para convidar outra pessoa."
+							: "Estes docentes ainda não informaram horários disponíveis para bancas no período."}
 				</Alert>
+				{aberto === "convites" && (
+					<div className="attention-filters">
+						<FilterField label="Enviados há">
+							<Select value={dias} onChange={(e) => setDias(e.target.value)}>
+								<option value={String(diasPendencia)}>{`Mais de ${diasPendencia} dias`}</option>
+								{diasPendencia !== 10 && <option value="10">Mais de 10 dias</option>}
+								{diasPendencia !== 15 && <option value="15">Mais de 15 dias</option>}
+								<option value="0">Qualquer data</option>
+							</Select>
+						</FilterField>
+						<FilterField label="Tipo">
+							<Select value={tipo || "todos"} onChange={(e) => setTipo(e.target.value === "todos" ? "" : (e.target.value as "true" | "false"))}>
+								<option value="todos">Orientação e banca</option>
+								<option value="true">Orientação</option>
+								<option value="false">Banca</option>
+							</Select>
+						</FilterField>
+					</div>
+				)}
 				<div className="attention-detail-list">
 					{aberto === "estudantes" &&
 						estudantes.map((e) => (
@@ -162,8 +294,50 @@ export default function RequerAtencao({ estudantes, docentes }: RequerAtencaoPro
 								</span>
 							</Surface>
 						))}
+					{aberto === "convites" &&
+						convites?.map((c) => {
+							const discente = c.trabalhoConclusao?.dicente?.nome ?? c.trabalhoConclusao?.matricula ?? "Discente";
+							const docente = c.docente?.nome ?? c.codigo_docente;
+							return (
+								<Surface className="attention-detail-row" key={`${c.id_tcc}-${c.codigo_docente}-${c.fase}`}>
+									<Avatar nome={discente} size="small" />
+									<div>
+										<strong>{discente}</strong>
+										<span>
+											{c.orientacao ? "Orientação" : "Banca"} · {docente}
+										</span>
+										<small>
+											<Icon name="schedule" size={13} />
+											{`Enviado em ${dataBr(c.data_envio)} · parado há ${diasParado(c)} ${diasParado(c) === 1 ? "dia" : "dias"}`}
+										</small>
+									</div>
+									<PhaseChip fase={c.fase} />
+									<Button variant="secondary" icon="block" onClick={() => setEncerrar(c)}>
+										Encerrar
+									</Button>
+								</Surface>
+							);
+						})}
+					{aberto === "convites" && convites === null && <StatusChip type="neutral">Carregando…</StatusChip>}
+					{aberto === "convites" && convites?.length === 0 && (
+						<EmptyState icon="mark_email_read" title="Nenhum convite parado" text="Não há convites sem resposta com estes filtros." />
+					)}
 				</div>
 			</SideDrawer>
+
+			<ConfirmDialog
+				open={Boolean(encerrar)}
+				title="Encerrar convite"
+				description={
+					encerrar
+						? `Encerrar o convite de ${encerrar.orientacao ? "orientação" : "banca"} de ${encerrar.trabalhoConclusao?.dicente?.nome ?? "discente"} para ${encerrar.docente?.nome ?? encerrar.codigo_docente}? Ele fica como recusado (“${CONVITE_ENCERRADO_COORDENACAO}”) e o discente poderá convidar outra pessoa.`
+						: ""
+				}
+				confirmLabel="Encerrar convite"
+				busy={ocupado}
+				onConfirm={confirmarEncerramento}
+				onClose={() => setEncerrar(null)}
+			/>
 		</>
 	);
 }

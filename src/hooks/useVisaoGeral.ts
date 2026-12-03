@@ -39,6 +39,7 @@ const VAZIO: DadosVisaoGeral = {
 export function useVisaoGeral(filtros: FiltrosPainel | null, onErro: (mensagem: string) => void) {
 	const [dados, setDados] = useState<DadosVisaoGeral>(VAZIO);
 	const [carregando, setCarregando] = useState(true);
+	const [versao, setVersao] = useState(0);
 	const chave = JSON.stringify(filtros);
 
 	useEffect(() => {
@@ -79,9 +80,12 @@ export function useVisaoGeral(filtros: FiltrosPainel | null, onErro: (mensagem: 
 			ativo = false;
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [chave]);
+	}, [chave, versao]);
 
-	return { dados, carregando };
+	/** Recarrega os blocos (ex.: depois de encerrar convites pelo painel "Requer atenção"). */
+	const recarregar = () => setVersao((v) => v + 1);
+
+	return { dados, carregando, recarregar };
 }
 
 /** Convites por mês (independe do período: janela móvel). */

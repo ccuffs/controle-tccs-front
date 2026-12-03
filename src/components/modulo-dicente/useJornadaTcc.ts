@@ -2,6 +2,7 @@ import { useState, useEffect, useContext } from "react";
 import axiosInstance from "../../auth/axios";
 import { AuthContext } from "../../contexts/AuthContext";
 import type { Convite } from "../../types/convite";
+import { getErrorMessage } from "../../utils/apiError";
 
 
 /*
@@ -258,25 +259,6 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 		try {
 			setLoading(true);
 
-			// Buscar a última oferta TCC (usada para determinar o semestre corrente)
-			const oferta = await axiosInstance.get<OfertaLocal>(
-				"/ofertas-tcc/ultima",
-			);
-
-			if (
-				!oferta ||
-				!oferta.ano ||
-				!oferta.semestre ||
-				!oferta.id_curso ||
-				!oferta.fase
-			) {
-				throw new Error(
-					"Resposta da API da oferta não contém dados válidos",
-				);
-			}
-
-			setOfertaAtual(oferta);
-
 			// Buscar o discente pelo id_usuario
 			const discente = await axiosInstance.get<DiscenteLocal>(
 				`/dicentes/usuario/${usuario?.id}`,
@@ -307,6 +289,28 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 					throw err;
 				}
 			}
+
+			// Última oferta (até o período atual) do curso do discente: a do TCC mais recente ou,
+			// sem TCC, o curso vinculado ao usuário. Determina o semestre corrente.
+			const idCursoOferta = tcc?.id_curso ?? usuario?.cursos?.[0]?.id;
+			const oferta = await axiosInstance.get<OfertaLocal>(
+				"/ofertas-tcc/ultima",
+				idCursoOferta ? { params: { id_curso: idCursoOferta } } : undefined,
+			);
+
+			if (
+				!oferta ||
+				!oferta.ano ||
+				!oferta.semestre ||
+				!oferta.id_curso ||
+				!oferta.fase
+			) {
+				throw new Error(
+					"Resposta da API da oferta não contém dados válidos",
+				);
+			}
+
+			setOfertaAtual(oferta);
 
 			if (tcc?.id) {
 				const mesmoSemestre =
@@ -486,9 +490,8 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 				(convite) => convite.orientacao === false,
 			);
 
-			if (conviteOrientacao) {
-				setConviteExistente(conviteOrientacao);
-			}
+			// Sem convite de orientação (ex.: o discente cancelou o pendente), limpa o anterior.
+			setConviteExistente(conviteOrientacao ?? null);
 			setConvitesBanca(convitesBancaArray);
 			setConvitesOrientacao(
 				convites
@@ -504,6 +507,21 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 			console.error("Erro ao carregar convites:", error);
 			// Não re-throw o erro para não interromper o fluxo principal
 		}
+	};
+
+	/** Discente cancela o convite de orientação ou de banca ainda sem resposta. */
+	const cancelarConvite = async (convite: { id_tcc: number; codigo_docente: string; fase: number }) => {
+		if (somenteLeitura) return;
+		try {
+			await axiosInstance.delete(`/convites/${convite.id_tcc}/${convite.codigo_docente}/${convite.fase}`);
+			await carregarConvites(convite.id_tcc);
+			setMessageText("Convite cancelado. Você já pode enviar um novo convite.");
+			setMessageSeverity("success");
+		} catch (error) {
+			setMessageText(getErrorMessage(error, "Não foi possível cancelar o convite."));
+			setMessageSeverity("error");
+		}
+		setOpenMessage(true);
 	};
 
 	const carregarDefesas = async (idTcc: number) => {
@@ -1354,5 +1372,6 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 		handleImportModalClose,
 		handleImportData,
 		handleCloseMessage,
+		cancelarConvite,
 	};
 }

@@ -31,15 +31,18 @@ async function estadoAtual(idTcc: number, fase: number) {
 	return { membros, convitesBanca };
 }
 
-/** Agenda ou altera a defesa (banca, data, hora e local) via POST /defesas/gerenciar-banca. */
-export async function salvarAgendamento(a: Agendamento): Promise<void> {
+/**
+ * Agenda ou altera a defesa (banca, data, hora e local) via POST /defesas/gerenciar-banca.
+ * Devolve o aviso da API quando a data fica fora do período de defesas (não impede o agendamento).
+ */
+export async function salvarAgendamento(a: Agendamento): Promise<string | undefined> {
 	const { membros, convitesBanca } = await estadoAtual(a.idTcc, a.fase);
 	const novos = [...a.avaliadores];
 	const alteracoes = membros
 		.filter((m) => !novos.includes(m))
 		.map((antigo, i) => ({ membro_antigo: antigo, membro_novo: novos.filter((n) => !membros.includes(n))[i] ?? "" }))
 		.filter((x) => x.membro_novo);
-	await orientacaoService.gerenciarBancaDefesa({
+	const resposta = await orientacaoService.gerenciarBancaDefesa({
 		id_tcc: a.idTcc,
 		fase: a.fase,
 		membros_novos: novos,
@@ -50,6 +53,7 @@ export async function salvarAgendamento(a: Agendamento): Promise<void> {
 		data_hora_defesa: dataHora(a.data, a.hora),
 		local: a.local,
 	});
+	return resposta?.aviso;
 }
 
 /** Cancela a defesa: mantém a banca e limpa data e local. */

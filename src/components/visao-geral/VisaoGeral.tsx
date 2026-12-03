@@ -66,7 +66,7 @@ export default function VisaoGeral() {
 		? { ano: selecionado.ano, semestre: selecionado.semestre, id_curso: cursoEfetivo, fase }
 		: null;
 
-	const { dados, carregando } = useVisaoGeral(filtros, (m) => notificar(m, "error"));
+	const { dados, carregando, recarregar } = useVisaoGeral(filtros, (m) => notificar(m, "error"));
 	const pontosConvites = useConvitesPorMes(filtros, meses);
 
 	const limpar = () => {
@@ -117,7 +117,14 @@ export default function VisaoGeral() {
 				</FilterField>
 			</FilterBar>
 
-			<RequerAtencao estudantes={dados.estudantesPendentes} docentes={dados.docentesSemDisponibilidade} />
+			<RequerAtencao
+				estudantes={dados.estudantesPendentes}
+				docentes={dados.docentesSemDisponibilidade}
+				convitesAntigos={antigos}
+				diasPendencia={diasPendencia}
+				filtros={filtros}
+				onAlterado={recarregar}
+			/>
 
 			<div className="kpi-grid">
 				<KpiCard

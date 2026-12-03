@@ -21,11 +21,14 @@ import {
 	PlainButton,
 	StatusChip,
 	Surface,
+	Textarea,
 	useNotice,
 } from "../ui";
 
 type Aba = "pendentes" | "respondidos" | "todos";
 const POR_PAGINA = 20;
+/** Tamanho da coluna `convite.mensagem_feedback`. */
+const LIMITE_MOTIVO = 255;
 
 const chave = (c: Convite) => `${c.id_tcc}-${c.codigo_docente}-${c.fase}-${c.orientacao}`;
 const pendente = (c: Convite) => c.data_feedback === null;
@@ -68,6 +71,7 @@ export default function Convites() {
 	const [limite, setLimite] = useState(POR_PAGINA);
 	const [detalhe, setDetalhe] = useState<Convite | null>(null);
 	const [recusar, setRecusar] = useState<Convite | null>(null);
+	const [motivo, setMotivo] = useState("");
 	const [ocupado, setOcupado] = useState(false);
 
 	useEffect(() => {
@@ -96,10 +100,10 @@ export default function Convites() {
 	);
 	const visiveis = convites.filter((c) => (aba === "todos" ? true : aba === "pendentes" ? pendente(c) : !pendente(c)));
 
-	const responder = async (convite: Convite, aceito: boolean) => {
+	const responder = async (convite: Convite, aceito: boolean, mensagem?: string) => {
 		setOcupado(true);
 		try {
-			await convitesService.responderConvite(convite.id_tcc, convite.codigo_docente, convite.fase, aceito);
+			await convitesService.responderConvite(convite.id_tcc, convite.codigo_docente, convite.fase, aceito, mensagem);
 			notificar(
 				aceito
 					? convite.orientacao
@@ -109,6 +113,7 @@ export default function Convites() {
 			);
 			setDetalhe(null);
 			setRecusar(null);
+			setMotivo("");
 			setRecarregar((x) => x + 1);
 		} catch (e) {
 			notificar(getErrorMessage(e, "Não foi possível responder ao convite."), "error");
@@ -272,9 +277,25 @@ export default function Convites() {
 				description={recusar ? `Recusar o convite de ${recusar.orientacao ? "orientação" : "banca"} de ${nome(recusar)}?` : ""}
 				confirmLabel="Recusar"
 				busy={ocupado}
-				onConfirm={() => recusar && responder(recusar, false)}
-				onClose={() => setRecusar(null)}
-			/>
+				onConfirm={() => recusar && responder(recusar, false, motivo)}
+				onClose={() => {
+					setRecusar(null);
+					setMotivo("");
+				}}
+			>
+				<label className="textarea-label">
+					<span>Motivo (opcional)</span>
+					<Textarea
+						rows={3}
+						value={motivo}
+						placeholder="Ex.: sem disponibilidade neste semestre"
+						onChange={(e) => setMotivo(e.target.value.slice(0, LIMITE_MOTIVO))}
+					/>
+					<small>
+						{motivo.length} / {LIMITE_MOTIVO} · o discente verá este texto
+					</small>
+				</label>
+			</ConfirmDialog>
 		</>
 	);
 }
