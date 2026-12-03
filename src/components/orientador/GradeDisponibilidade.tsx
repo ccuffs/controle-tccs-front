@@ -295,9 +295,17 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 							const d = dataLocal(data);
 							const completo = diaCompleto(data);
 							if (h.somenteLeitura) {
+								const marcados = horarios.filter((hora) => h.disponibilidades[`${data}-${hora}`]).length;
 								return (
-									<div className="day-head" key={data}>
+									<div className={`day-head readonly ${completo ? "selected" : ""}`} key={data}>
 										{`${DIAS[d.getDay()]} ${d.getDate()}`}
+										<span>
+											{completo
+												? "Dia todo"
+												: marcados === 0
+													? "Sem horários"
+													: `${marcados} ${marcados === 1 ? "horário" : "horários"}`}
+										</span>
 									</div>
 								);
 							}

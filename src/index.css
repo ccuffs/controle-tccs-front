@@ -296,7 +296,10 @@ div.day-head{display:flex;flex-direction:column;align-items:center;justify-conte
 .agenda-tooltip-body dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--border)}
 .agenda-tooltip-body dt{font-size:9px;color:var(--subtle);font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding-top:1px}
 .agenda-tooltip-body dd{margin:0;font-size:11px}
-.slot.readonly:hover{border-color:var(--border)}.slot.readonly.selected:hover{border-color:var(--teal-500)}
+
+/* Grade de disponibilidade em consulta: divs com o mesmo visual dos botões da própria grade (reset do MUI Button). */
+.slot.readonly{margin:0;border:0;border-radius:8px}
+.day-head.readonly{border:0;border-radius:8px;color:var(--teal-600);font-size:13px;font-weight:600;line-height:1.75}.day-head.readonly.selected{color:var(--teal-700)}
 .readonly-banner{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;margin-bottom:12px;font-size:11px;color:var(--muted);border-left:3px solid var(--teal-500)}.readonly-banner>span{flex:1}.readonly-banner strong{color:var(--text)}.readonly-banner>.material-symbols-rounded{color:var(--teal-600);flex:none}
 @media(max-width:520px){.readonly-banner{flex-wrap:wrap}.readonly-banner>span{flex:1 1 calc(100% - 40px)}}
 .slot.defense{height:auto;min-height:49px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:6px 8px;text-align:left;overflow:hidden;cursor:pointer;line-height:1.25}
