@@ -6,6 +6,7 @@ import acompanhamentoService from "../../services/acompanhamento-service";
 import orientacaoService from "../../services/orientacao-service";
 import type { ItemAcompanhamento } from "../../types/acompanhamento";
 import { getErrorMessage } from "../../utils/apiError";
+import { detalheAtrasos, textoAtrasos } from "../../utils/prazos";
 import { opcoesEtapa } from "../../utils/etapas";
 import {
 	Button,
@@ -130,8 +131,17 @@ export default function MeusOrientandos() {
 			key: "pendencia",
 			header: "Pendência",
 			render: (i) =>
-				i.pendencias.length ? (
-					<StatusChip type="warning">{i.pendencias.map((p) => p.descricao).join(" · ")}</StatusChip>
+				i.pendencias.length || i.atrasos?.length ? (
+					<div className="chips-coluna">
+						{i.atrasos?.length ? (
+							<span title={detalheAtrasos(i.atrasos)}>
+								<StatusChip type="danger">{textoAtrasos(i.atrasos)}</StatusChip>
+							</span>
+						) : null}
+						{i.pendencias.length > 0 && (
+							<StatusChip type="warning">{i.pendencias.map((p) => p.descricao).join(" · ")}</StatusChip>
+						)}
+					</div>
 				) : (
 					<StatusChip type="success">Em dia</StatusChip>
 				),

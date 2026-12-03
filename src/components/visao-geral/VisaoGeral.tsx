@@ -120,6 +120,7 @@ export default function VisaoGeral() {
 			<RequerAtencao
 				estudantes={dados.estudantesPendentes}
 				docentes={dados.docentesSemDisponibilidade}
+				atrasados={dados.etapasAtrasadas}
 				convitesAntigos={antigos}
 				diasPendencia={diasPendencia}
 				filtros={filtros}

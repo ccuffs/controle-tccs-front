@@ -1,3 +1,4 @@
+import type { PrazoTcc } from "./calendario";
 export interface AnoSemestre {
 	ano: number;
 	semestre: number;
@@ -182,6 +183,22 @@ export interface EstudantePendenteBanca {
 	etapa_label: string;
 	pendencia: PendenciaTcc;
 	prazo: string | null;
+	/** Prazo do convite da banca no Calendário do semestre (período atual). */
+	prazo_convite?: string | null;
+}
+
+/** Discente com etapa atrasada pelos prazos do Calendário do semestre (/dashboard/etapas-atrasadas). */
+export interface EtapaAtrasadaItem {
+	id_tcc: number;
+	matricula: string;
+	nome: string;
+	id_curso: number;
+	nomeCurso: string;
+	fase: number;
+	etapa: number;
+	etapa_label: string;
+	orientador: string | null;
+	atrasos: PrazoTcc[];
 }
 
 export interface DocenteSemDisponibilidade {

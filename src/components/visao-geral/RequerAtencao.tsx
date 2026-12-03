@@ -7,7 +7,7 @@ import convitesService from "../../services/convites-service";
 import orientacaoService from "../../services/orientacao-service";
 import type { FiltrosPainel } from "../../services/visao-geral-service";
 import type { Convite } from "../../types/convite";
-import type { DocenteSemDisponibilidade, EstudantePendenteBanca } from "../../types/dashboard";
+import type { DocenteSemDisponibilidade, EstudantePendenteBanca, EtapaAtrasadaItem } from "../../types/dashboard";
 import { getErrorMessage } from "../../utils/apiError";
 import { CONVITE_ENCERRADO_COORDENACAO, dataBr, diaMes } from "../../utils/formatos";
 import {
@@ -30,17 +30,20 @@ import {
 const EM_BREVE = "Envio de lembretes por e-mail em breve";
 const DIA = 24 * 60 * 60 * 1000;
 
-type Painel = "estudantes" | "docentes" | "convites";
-const PAINEIS: Painel[] = ["estudantes", "docentes", "convites"];
+type Painel = "estudantes" | "docentes" | "convites" | "atrasados";
+const PAINEIS: Painel[] = ["estudantes", "docentes", "convites", "atrasados"];
 const TITULOS: Record<Painel, string> = {
 	estudantes: "Discentes sem convite de banca",
 	docentes: "Docentes sem disponibilidade",
 	convites: "Convites sem resposta",
+	atrasados: "Discentes com etapa atrasada",
 };
 
 interface RequerAtencaoProps {
 	estudantes: EstudantePendenteBanca[];
 	docentes: DocenteSemDisponibilidade[];
+	/** Discentes com etapa atrasada pelos prazos do Calendário do semestre. */
+	atrasados: EtapaAtrasadaItem[];
 	/** Convites pendentes há mais de `diasPendencia` dias (orientação + banca). */
 	convitesAntigos: number;
 	diasPendencia: number;
@@ -53,7 +56,15 @@ interface RequerAtencaoProps {
 const diasParado = (c: Convite) => Math.max(0, Math.floor((Date.now() - new Date(c.data_envio).getTime()) / DIA));
 
 /** Bloco "Requer atenção" da Visão geral e o painel lateral com as listas. */
-export default function RequerAtencao({ estudantes, docentes, convitesAntigos, diasPendencia, filtros, onAlterado }: RequerAtencaoProps) {
+export default function RequerAtencao({
+	estudantes,
+	docentes,
+	atrasados,
+	convitesAntigos,
+	diasPendencia,
+	filtros,
+	onAlterado,
+}: RequerAtencaoProps) {
 	const notificar = useNotice();
 	const navigate = useNavigate();
 	// Coordenador ou Administrador (mesmas telas): os atalhos ficam no perfil em que se está.
@@ -204,6 +215,23 @@ export default function RequerAtencao({ estudantes, docentes, convitesAntigos, d
 							<Icon name="chevron_right" />
 						</ActionIconButton>
 					</div>
+					<div className="attention-item clicavel" onClick={() => setAberto("atrasados")}>
+						<span className="count red-bg">{atrasados.length}</span>
+						<div>
+							<strong>Discentes com etapa atrasada</strong>
+							<p>Prazos do Calendário do semestre</p>
+						</div>
+						<ActionIconButton
+							className="icon-button"
+							aria-label="Ver discentes com etapa atrasada"
+							onClick={(e) => {
+								e.stopPropagation();
+								setAberto("atrasados");
+							}}
+						>
+							<Icon name="chevron_right" />
+						</ActionIconButton>
+					</div>
 				</div>
 			</Surface>
 
@@ -228,10 +256,12 @@ export default function RequerAtencao({ estudantes, docentes, convitesAntigos, d
 					) : undefined
 				}
 			>
-				<Alert severity={aberto === "docentes" ? "error" : "warning"}>
+				<Alert severity={aberto === "docentes" || aberto === "atrasados" ? "error" : "warning"}>
 					{aberto === "estudantes"
 						? "Estes discentes já possuem orientação, mas ainda não enviaram os dois convites de banca."
-						: aberto === "convites"
+						: aberto === "atrasados"
+							? "Etapas com prazo vencido no Calendário do semestre e ainda não cumpridas. Os prazos só sinalizam o atraso; nada é bloqueado."
+							: aberto === "convites"
 							? "Convites que o docente ainda não respondeu. Encerrar marca o convite como recusado (“Encerrado pela coordenação”) e libera o discente para convidar outra pessoa."
 							: "Estes docentes ainda não informaram horários disponíveis para bancas no período."}
 				</Alert>
@@ -267,6 +297,7 @@ export default function RequerAtencao({ estudantes, docentes, convitesAntigos, d
 									<small>
 										<Icon name="schedule" size={13} />
 										{e.pendencia.descricao}
+										{e.prazo_convite ? ` · prazo ${diaMes(e.prazo_convite)}` : ""}
 										{e.prazo ? ` · defesas a partir de ${diaMes(e.prazo)}` : ""}
 									</small>
 								</div>
@@ -278,6 +309,35 @@ export default function RequerAtencao({ estudantes, docentes, convitesAntigos, d
 								</Button>
 							</Surface>
 						))}
+					{aberto === "atrasados" &&
+						atrasados.map((a) => (
+							<Surface className="attention-detail-row" key={a.id_tcc}>
+								<Avatar nome={a.nome} size="small" />
+								<div>
+									<strong>{a.nome}</strong>
+									<span className="mono">
+										{a.matricula} · {a.etapa_label}
+										{a.orientador ? ` · ${a.orientador}` : ""}
+									</span>
+									{a.atrasos.map((x) => (
+										<small key={x.marco}>
+											<Icon name="schedule" size={13} />
+											{`${x.rotulo} · prazo ${diaMes(x.data_limite)}`}
+										</small>
+									))}
+								</div>
+								<PhaseChip fase={a.fase} />
+								<Button
+									variant="tertiary"
+									onClick={() => navigate(`/${perfil}/orientacoes?q=${encodeURIComponent(a.matricula)}`, { state: origem })}
+								>
+									Ver orientação
+								</Button>
+							</Surface>
+						))}
+					{aberto === "atrasados" && atrasados.length === 0 && (
+						<EmptyState icon="event_available" title="Nenhuma etapa atrasada" text="Não há etapas com prazo vencido com estes filtros." />
+					)}
 					{aberto === "docentes" &&
 						docentes.map((d) => (
 							<Surface className="attention-detail-row" key={d.codigo_docente}>

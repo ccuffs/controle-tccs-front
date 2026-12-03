@@ -43,3 +43,10 @@ export interface PrazoEtapa {
 	marco: MarcoPrazo;
 	data_limite: string;
 }
+
+/** Prazo de um marco calculado para um TCC (atrasos e próximo prazo no acompanhamento). */
+export interface PrazoTcc {
+	marco: MarcoPrazo;
+	rotulo: string;
+	data_limite: string;
+}

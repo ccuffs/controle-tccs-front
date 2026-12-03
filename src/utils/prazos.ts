@@ -1,4 +1,5 @@
-import type { MarcoPrazo } from "../types/calendario";
+import type { MarcoPrazo, PrazoTcc } from "../types/calendario";
+import { dataBr } from "./formatos";
 
 /**
  * Marcos (etapas com prazo) de cada fase, na ordem da jornada. Espelho de
@@ -31,4 +32,18 @@ export function rotuloMarco(fase: number, marco: string): string {
 /** Hoje (AAAA-MM-DD) no fuso de Chapecó, para comparar com prazos e períodos. */
 export function hojeIso(agora = new Date()): string {
 	return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora);
+}
+
+/** "Atrasado: Convite da banca do projeto (prazo 06/11/2026)" ou "Atrasado: 2 etapas". */
+export function textoAtrasos(atrasos: PrazoTcc[] | undefined): string {
+	if (!atrasos?.length) return "";
+	const [primeiro] = atrasos;
+	return atrasos.length === 1 && primeiro
+		? `Atrasado: ${primeiro.rotulo} (prazo ${dataBr(primeiro.data_limite)})`
+		: `Atrasado: ${atrasos.length} etapas`;
+}
+
+/** Lista das etapas atrasadas, uma por linha (para o title do chip). */
+export function detalheAtrasos(atrasos: PrazoTcc[] | undefined): string {
+	return (atrasos ?? []).map((a) => `${a.rotulo}: prazo ${dataBr(a.data_limite)}`).join("\n");
 }

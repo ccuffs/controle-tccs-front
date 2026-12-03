@@ -87,6 +87,8 @@ export default function Inicio() {
 	);
 	const vencemHoje = avaliacoesPendentes.filter((d) => d.data === new Date().toISOString().slice(0, 10)).length;
 	const emTccII = orientandos.filter((o) => o.fase === 2).length;
+	/** Orientandos com etapa de prazo vencido no Calendário do semestre (só sinaliza). */
+	const atrasados = orientandos.filter((o) => o.atrasos?.length);
 	const proxima = proximas[0];
 
 	/** Orientandos sem defesa já agendada — lista usada no diálogo de novo agendamento. */
@@ -118,6 +120,12 @@ export default function Inicio() {
 			texto: "Informe sua disponibilidade para as bancas",
 			acao: "Marcar horários",
 			destino: "/orientador/disponibilidade",
+		},
+		atrasados.length > 0 && {
+			icone: "schedule",
+			texto: `${atrasados.length} ${atrasados.length === 1 ? "orientando está" : "orientandos estão"} com etapa atrasada`,
+			acao: "Ver orientandos",
+			destino: "/orientador/orientandos",
 		},
 		avaliacoesPendentes.length > 0 && {
 			icone: "fact_check",

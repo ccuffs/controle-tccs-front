@@ -384,3 +384,8 @@ div.day-head{display:flex;flex-direction:column;align-items:center;justify-conte
 .periodo-letivo .section-icon{background:var(--info-bg);color:var(--info)}
 .muted-text{color:var(--muted);font-size:12px}
 .aviso-prazo{color:var(--warning)!important;font-weight:600}
+/* Etapas atrasadas pelos prazos do Calendário do semestre. */
+.pending-label.atrasado{color:var(--danger)}
+.chips-coluna{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.journey-steps em.prazo-passo{color:var(--muted)}.journey-steps em.prazo-passo.atrasado{color:var(--danger);font-weight:600}
+.journey-content>p.prazo-etapa{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}

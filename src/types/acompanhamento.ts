@@ -1,3 +1,4 @@
+import type { PrazoTcc } from "./calendario";
 import type { PendenciaTcc } from "./dashboard";
 
 export interface DocenteOrientacao {
@@ -28,6 +29,10 @@ export interface ItemAcompanhamento {
 	coorientadores: DocenteOrientacao[];
 	nota_media: number | null;
 	pendencias: PendenciaTcc[];
+	/** Etapas com prazo vencido (Calendário do semestre; só no período atual). */
+	atrasos?: PrazoTcc[];
+	/** Próximo prazo ainda em aberto. */
+	proximo_prazo?: PrazoTcc | null;
 }
 
 export interface RespostaAcompanhamento {

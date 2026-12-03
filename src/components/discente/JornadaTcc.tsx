@@ -1,5 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Alert } from "@mui/material";
+import { mesmoPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
+import { usePrazosOferta } from "../../hooks/usePrazosOferta";
+import type { MarcoPrazo } from "../../types/calendario";
 import { progressoEtapa } from "../../utils/etapas";
+import { dataBr, diaMes } from "../../utils/formatos";
+import { hojeIso } from "../../utils/prazos";
 import TccStepper, { type ContextoTcc } from "../modulo-dicente/TccStepper";
 import { Icon, PlainButton, Surface } from "../ui";
 
@@ -11,22 +17,24 @@ interface Passo {
 	/** Passo "Aguardar aceite": mesma etapa 0, ativo enquanto o convite estiver pendente. */
 	aguardandoAceite?: boolean;
 	descricao: string;
+	/** Marco do Calendário do semestre cujo prazo vale para o passo. */
+	marco?: MarcoPrazo;
 }
 
 const PASSOS: Record<number, Passo[]> = {
 	1: [
-		{ rotulo: "Escolher orientador e tema", etapa: 0, etapas: [0], descricao: "Explore os temas ofertados e envie um convite de orientação." },
+		{ rotulo: "Escolher orientador e tema", etapa: 0, etapas: [0], marco: "CONVITE_ORIENTADOR", descricao: "Explore os temas ofertados e envie um convite de orientação." },
 		{ rotulo: "Aguardar aceite", etapa: 0, etapas: [0], aguardandoAceite: true, descricao: "Acompanhe aqui os convites de orientação enviados e a resposta de cada docente." },
-		{ rotulo: "Tema, título e resumo", etapa: 1, etapas: [1, 2, 3], descricao: "Conte-nos sobre seu projeto. Você pode preencher cada campo em momentos diferentes." },
-		{ rotulo: "Banca do projeto", etapa: 4, etapas: [4], descricao: "Convide dois membros para a banca e acompanhe cada resposta." },
-		{ rotulo: "Agendar defesa", etapa: 5, etapas: [5], descricao: "Escolha um horário em comum entre o orientador e a banca." },
-		{ rotulo: "Defesa e resultado", etapa: 6, etapas: [6], descricao: "Acompanhe a defesa agendada e o resultado da avaliação." },
+		{ rotulo: "Tema, título e resumo", etapa: 1, etapas: [1, 2, 3], marco: "TEMA_TITULO_RESUMO", descricao: "Conte-nos sobre seu projeto. Você pode preencher cada campo em momentos diferentes." },
+		{ rotulo: "Banca do projeto", etapa: 4, etapas: [4], marco: "CONVITE_BANCA", descricao: "Convide dois membros para a banca e acompanhe cada resposta." },
+		{ rotulo: "Agendar defesa", etapa: 5, etapas: [5], marco: "AGENDAMENTO_DEFESA", descricao: "Escolha um horário em comum entre o orientador e a banca." },
+		{ rotulo: "Defesa e resultado", etapa: 6, etapas: [6], marco: "ENTREGA_FINAL", descricao: "Acompanhe a defesa agendada e o resultado da avaliação." },
 	],
 	2: [
-		{ rotulo: "Seminário de andamento", etapa: 6, etapas: [6], descricao: "Registre o andamento do trabalho apresentado no seminário." },
-		{ rotulo: "Banca final", etapa: 7, etapas: [7], descricao: "Convide dois membros para a banca de avaliação final." },
-		{ rotulo: "Agendar defesa final", etapa: 8, etapas: [8], descricao: "Escolha um horário em comum para a defesa final." },
-		{ rotulo: "Defesa e resultado", etapa: 9, etapas: [9], descricao: "Acompanhe a defesa final e o resultado da avaliação." },
+		{ rotulo: "Seminário de andamento", etapa: 6, etapas: [6], marco: "SEMINARIO", descricao: "Registre o andamento do trabalho apresentado no seminário." },
+		{ rotulo: "Banca final", etapa: 7, etapas: [7], marco: "CONVITE_BANCA", descricao: "Convide dois membros para a banca de avaliação final." },
+		{ rotulo: "Agendar defesa final", etapa: 8, etapas: [8], marco: "AGENDAMENTO_DEFESA", descricao: "Escolha um horário em comum para a defesa final." },
+		{ rotulo: "Defesa e resultado", etapa: 9, etapas: [9], marco: "ENTREGA_FINAL", descricao: "Acompanhe a defesa final e o resultado da avaliação." },
 	],
 };
 
@@ -89,6 +97,20 @@ export default function JornadaTcc({
 	const progresso = contexto?.situacao === "concluido" ? 100 : progressoEtapa(fase, etapaSalva, contexto?.aprovado ?? false);
 	const periodo = contexto?.ano ? `${contexto.ano}/${contexto.semestre}` : null;
 	const rotuloFase = fase === 2 ? "TCC (TCC II)" : "Projeto (TCC I)";
+
+	// Prazos do Calendário do semestre: "Até dd/mm" em cada passo e "Atrasado" quando o prazo venceu
+	// sem o passo concluído (só no período atual e antes da aprovação). Nada é bloqueado.
+	const { atual } = usePeriodo();
+	const prazos = usePrazosOferta({ ano: contexto?.ano, semestre: contexto?.semestre, idCurso: contexto?.idCurso, fase });
+	const periodoAtual = Boolean(contexto?.ano && mesmoPeriodo({ ano: contexto.ano, semestre: contexto.semestre ?? 0 }, atual));
+	const hoje = hojeIso();
+	const concluido = (p: Passo) =>
+		etapaSalva > Math.max(...p.etapas) || (p.marco === "CONVITE_ORIENTADOR" && Boolean(contexto?.temConviteOrientacao));
+	const prazoDo = (p: Passo | undefined) => (p?.marco && !p.aguardandoAceite ? prazos[p.marco] : undefined);
+	const atrasado = (p: Passo | undefined) => {
+		const prazo = prazoDo(p);
+		return Boolean(p && prazo && periodoAtual && !contexto?.aprovado && hoje > prazo && !concluido(p));
+	};
 
 	const receberContexto = (c: ContextoTcc) => {
 		setContexto(c);
@@ -156,6 +178,15 @@ export default function JornadaTcc({
 												{consulta ? "Ainda não alcançada" : "Conclua a etapa anterior"}
 											</em>
 										)}
+										{atrasado(p) ? (
+											<em className="prazo-passo atrasado">
+												<Icon name="schedule" size={13} />
+												{`Atrasado · prazo ${diaMes(prazoDo(p))}`}
+											</em>
+										) : (
+											prazoDo(p) &&
+											!concluido(p) && <em className="prazo-passo">{`Até ${diaMes(prazoDo(p))}`}</em>
+										)}
 									</div>
 								</PlainButton>
 							);
@@ -170,6 +201,19 @@ export default function JornadaTcc({
 							</span>
 							<h2>{passoAtivo.rotulo}</h2>
 							{!consulta && <p>{passoAtivo.descricao}</p>}
+							{atrasado(passoAtivo) ? (
+								<Alert severity="warning" icon={<Icon name="schedule" size={20} />} sx={{ mt: 2 }}>
+									{`O prazo desta etapa era ${dataBr(prazoDo(passoAtivo))}. ${consulta ? "A etapa ainda não foi concluída." : "Conclua-a assim que possível ou converse com seu orientador."}`}
+								</Alert>
+							) : (
+								prazoDo(passoAtivo) &&
+								!concluido(passoAtivo) && (
+									<p className="prazo-etapa">
+										<Icon name="event" size={15} />
+										{`Prazo desta etapa: ${dataBr(prazoDo(passoAtivo))}`}
+									</p>
+								)
+							)}
 						</>
 					)}
 					{carregando ? (

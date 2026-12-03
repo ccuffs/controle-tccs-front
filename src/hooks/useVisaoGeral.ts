@@ -6,6 +6,7 @@ import type {
 	DefesaAgenda,
 	DocenteSemDisponibilidade,
 	EstudantePendenteBanca,
+	EtapaAtrasadaItem,
 	EtapaFaseItem,
 	OrientadoresDefinidosDetalhe,
 	PorDocenteItem,
@@ -21,6 +22,7 @@ export interface DadosVisaoGeral {
 	defesas: DefesaAgenda[];
 	estudantesPendentes: EstudantePendenteBanca[];
 	docentesSemDisponibilidade: DocenteSemDisponibilidade[];
+	etapasAtrasadas: EtapaAtrasadaItem[];
 }
 
 const VAZIO: DadosVisaoGeral = {
@@ -33,6 +35,7 @@ const VAZIO: DadosVisaoGeral = {
 	defesas: [],
 	estudantesPendentes: [],
 	docentesSemDisponibilidade: [],
+	etapasAtrasadas: [],
 };
 
 /** Carrega os dados da Visão geral; cada bloco falha de forma independente. */
@@ -57,10 +60,11 @@ export function useVisaoGeral(filtros: FiltrosPainel | null, onErro: (mensagem: 
 			s.defesas(filtros, { dias: 30 }),
 			s.estudantesPendentesBanca(filtros),
 			s.docentesSemDisponibilidade(filtros),
+			s.etapasAtrasadas(filtros),
 		]).then((r) => {
 			if (!ativo) return;
 			const ok = <T,>(res: PromiseSettledResult<T>): T | null => (res.status === "fulfilled" ? res.value : null);
-			const [orient, convO, convB, etapas, orientandos, bancas, defesas, estudantes, docentes] = r;
+			const [orient, convO, convB, etapas, orientandos, bancas, defesas, estudantes, docentes, atrasadas] = r;
 			setDados({
 				orientadores: ok(orient),
 				convitesOrientacao: ok(convO),
@@ -71,6 +75,7 @@ export function useVisaoGeral(filtros: FiltrosPainel | null, onErro: (mensagem: 
 				defesas: ok(defesas)?.itens ?? [],
 				estudantesPendentes: ok(estudantes)?.itens ?? [],
 				docentesSemDisponibilidade: ok(docentes)?.itens ?? [],
+				etapasAtrasadas: ok(atrasadas)?.itens ?? [],
 			});
 			const falha = r.find((x): x is PromiseRejectedResult => x.status === "rejected");
 			if (falha) onErro(falha.reason instanceof Error ? falha.reason.message : "Erro ao carregar a visão geral");

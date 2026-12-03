@@ -9,6 +9,7 @@ import orientacaoService from "../../services/orientacao-service";
 import type { ItemAcompanhamento } from "../../types/acompanhamento";
 import type { OrientadorCurso } from "../../types/curso";
 import { getErrorMessage } from "../../utils/apiError";
+import { detalheAtrasos, textoAtrasos } from "../../utils/prazos";
 import {
 	AdvancedFilters,
 	Button,
@@ -157,6 +158,12 @@ export default function Orientacoes() {
 							{p.descricao}
 						</em>
 					))}
+					{Boolean(i.atrasos?.length) && (
+						<em className="pending-label atrasado" title={detalheAtrasos(i.atrasos)}>
+							<Icon name="schedule" size={13} />
+							{textoAtrasos(i.atrasos)}
+						</em>
+					)}
 				</div>
 			),
 		},

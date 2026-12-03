@@ -11,6 +11,7 @@ import type {
 	ListaComTotal,
 	OrientadoresDefinidosDetalhe,
 	PorDocenteItem,
+	EtapaAtrasadaItem,
 } from "../types/dashboard";
 
 /** Filtros comuns aos endpoints /dashboard/* (valores vazios são omitidos). */
@@ -78,6 +79,9 @@ export const visaoGeralService = {
 			`/dashboard/estudantes-sem-convite-banca?${montarQuery(f)}`,
 			"Erro ao buscar discentes sem convite de banca",
 		),
+	/** Discentes com etapa atrasada (prazos do Calendário do semestre; só no período atual). */
+	etapasAtrasadas: (f: FiltrosPainel) =>
+		get<ListaComTotal<EtapaAtrasadaItem>>(`/dashboard/etapas-atrasadas?${montarQuery(f)}`, "Erro ao buscar etapas atrasadas"),
 	docentesSemDisponibilidade: (f: FiltrosPainel) =>
 		get<ListaComTotal<DocenteSemDisponibilidade>>(
 			`/dashboard/docentes-sem-disponibilidade-banca?${montarQuery(f)}`,
