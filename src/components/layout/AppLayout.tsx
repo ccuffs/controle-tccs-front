@@ -121,7 +121,8 @@ export default function AppLayout() {
 					onSair={logout}
 				/>
 				<main className="content">
-					<Outlet />
+					{/* Trocar de perfil remonta a tela: telas compartilhadas (ex.: Disponibilidade) não herdam o estado do perfil anterior. */}
+					<Outlet key={perfil ?? ""} />
 				</main>
 			</div>
 			{perfil === "discente" && (
