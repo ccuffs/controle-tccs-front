@@ -149,6 +149,20 @@ export function inicioDoUsuario(grupos: Grupo[]): string | null {
 	return null;
 }
 
+/**
+ * Subtelas com título próprio no topo, pelo caminho depois do perfil. O menu lateral continua
+ * marcando o item do primeiro segmento (ex.: a Agenda de defesas fica sob "Minhas defesas").
+ */
+const TITULOS_SUBTELA: Record<string, string> = {
+	"defesas/agenda": "Agenda de defesas",
+};
+
+/** Título de uma subtela (ex.: /orientador/defesas/agenda), ou null para usar o do item de menu. */
+export function tituloDaSubtela(pathname: string): string | null {
+	const caminho = pathname.split("/").slice(2).filter(Boolean).join("/");
+	return TITULOS_SUBTELA[caminho] ?? null;
+}
+
 /** Perfil ativo a partir da URL (/coordenacao/..., /orientador/..., /banca/..., /discente/..., /administracao/...). */
 export function perfilDaUrl(pathname: string): Perfil | null {
 	const segmento = pathname.split("/")[1];

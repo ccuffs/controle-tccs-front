@@ -266,7 +266,7 @@ export default function GradeAgendaDefesas({
 							))}
 						</div>
 						{datas.map((data) => (
-							<div className="agenda-day" key={data} style={{ height: linhas * LINHA }}>
+							<div className={`agenda-day ${data === hoje ? "hoje" : ""}`} key={data} style={{ height: linhas * LINHA }}>
 								{(porDia.get(data) ?? []).map(({ defesa, inicio, faixa, faixas }) => (
 									<Tooltip
 										key={defesa.chave}

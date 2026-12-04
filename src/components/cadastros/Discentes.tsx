@@ -278,6 +278,7 @@ export default function Discentes() {
 				columns={colunas}
 				rows={visiveis}
 				getRowKey={(d) => d.matricula}
+				cartoesNoCelular={["nome", "matricula", "email", "fase", "acoes"]}
 				total={filtrados.length}
 				page={pagina}
 				pageSize={porPagina}

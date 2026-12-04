@@ -126,6 +126,8 @@ export default function Declaracoes() {
 				columns={colunas}
 				rows={visiveis}
 				getRowKey={(d) => `${d.id_tcc}-${d.fase}-${d.tipo_participacao}`}
+				// No perfil Banca toda participação é "Banca": o cartão dispensa o campo.
+				cartoesNoCelular={["discente", "titulo", "periodo", "fase", ...(soBanca ? [] : ["participacao"]), "acao"]}
 				total={filtrados.length}
 				page={pagina}
 				pageSize={porPagina}

@@ -9,7 +9,7 @@ import { SeletorDiscente } from "./SeletorDiscente";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { useNotice } from "../ui";
-import { destinoAoTrocarPerfil, itensVisiveis, perfilDaUrl, PERFIS, perfisDoUsuario, type Perfil } from "./navegacao";
+import { destinoAoTrocarPerfil, itensVisiveis, perfilDaUrl, PERFIS, perfisDoUsuario, tituloDaSubtela, type Perfil } from "./navegacao";
 
 const CHAVE_RECOLHIDO = "menu_recolhido";
 
@@ -100,7 +100,9 @@ export default function AppLayout() {
 			{abertoMobile && <div className="mobile-scrim" onClick={() => setAbertoMobile(false)} />}
 			<div className="app-main" style={perfil ? undefined : { marginLeft: 0 }}>
 				<Topbar
-					tituloPagina={itemAtivo?.rotulo ?? (segmento === "notificacoes" ? "Notificações" : "Gestão de TCCs")}
+					tituloPagina={
+						tituloDaSubtela(pathname) ?? itemAtivo?.rotulo ?? (segmento === "notificacoes" ? "Notificações" : "Gestão de TCCs")
+					}
 					nomeUsuario={usuario?.nome ?? usuario?.id ?? ""}
 					perfil={perfil}
 					perfisDisponiveis={perfis}

@@ -275,13 +275,16 @@ function Detalhe({ defesa, podeEditar, origem, onVoltar, onSalvo }: DetalheProps
 						<Textarea
 							rows={5}
 							value={parecer}
-							placeholder="Registre as considerações da banca..."
+							placeholder={podeEditar ? "Registre as considerações da banca..." : "Nenhum parecer registrado."}
 							onChange={(e) => setParecer(e.target.value.slice(0, LIMITE_PARECER))}
 							disabled={!podeEditar}
 						/>
-						<small>
-							{parecer.length} / {LIMITE_PARECER}
-						</small>
+						{/* Contador só para quem escreve; na leitura ele não diz nada. */}
+						{podeEditar && (
+							<small>
+								{parecer.length} / {LIMITE_PARECER}
+							</small>
+						)}
 					</label>
 				</Card>
 				<aside>

@@ -452,6 +452,7 @@ export default function Docentes() {
 				columns={colunas}
 				rows={visiveis}
 				getRowKey={(d) => d.codigo}
+				cartoesNoCelular={["nome", "siape", "email", "papel", "acoes"]}
 				total={filtrados.length}
 				page={pagina}
 				pageSize={porPagina}
