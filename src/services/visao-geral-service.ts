@@ -50,10 +50,11 @@ export const visaoGeralService = {
 		get<ConvitesStatusDetalhe>(`/dashboard/convites-${tipo}-status?${montarQuery(f)}`, "Erro ao buscar convites"),
 	distribuicaoEtapas: (f: FiltrosPainel) =>
 		get<{ distribuicao: EtapaFaseItem[] }>(`/dashboard/tcc-por-etapa?${montarQuery(f)}`, "Erro ao buscar etapas"),
-	convitesPorMes: (f: FiltrosPainel, meses: number) =>
+	/** Convites dos TCCs do período, por mês de envio. */
+	convitesNoPeriodo: (f: FiltrosPainel) =>
 		get<{ pontos: ConvitesMesPonto[] }>(
-			`/dashboard/convites-por-periodo?${montarQuery({ id_curso: f.id_curso, fase: f.fase, codigo_docente: f.codigo_docente }, { meses })}`,
-			"Erro ao buscar convites por mês",
+			`/dashboard/convites-por-periodo?${montarQuery({ ano: f.ano, semestre: f.semestre, id_curso: f.id_curso, fase: f.fase, codigo_docente: f.codigo_docente })}`,
+			"Erro ao buscar os convites do período",
 		),
 	orientandosPorDocente: (f: FiltrosPainel) =>
 		get<{ itens: PorDocenteItem[] }>(`/dashboard/orientandos-por-docente?${montarQuery(f)}`, "Erro ao buscar orientandos"),

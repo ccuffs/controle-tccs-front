@@ -93,16 +93,16 @@ export function useVisaoGeral(filtros: FiltrosPainel | null, onErro: (mensagem: 
 	return { dados, carregando, recarregar };
 }
 
-/** Convites por mês (independe do período: janela móvel). */
-export function useConvitesPorMes(filtros: FiltrosPainel | null, meses: number) {
+/** Convites dos TCCs do período selecionado, por mês de envio (Visão geral e Início de orientador e banca). */
+export function useConvitesNoPeriodo(filtros: FiltrosPainel | null) {
 	const [pontos, setPontos] = useState<ConvitesMesPonto[]>([]);
-	const chave = JSON.stringify([filtros?.id_curso, filtros?.fase, filtros?.codigo_docente, meses]);
+	const chave = JSON.stringify([filtros?.ano, filtros?.semestre, filtros?.id_curso, filtros?.fase, filtros?.codigo_docente]);
 
 	useEffect(() => {
 		if (!filtros) return;
 		let ativo = true;
 		visaoGeralService
-			.convitesPorMes(filtros, meses)
+			.convitesNoPeriodo(filtros)
 			.then((r) => ativo && setPontos(r.pontos))
 			.catch(() => ativo && setPontos([]));
 		return () => {

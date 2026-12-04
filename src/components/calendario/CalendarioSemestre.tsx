@@ -116,6 +116,8 @@ export default function CalendarioSemestre() {
 	const hoje = hojeIso();
 	const periodo = periodos.find((p) => mesmoPeriodo(p, periodoEfetivo)) ?? null;
 	const situacao = periodo ? situacaoPeriodo(periodo, hoje) : null;
+	// Período encerrado não recebe oferta nova (a API também recusa).
+	const encerrado = Boolean(periodo) && hoje > (periodo?.fim.slice(0, 10) ?? "");
 
 	const linhas = useMemo<Linha[]>(() => {
 		const visiveis = cursoEfetivo ? cursos.filter((c) => String(c.id) === cursoEfetivo) : cursos;
@@ -219,7 +221,7 @@ export default function CalendarioSemestre() {
 					</div>
 				) : (
 					<div className="card-title-actions">
-						<Button variant="secondary" icon="add" onClick={() => setConfirmar({ linha: l, acao: "abrir" })} disabled={!periodo}>
+						<Button variant="secondary" icon="add" onClick={() => setConfirmar({ linha: l, acao: "abrir" })} disabled={!periodo || encerrado}>
 							Abrir oferta
 						</Button>
 					</div>
@@ -277,6 +279,7 @@ export default function CalendarioSemestre() {
 										? "Carregando…"
 										: "Período não encontrado."}
 							</p>
+							{encerrado && <p className="muted-text">Período encerrado: não é possível abrir novas ofertas.</p>}
 						</div>
 						{situacao && <StatusChip type={situacao.tom}>{situacao.texto}</StatusChip>}
 					</div>

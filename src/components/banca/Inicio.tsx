@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePeriodo } from "../../contexts/PeriodoContext";
+import { rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
 import { useOrigem } from "../../hooks/useVoltar";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
-import { useConvitesPorMes } from "../../hooks/useVisaoGeral";
+import { useConvitesNoPeriodo } from "../../hooks/useVisaoGeral";
 import convitesService from "../../services/convites-service";
 import visaoGeralService from "../../services/visao-geral-service";
 import type { Convite } from "../../types/convite";
@@ -41,7 +41,7 @@ export default function Inicio() {
 	const [carregando, setCarregando] = useState(true);
 
 	const filtros = codigo && selecionado ? { ano: selecionado.ano, semestre: selecionado.semestre, codigo_docente: codigo } : null;
-	const pontosConvites = useConvitesPorMes(filtros, 6);
+	const pontosConvites = useConvitesNoPeriodo(filtros);
 
 	useEffect(() => {
 		if (!filtros) return;
@@ -214,7 +214,7 @@ export default function Inicio() {
 					<div className="card-title">
 						<div>
 							<h2>Convites de banca recebidos</h2>
-							<p>Últimos 6 meses</p>
+							<p>No período {rotuloPeriodo(selecionado)}</p>
 						</div>
 					</div>
 					<GraficoConvites pontos={pontosConvites} somenteBanca />

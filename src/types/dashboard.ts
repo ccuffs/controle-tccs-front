@@ -18,15 +18,6 @@ export interface TccPorEtapaResponse {
 	distribuicao: EtapaItem[];
 }
 
-export interface ConvitePeriodoPonto {
-	data: string;
-	[key: string]: unknown;
-}
-
-export interface ConvitesPorPeriodoResponse {
-	pontos: ConvitePeriodoPonto[];
-}
-
 export interface ConvitesStatusResponse {
 	respondidos: number;
 	pendentes: number;
@@ -75,6 +66,7 @@ export interface DefesaAgendada {
 
 export interface PeriodoComparacao extends AnoSemestre {
 	total: number;
+	discentes: number;
 	comOrientador: number;
 	percentual: number;
 }
@@ -82,7 +74,10 @@ export interface PeriodoComparacao extends AnoSemestre {
 export interface OrientadoresDefinidosDetalhe extends OrientadoresDefinidosResponse {
 	percentual: number;
 	periodo_anterior: PeriodoComparacao | null;
+	/** Matrículas distintas (total, comOrientador e percentual contam TCCs). */
+	discentes: number;
 	variacao_total: number | null;
+	variacao_discentes: number | null;
 	variacao_percentual: number | null;
 }
 

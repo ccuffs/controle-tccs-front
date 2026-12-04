@@ -6,7 +6,7 @@ import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
 import { useOrigem } from "../../hooks/useVoltar";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
-import { useConvitesPorMes, useVisaoGeral } from "../../hooks/useVisaoGeral";
+import { useConvitesNoPeriodo, useVisaoGeral } from "../../hooks/useVisaoGeral";
 import type { FiltrosPainel } from "../../services/visao-geral-service";
 import { baixarRelatorio, RELATORIOS, type Relatorio } from "../../services/relatorios-service";
 import { getErrorMessage } from "../../utils/apiError";
@@ -53,12 +53,10 @@ export default function VisaoGeral() {
 	const [params, mudarFiltros] = useFiltrosUrl();
 	const curso = params.get("curso");
 	const fase = params.get("fase") ?? "";
-	const meses = params.get("meses") === "12" ? 12 : 6;
 	const ordemOrientandos = params.get("ordem_orientandos") === "1";
 	const ordemBancas = params.get("ordem_bancas") === "1";
 	const setCurso = (valor: string) => mudarFiltros({ curso: valor });
 	const setFase = (valor: string) => mudarFiltros({ fase: valor || null });
-	const setMeses = (valor: number) => mudarFiltros({ meses: valor === 6 ? null : String(valor) });
 	const inverterOrientandos = () => mudarFiltros({ ordem_orientandos: ordemOrientandos ? null : "1" });
 	const inverterBancas = () => mudarFiltros({ ordem_bancas: ordemBancas ? null : "1" });
 
@@ -71,7 +69,7 @@ export default function VisaoGeral() {
 		: null;
 
 	const { dados, carregando, recarregar } = useVisaoGeral(filtros, (m) => notificar(m, "error"));
-	const pontosConvites = useConvitesPorMes(filtros, meses);
+	const pontosConvites = useConvitesNoPeriodo(filtros);
 
 	const limpar = () => {
 		mudarFiltros({ curso: null, fase: null });
@@ -166,9 +164,13 @@ export default function VisaoGeral() {
 			<div className="kpi-grid">
 				<KpiCard
 					icon="groups"
-					value={v(o?.total)}
+					value={v(o?.discentes)}
 					label="Discentes"
-					meta={o?.variacao_total !== null && o?.variacao_total !== undefined && anterior ? `${comSinal(o.variacao_total)} desde ${anterior}` : "Neste período"}
+					meta={
+						o?.variacao_discentes !== null && o?.variacao_discentes !== undefined && anterior
+							? `${comSinal(o.variacao_discentes)} desde ${anterior}`
+							: "Neste período"
+					}
 					tone="teal"
 				/>
 				<KpiCard
@@ -178,7 +180,7 @@ export default function VisaoGeral() {
 					meta={
 						o?.variacao_percentual !== null && o?.variacao_percentual !== undefined && anterior
 							? `${comSinal(o.variacao_percentual, 1)} p.p. desde ${anterior}`
-							: `${o?.comOrientador ?? 0} de ${o?.total ?? 0} discentes`
+							: `${o?.comOrientador ?? 0} de ${o?.total ?? 0} TCCs`
 					}
 					tone="blue"
 				/>
@@ -204,7 +206,7 @@ export default function VisaoGeral() {
 					<div className="card-title">
 						<div>
 							<h2>Distribuição por etapa</h2>
-							<p>{totalEtapas} discentes no período</p>
+							<p>{totalEtapas} TCCs no período</p>
 						</div>
 					</div>
 					<GraficoEtapas itens={dados.etapas} comFase={!fase} />
@@ -215,10 +217,6 @@ export default function VisaoGeral() {
 							<h2>Convites no período</h2>
 							<p>Orientação × Banca</p>
 						</div>
-						<Select value={String(meses)} onChange={(e) => setMeses(Number(e.target.value))} aria-label="Período do gráfico">
-							<option value="6">Últimos 6 meses</option>
-							<option value="12">Últimos 12 meses</option>
-						</Select>
 					</div>
 					<GraficoConvites pontos={pontosConvites} />
 				</Card>
@@ -229,7 +227,7 @@ export default function VisaoGeral() {
 					<div className="card-title">
 						<div>
 							<h2>Estudantes com orientador definido</h2>
-							<p>{o ? `${percentual(o.percentual)} dos ${o.total} discentes` : "—"}</p>
+							<p>{o ? `${percentual(o.percentual)} dos ${o.total} TCCs` : "—"}</p>
 						</div>
 					</div>
 					<RankingChart
@@ -237,7 +235,7 @@ export default function VisaoGeral() {
 							{ label: "Com orientador", total: o?.comOrientador ?? 0 },
 							{ label: "Sem orientador", total: Math.max((o?.total ?? 0) - (o?.comOrientador ?? 0), 0) },
 						]}
-						name="Discentes"
+						name="TCCs"
 					/>
 				</Card>
 				<Card className="card chart-card compact-chart-card">

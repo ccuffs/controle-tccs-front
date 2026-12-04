@@ -4,7 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import { useOrigem } from "../../hooks/useVoltar";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
-import { useConvitesPorMes } from "../../hooks/useVisaoGeral";
+import { useConvitesNoPeriodo } from "../../hooks/useVisaoGeral";
 import acompanhamentoService from "../../services/acompanhamento-service";
 import convitesService from "../../services/convites-service";
 import { abrirAta } from "../../services/defesas-acoes";
@@ -45,7 +45,7 @@ export default function Inicio() {
 	const [agendar, setAgendar] = useState<{ defesa: DefesaAgenda | null } | null>(null);
 
 	const filtros = codigo && selecionado ? { ano: selecionado.ano, semestre: selecionado.semestre, codigo_docente: codigo } : null;
-	const pontosConvites = useConvitesPorMes(filtros, 6);
+	const pontosConvites = useConvitesNoPeriodo(filtros);
 
 	useEffect(() => {
 		if (!filtros) return;
