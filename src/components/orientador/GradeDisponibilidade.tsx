@@ -13,7 +13,8 @@ import HistoricoDefesa from "../defesas/HistoricoDefesa";
 import { getBancaPorCurso } from "../../services/banca-curso-service";
 import { getOrientadoresPorCurso } from "../../services/orientadores-service";
 import { useGerenciarDisponibilidadeBanca, type GerenciarDisponibilidadeHandle } from "../../hooks/useGerenciarDisponibilidadeBanca";
-import { addMinutesToTime } from "../../controllers/disponibilidade-banca-controller";
+import { addMinutesToTime, slotPassado } from "../../controllers/disponibilidade-banca-controller";
+import { hojeIso } from "../../utils/prazos";
 import type { DefesaAgenda } from "../../types/dashboard";
 import DefenseDetailDrawer from "../defesas/DefenseDetailDrawer";
 import {
@@ -148,7 +149,12 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 		return [...mapa.values()];
 	}, [h.grade]);
 
-	useEffect(() => setSemana(0), [semanas.length, h.cursoSelecionado, h.fase]);
+	// Abre na semana do primeiro dia útil de hoje em diante (a última, se o período já acabou).
+	useEffect(() => {
+		const hoje = hojeIso();
+		const i = semanas.findIndex((dias) => dias.some((d) => d >= hoje));
+		setSemana(i >= 0 ? i : Math.max(0, semanas.length - 1));
+	}, [semanas.length, h.cursoSelecionado, h.fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	useEffect(() => {
 		if (!podeConsultar || !h.cursoSelecionado) {
@@ -225,8 +231,15 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 		</Select>
 	);
 
-	const diaCompleto = (data: string) =>
-		horarios.every((hora) => h.bloqueados.has(`${data}-${hora}`) || h.disponibilidades[`${data}-${hora}`]);
+	/** Horários do dia que ainda podem ser marcados (sem defesa e por vir). */
+	const elegiveisDoDia = (data: string) =>
+		horarios.filter((hora) => !h.bloqueados.has(`${data}-${hora}`) && !slotPassado(`${data}-${hora}`));
+	const diaCompleto = (data: string) => {
+		const elegiveis = elegiveisDoDia(data);
+		return elegiveis.length > 0 && elegiveis.every((hora) => h.disponibilidades[`${data}-${hora}`]);
+	};
+	/** Dia inteiro no passado: o cabeçalho não marca nada. */
+	const diaEncerrado = (data: string) => horarios.length > 0 && horarios.every((hora) => slotPassado(`${data}-${hora}`));
 
 	return (
 		<>
@@ -316,6 +329,10 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 					<i className="blocked-swatch" />
 					Indisponível
 				</span>
+				<span>
+					<i className="past-swatch" />
+					Horário passado
+				</span>
 				{modoCoordenacao ? (
 					<small>
 						<Icon name="ads_click" size={16} /> Clique em uma defesa para ver e editar
@@ -355,6 +372,14 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 						{datas.map((data) => {
 							const d = dataLocal(data);
 							const completo = diaCompleto(data);
+							if (!h.somenteLeitura && diaEncerrado(data)) {
+								return (
+									<div className="day-head readonly past" key={data}>
+										{`${DIAS[d.getDay()]} ${d.getDate()}`}
+										<span>Encerrado</span>
+									</div>
+								);
+							}
 							if (h.somenteLeitura) {
 								const marcados = horarios.filter((hora) => h.disponibilidades[`${data}-${hora}`]).length;
 								return (
@@ -434,11 +459,12 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 								}
 
 								const marcado = Boolean(h.disponibilidades[chave]);
+								const passado = slotPassado(chave);
 								if (h.somenteLeitura) {
 									return (
 										<div
 											key={chave}
-											className={`slot readonly ${marcado ? "selected" : ""}`}
+											className={`slot readonly ${marcado ? "selected" : ""} ${passado ? "past" : ""}`}
 											role="img"
 											aria-label={`${data} ${hora.slice(0, 5)}: ${marcado ? "disponível" : "não marcado"}`}
 										/>
@@ -447,10 +473,13 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 								return (
 									<PlainButton
 										key={chave}
-										className={`slot ${marcado ? "selected" : ""}`}
+										className={`slot ${marcado ? "selected" : ""} ${passado ? "past" : ""}`}
 										onClick={() => h.handleCheckboxChange(data, hora, !marcado)}
 										aria-pressed={marcado}
 										aria-label={`${data} ${hora.slice(0, 5)}`}
+										// Horário que já passou: fica visível (esmaecido) e não muda.
+										disabled={passado}
+										title={passado ? "Horário já passou" : undefined}
 									/>
 								);
 							}),

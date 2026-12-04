@@ -320,6 +320,14 @@ div.day-head{display:flex;flex-direction:column;align-items:center;justify-conte
 .slot.defense.compact .defense-slot-title,.slot.defense.compact .defense-slot-meta{display:none}
 .slot.blocked{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--surface-2);border:1px dashed var(--border);color:var(--subtle);font-size:9px;cursor:not-allowed}
 .slot.blocked:hover{border-color:var(--border)}
+/* Horário que já passou: esmaecido e sem clique (Disponibilidade). */
+.slot.past{opacity:.45;cursor:not-allowed}
+.slot.past:not(.selected){background:var(--surface-2)}
+.slot.past:hover{border-color:var(--border)}
+.slot.past.selected,.slot.past.selected:hover{border-color:var(--teal-500)}
+.day-head.past{color:var(--subtle)}
+.day-head.past span{color:var(--subtle)}
+.calendar-legend .past-swatch{opacity:.45}
 .calendar-legend .blocked-swatch{background:var(--surface-2);border-style:dashed}
 /* Cabeçalho dos dias (botão MUI em linha): "Marcar dia" abaixo do dia */
 .calendar-grid .day-head{flex-direction:column;align-items:center;justify-content:center;gap:0}

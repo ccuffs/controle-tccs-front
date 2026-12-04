@@ -385,7 +385,7 @@ export function useGerenciarDisponibilidadeBanca(
 		if (!cursoSelecionado || somenteLeitura) return;
 
 		const keyBloq = `${data}-${hora}`;
-		if (disponibilidadeBancaController.isSlotBloqueado(bloqueados, keyBloq))
+		if (!disponibilidadeBancaController.isSlotElegivel(bloqueados, keyBloq))
 			return;
 
 		const key = `${data}-${hora}`;
