@@ -1,5 +1,5 @@
 import type { Convite } from "../../../types/convite";
-import { dataBr } from "../../../utils/formatos";
+import { CONVITE_ENCERRADO_COORDENACAO, dataBr } from "../../../utils/formatos";
 import { Avatar, Button, EmptyState, Icon, StatusChip, type StatusTone } from "../../ui";
 
 interface EtapaConviteBancaProps {
@@ -18,13 +18,23 @@ interface EtapaConviteBancaProps {
 
 const MEMBROS = 2;
 
-type Situacao = "aceito" | "pendente" | "recusado";
-const situacao = (c: Convite): Situacao => (c.aceito ? "aceito" : c.data_feedback ? "recusado" : "pendente");
-const ORDEM: Record<Situacao, number> = { aceito: 0, pendente: 1, recusado: 2 };
+// "encerrado": convite sem resposta encerrado pela coordenação (não é recusa do docente; o discente
+// pode convidar o mesmo docente de novo).
+type Situacao = "aceito" | "pendente" | "recusado" | "encerrado";
+const situacao = (c: Convite): Situacao =>
+	c.aceito
+		? "aceito"
+		: !c.data_feedback
+			? "pendente"
+			: c.mensagem_feedback === CONVITE_ENCERRADO_COORDENACAO
+				? "encerrado"
+				: "recusado";
+const ORDEM: Record<Situacao, number> = { aceito: 0, pendente: 1, recusado: 2, encerrado: 3 };
 const CHIP: Record<Situacao, [StatusTone, string]> = {
 	aceito: ["success", "Aceito"],
 	pendente: ["warning", "Pendente"],
 	recusado: ["danger", "Recusado"],
+	encerrado: ["neutral", "Encerrado"],
 };
 const nomeDe = (c: Convite) => c.docente?.nome ?? c.codigo_docente;
 
@@ -37,6 +47,14 @@ export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], o
 	const aceitos = convites.filter((c) => situacao(c) === "aceito").length;
 	const pendentes = convites.filter((c) => situacao(c) === "pendente").length;
 	const recusados = convites.filter((c) => situacao(c) === "recusado").length;
+	const encerrados = convites.filter((c) => situacao(c) === "encerrado").length;
+	// Ex.: "Um docente recusou o convite. A coordenação encerrou 1 convite sem resposta."
+	const motivo = [
+		recusados > 0 ? `${recusados === 1 ? "Um docente recusou" : `${recusados} docentes recusaram`} o convite.` : "",
+		encerrados > 0 ? `A coordenação encerrou ${encerrados === 1 ? "1 convite" : `${encerrados} convites`} sem resposta.` : "",
+	]
+		.filter(Boolean)
+		.join(" ");
 	const faltam = MEMBROS - aceitos - pendentes;
 	const ordenados = [...convites].sort((a, b) => ORDEM[situacao(a)] - ORDEM[situacao(b)]);
 	const sugeridos = bancaProjeto.filter((c) => c.aceito);
@@ -80,7 +98,7 @@ export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], o
 						const [tom, rotulo] = CHIP[s];
 						const enviado = `Convite enviado em ${dataBr(c.data_envio)}`;
 						const quando =
-							s === "pendente" ? enviado : `${enviado} · ${s === "aceito" ? "Aceito" : "Recusado"} em ${dataBr(c.data_feedback)}`;
+							s === "pendente" ? enviado : `${enviado} · ${s === "aceito" ? "Aceito" : s === "encerrado" ? "Encerrado pela coordenação" : "Recusado"} em ${dataBr(c.data_feedback)}`;
 						return (
 							<div className="defense-person" key={`${c.codigo_docente}-${c.data_envio}`}>
 								<Avatar nome={nomeDe(c)} size="small" />
@@ -108,17 +126,15 @@ export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], o
 				<div className="readonly-box warning-box">
 					<Icon name="info" />
 					<span>
-						{recusados > 0
-							? `${recusados === 1 ? "Um docente recusou" : `${recusados} docentes recusaram`} o convite. `
-							: ""}
+						{motivo ? `${motivo} ` : ""}
 						{`Falta convidar ${faltam === 1 ? "1 membro" : `${faltam} membros`}.`}
 					</span>
 				</div>
 			) : convites.length > 0 && faltam > 0 ? (
 				<div className="alternative-action">
 					<span>
-						{recusados > 0
-							? `${recusados === 1 ? "Um docente recusou" : `${recusados} docentes recusaram`} o convite. Convide ${faltam === 1 ? "outro docente" : "outros docentes"}.`
+						{motivo
+							? `${motivo} Convide ${faltam === 1 ? "outro docente" : "outros docentes"}.`
 							: `Falta convidar ${faltam === 1 ? "1 membro" : `${faltam} membros`}.`}
 					</span>
 					<Button variant="secondary" icon="person_add" onClick={onConvidar}>

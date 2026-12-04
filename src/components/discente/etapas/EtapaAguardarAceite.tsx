@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Convite } from "../../../types/convite";
-import { dataBr, fraseConviteRecusado } from "../../../utils/formatos";
+import { CONVITE_ENCERRADO_COORDENACAO, dataBr, fraseConviteRecusado } from "../../../utils/formatos";
 import { Avatar, ConfirmDialog, EmptyState, Icon, PlainButton, StatusChip, type StatusTone } from "../../ui";
 import type { OrientacaoRegistrada } from "./EtapaEscolherOrientador";
 
@@ -19,12 +19,22 @@ interface EtapaAguardarAceiteProps {
 	orientacao?: OrientacaoRegistrada | null;
 }
 
-type Situacao = "aceito" | "pendente" | "recusado";
-const situacao = (c: Convite): Situacao => (c.aceito ? "aceito" : c.data_feedback ? "recusado" : "pendente");
+// "encerrado": convite sem resposta encerrado pela coordenação (não é recusa do docente; o discente
+// pode convidar o mesmo docente de novo).
+type Situacao = "aceito" | "pendente" | "recusado" | "encerrado";
+const situacao = (c: Convite): Situacao =>
+	c.aceito
+		? "aceito"
+		: !c.data_feedback
+			? "pendente"
+			: c.mensagem_feedback === CONVITE_ENCERRADO_COORDENACAO
+				? "encerrado"
+				: "recusado";
 const CHIP: Record<Situacao, [StatusTone, string]> = {
 	aceito: ["success", "Aceito"],
 	pendente: ["warning", "Pendente"],
 	recusado: ["danger", "Recusado"],
+	encerrado: ["neutral", "Encerrado"],
 };
 const nomeDe = (c: Convite) => c.docente?.nome ?? c.codigo_docente;
 
@@ -91,7 +101,7 @@ export default function EtapaAguardarAceite({
 					const [tom, rotulo] = semEfeito ? (["neutral", "Sem efeito"] as [StatusTone, string]) : CHIP[s];
 					const enviado = `Convite enviado em ${dataBr(c.data_envio)}`;
 					const quando =
-						s === "pendente" ? enviado : `${enviado} · ${s === "aceito" ? "Aceito" : "Recusado"} em ${dataBr(c.data_feedback)}`;
+						s === "pendente" ? enviado : `${enviado} · ${s === "aceito" ? "Aceito" : s === "encerrado" ? "Encerrado pela coordenação" : "Recusado"} em ${dataBr(c.data_feedback)}`;
 					return (
 						<div className="defense-person" key={`${c.codigo_docente}-${c.data_envio}`}>
 							<Avatar nome={nomeDe(c)} size="small" />
@@ -99,7 +109,7 @@ export default function EtapaAguardarAceite({
 								<strong>{nomeDe(c)}</strong>
 								<span>{quando}</span>
 								{c.mensagem_envio && <small>Mensagem do convite: “{c.mensagem_envio}”</small>}
-								{s !== "pendente" && c.mensagem_feedback && <small>Resposta: “{c.mensagem_feedback}”</small>}
+								{(s === "aceito" || s === "recusado") && c.mensagem_feedback && <small>Resposta: “{c.mensagem_feedback}”</small>}
 								{semEfeito && <small>Sem efeito: orientação já definida com {orientacao?.nome}.</small>}
 							</div>
 							<StatusChip type={tom}>{rotulo}</StatusChip>
@@ -174,7 +184,9 @@ export default function EtapaAguardarAceite({
 					<span>
 						{somenteLeitura
 							? `${fraseConviteRecusado(nomeDe(atual), atual.mensagem_feedback)}; ${equipe ? "o discente não enviou" : "você não enviou"} um novo convite.`
-							: `${fraseConviteRecusado(nomeDe(atual), atual.mensagem_feedback)}. Volte à etapa anterior e escolha outro orientador.`}
+							: sAtual === "encerrado"
+								? `${fraseConviteRecusado(nomeDe(atual), atual.mensagem_feedback)}. Volte à etapa anterior e convide outro docente (ou o mesmo, de novo).`
+								: `${fraseConviteRecusado(nomeDe(atual), atual.mensagem_feedback)}. Volte à etapa anterior e escolha outro orientador.`}
 					</span>
 				</div>
 			)}

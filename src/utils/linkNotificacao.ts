@@ -39,7 +39,7 @@ export function quandoNotificacao(iso: string, agora = new Date()): string {
 /** Ícone por tipo de notificação. */
 export function iconeNotificacao(tipo: string): string {
 	if (tipo.startsWith("convite")) return "mail";
-	if (tipo === "orientacao") return "handshake";
+	if (tipo.startsWith("orientacao")) return "handshake";
 	if (tipo === "defesa") return "event";
 	if (tipo === "banca") return "groups";
 	if (tipo === "resultado") return "verified";
