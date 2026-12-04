@@ -135,7 +135,8 @@ export default function Discentes() {
 				const resultado = await dicentesService.createDicente(dicentesController.prepareDataForCreate(drawer.dados, idCurso));
 				setCadastrado({
 					matricula: drawer.dados.matricula.trim(),
-					nome: drawer.dados.nome.trim(),
+					// Como foi gravado ("TESTE DA SILVA" → "Teste da Silva"), não como foi digitado.
+					nome: resultado?.nome || drawer.dados.nome.trim(),
 					resultado: resultado ?? {},
 				});
 			}

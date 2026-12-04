@@ -41,7 +41,8 @@ export default function AppLayout() {
 	const itens = perfil ? itensVisiveis(perfil, gruposUsuario) : [];
 	const segmento = pathname.split("/")[2] ?? "";
 	const itemAtivo = itens.find((item) => item.caminho === segmento) ?? null;
-	// Jornada do discente vista pela equipe: seletor de discente ao lado do período.
+	// Jornada do discente vista pela equipe: seletor de discente ao lado do período. Só para quem
+	// tem o perfil da URL: antes do redirecionamento da guarda, ele chamaria a API desse perfil.
 	const jornada = useMatch("/:perfil/:tela/tcc/:idTcc");
 	const idTccJornada = Number(jornada?.params.idTcc);
 
@@ -106,7 +107,7 @@ export default function AppLayout() {
 					periodos={periodos}
 					periodoSelecionado={escolha}
 					seletorExtra={
-						perfil && jornada?.params.tela && Number.isInteger(idTccJornada) ? (
+						perfil && perfis.includes(perfil) && jornada?.params.tela && Number.isInteger(idTccJornada) ? (
 							<SeletorDiscente perfil={perfil} tela={jornada.params.tela} idTcc={idTccJornada} />
 						) : undefined
 					}

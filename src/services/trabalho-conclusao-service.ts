@@ -3,16 +3,22 @@ import { getErrorMessage } from "../utils/apiError";
 import type { PrazosJornada } from "../types/calendario";
 import type { TrabalhoConclusao } from "../types/trabalho-conclusao";
 
-// GET - Buscar trabalho de conclusão por discente (mais recente, qualquer semestre)
+/** 404 de uma API anterior à resposta "200 sem corpo" para quem ainda não tem TCC. */
+const ehNaoEncontrado = (error: unknown) =>
+	(error as { response?: { status?: number } })?.response?.status === 404;
+
+// GET - Buscar trabalho de conclusão por discente (mais recente, qualquer semestre).
+// Sem TCC, a API responde 200 sem corpo: devolve null.
 export async function getTrabalhoConclusaoByDiscente(
 	matricula: string,
-): Promise<TrabalhoConclusao> {
+): Promise<TrabalhoConclusao | null> {
 	try {
-		const response = await axiosInstance.get<TrabalhoConclusao>(
+		const response = await axiosInstance.get<TrabalhoConclusao | "">(
 			`/trabalho-conclusao/discente/${matricula}`,
 		);
-		return response;
+		return response || null;
 	} catch (error) {
+		if (ehNaoEncontrado(error)) return null;
 		console.error("Erro ao buscar trabalho de conclusão:", error);
 		throw new Error(
 			getErrorMessage(error, "Erro ao buscar trabalho de conclusão"),
@@ -20,21 +26,17 @@ export async function getTrabalhoConclusaoByDiscente(
 	}
 }
 
-// GET - Buscar trabalho de conclusão do discente na oferta/semestre atual
+// GET - Buscar trabalho de conclusão do discente na oferta/semestre atual (null se não houver)
 export async function getTrabalhoConclusaoByDiscenteOfertaAtual(
 	matricula: string,
 ): Promise<TrabalhoConclusao | null> {
 	try {
-		const response = await axiosInstance.get<TrabalhoConclusao>(
+		const response = await axiosInstance.get<TrabalhoConclusao | "">(
 			`/trabalho-conclusao/discente/${matricula}/oferta-atual`,
 		);
-		return response;
+		return response || null;
 	} catch (error: unknown) {
-		const status =
-			(error as { response?: { status?: number } })?.response?.status;
-		if (status === 404) {
-			return null;
-		}
+		if (ehNaoEncontrado(error)) return null;
 		console.error(
 			"Erro ao buscar trabalho de conclusão da oferta atual:",
 			error,

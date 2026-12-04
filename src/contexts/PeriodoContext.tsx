@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
-import { perfilDaUrl } from "../components/layout/navegacao";
+import { perfilPermitidoDaUrl } from "../components/layout/navegacao";
 import dashboardService from "../services/dashboard-service";
 import trabalhoConclusaoService from "../services/trabalho-conclusao-service";
 import type { AnoSemestre } from "../types/dashboard";
@@ -106,9 +106,11 @@ const decrescente = (a: AnoSemestre, b: AnoSemestre) => b.ano - a.ano || b.semes
 type Restricao = "livre" | "discente" | "equipe";
 
 export function PeriodoProvider({ children }: { children: ReactNode }) {
-	const { isAuthenticated } = useAuth();
+	const { isAuthenticated, gruposUsuario } = useAuth();
 	const { pathname } = useLocation();
-	const perfil = perfilDaUrl(pathname);
+	// Rota de um perfil que o usuário não tem: vale como "equipe" até a guarda redirecionar
+	// (sem buscar, por exemplo, os TCCs do discente com o token de um docente).
+	const perfil = perfilPermitidoDaUrl(pathname, gruposUsuario);
 	const restricao: Restricao = perfil === "administracao" ? "livre" : perfil === "discente" ? "discente" : "equipe";
 
 	const [todosPeriodos, setTodosPeriodos] = useState<AnoSemestre[]>([]);

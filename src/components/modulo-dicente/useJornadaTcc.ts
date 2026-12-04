@@ -293,11 +293,13 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 			// Buscar o TCC mais recente do discente.
 			// O backend ordena por fase DESC, então se o estudante tem fase 1 e
 			// fase 2 no mesmo semestre, a fase 2 é retornada (fase mais avançada).
+			// Sem TCC, a API responde 200 sem corpo (versões anteriores: 404).
 			let tcc: TrabalhoLocal | null = null;
 			try {
-				tcc = await axiosInstance.get<TrabalhoLocal>(
-					`/trabalho-conclusao/discente/${discente.matricula}`,
-				);
+				tcc =
+					(await axiosInstance.get<TrabalhoLocal | "">(
+						`/trabalho-conclusao/discente/${discente.matricula}`,
+					)) || null;
 			} catch (err: unknown) {
 				const status =
 					(err as { response?: { status?: number } })?.response

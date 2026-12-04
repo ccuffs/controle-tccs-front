@@ -154,3 +154,12 @@ export function perfilDaUrl(pathname: string): Perfil | null {
 	const segmento = pathname.split("/")[1];
 	return segmento && Object.hasOwn(PERFIS, segmento) ? (segmento as Perfil) : null;
 }
+
+/**
+ * Perfil da URL só quando o usuário o tem. Em rota de outro perfil (ex.: discente em
+ * /coordenacao/...), devolve null: nada do perfil é carregado antes do redirecionamento da guarda.
+ */
+export function perfilPermitidoDaUrl(pathname: string, grupos: Grupo[]): Perfil | null {
+	const perfil = perfilDaUrl(pathname);
+	return perfil && perfisDoUsuario(grupos).includes(perfil) ? perfil : null;
+}

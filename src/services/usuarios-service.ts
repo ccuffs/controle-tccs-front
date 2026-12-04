@@ -21,6 +21,8 @@ export type MotivoIdUffs =
 export interface ResultadoUsuario {
 	id_usuario?: string | null;
 	aviso?: string;
+	/** No cadastro de discente: o nome como foi gravado (grafia de nome próprio). */
+	nome?: string;
 }
 
 const DOMINIO_ID_UFFS: Record<TipoPessoa, string> = {
