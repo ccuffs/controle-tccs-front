@@ -3,6 +3,7 @@ import axios from "axios";
 
 import axiosInstance from "../../../auth/axios";
 import { getErrorMessage } from "../../../utils/apiError";
+import { horariosEmComum } from "../../../utils/dataDefesa";
 import { Avatar, DateTile, EmptyState, Icon, StatusChip } from "../../ui";
 
 export interface Participante {
@@ -53,7 +54,6 @@ const dataLonga = (iso: string) => {
 	return texto.charAt(0).toUpperCase() + texto.slice(1);
 };
 const hhmm = (hora: string) => hora.slice(0, 5);
-const chave = (d: string, h: string) => `${d}|${h}`;
 
 function datasNaoDefinidas(e: unknown): boolean {
 	if (axios.isAxiosError(e) && e.response?.status === 404) return true;
@@ -103,23 +103,8 @@ export default function EtapaAgendarDefesa({
 					setSemDatas(true);
 					return;
 				}
-				const livres = respostas.map(
-					(r) =>
-						new Set(
-							(r.grade?.disponibilidades ?? [])
-								.filter((d) => d.disponivel !== false && d.data_defesa && d.hora_defesa)
-								.map((d) => chave(d.data_defesa, d.hora_defesa)),
-						),
-				);
-				const porData: Record<string, string[]> = {};
-				for (const d of base.disponibilidades ?? []) {
-					const k = chave(d.data_defesa, d.hora_defesa);
-					if (!livres.every((s) => s.has(k))) continue;
-					const lista = (porData[d.data_defesa] ??= []);
-					if (!lista.includes(d.hora_defesa)) lista.push(d.hora_defesa);
-				}
-				Object.values(porData).forEach((l) => l.sort());
-				setComuns(porData);
+				// Só horários de agora em diante: a API recusa agendar no passado.
+				setComuns(horariosEmComum(respostas.map((r) => r.grade?.disponibilidades)));
 			})
 			.catch((e) => {
 				if (!ativo) return;
@@ -220,7 +205,7 @@ export default function EtapaAgendarDefesa({
 				<EmptyState
 					icon="event_busy"
 					title="Nenhum horário em comum"
-					text="O orientador e os membros da banca ainda não marcaram horários em comum. Peça que atualizem a disponibilidade."
+					text="O orientador e os membros da banca não têm horários em comum a partir de agora. Peça que atualizem a disponibilidade."
 				/>
 			) : (
 				<div className="horarios-comuns">

@@ -34,6 +34,33 @@ export function hojeIso(agora = new Date()): string {
 	return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora);
 }
 
+/**
+ * Agora como hora de parede de Chapecó, "AAAA-MM-DDTHH:MM". Os horários de defesa e de
+ * disponibilidade são hora de parede gravada como UTC (ver utils/dataDefesa.ts): compare
+ * `${data}T${hora}` com este valor. Espelho de src/common/prazos-tcc.ts da API.
+ */
+export function agoraParede(agora = new Date()): string {
+	const partes = Object.fromEntries(
+		new Intl.DateTimeFormat("en-CA", {
+			timeZone: "America/Sao_Paulo",
+			year: "numeric",
+			month: "2-digit",
+			day: "2-digit",
+			hour: "2-digit",
+			minute: "2-digit",
+			hourCycle: "h23",
+		})
+			.formatToParts(agora)
+			.map((p) => [p.type, p.value]),
+	);
+	return `${partes.year}-${partes.month}-${partes.day}T${partes.hour}:${partes.minute}`;
+}
+
+/** Data (AAAA-MM-DD) e hora (HH:MM ou HH:MM:SS) de defesa que já passaram. */
+export function horarioPassou(data: string, hora: string, agora = agoraParede()): boolean {
+	return `${data.slice(0, 10)}T${hora.slice(0, 5)}` < agora;
+}
+
 /** "Atrasado: Convite da banca do projeto (prazo 06/11/2026)" ou "Atrasado: 2 etapas". */
 export function textoAtrasos(atrasos: PrazoTcc[] | undefined): string {
 	if (!atrasos?.length) return "";

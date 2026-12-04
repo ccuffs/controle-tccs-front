@@ -12,7 +12,9 @@ import type { DefesaAgenda } from "../../types/dashboard";
 import type { Docente } from "../../types/docente";
 import type { OrientadorCurso } from "../../types/curso";
 import { getErrorMessage } from "../../utils/apiError";
+import { horariosEmComum } from "../../utils/dataDefesa";
 import { dataBr } from "../../utils/formatos";
+import { hojeIso, horarioPassou } from "../../utils/prazos";
 import { Button, DateTile, EmptyState, Icon, Input, ModalDialog, PlainButton, Select, useNotice } from "../ui";
 
 interface AgendamentoDialogProps {
@@ -66,7 +68,6 @@ const SLOTS_VALIDOS = Array.from({ length: 16 }, (_, i) => {
 	return `${String(Math.floor(totalMin / 60)).padStart(2, "0")}:${String(totalMin % 60).padStart(2, "0")}`;
 });
 
-const chave = (d: string, h: string) => `${d}|${h}`;
 const hhmm = (hora: string) => hora.slice(0, 5);
 const dataLonga = (iso: string) => {
 	const texto = new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR", {
@@ -333,23 +334,8 @@ export default function AgendamentoDialog({
 						disponibilidades: respostas[i]?.grade?.disponibilidades ?? [],
 					})),
 				);
-				const livres = respostas.map(
-					(r) =>
-						new Set(
-							(r.grade?.disponibilidades ?? [])
-								.filter((d) => d.disponivel !== false && d.data_defesa && d.hora_defesa)
-								.map((d) => chave(d.data_defesa, d.hora_defesa)),
-						),
-				);
-				const porData: Record<string, string[]> = {};
-				for (const d of base.disponibilidades ?? []) {
-					const k = chave(d.data_defesa, d.hora_defesa);
-					if (!livres.every((s) => s.has(k))) continue;
-					const lista = (porData[d.data_defesa] ??= []);
-					if (!lista.includes(d.hora_defesa)) lista.push(d.hora_defesa);
-				}
-				Object.values(porData).forEach((l) => l.sort());
-				setHorariosComuns(porData);
+				// Só horários de agora em diante (a data passada fica para o modo manual da coordenação).
+				setHorariosComuns(horariosEmComum(respostas.map((r) => r.grade?.disponibilidades)));
 			})
 			.catch((e) => {
 				if (!ativo) return;
@@ -369,6 +355,17 @@ export default function AgendamentoDialog({
 	const inputsManualHabilitados = modoManual || datasDisponiveis.length === 0;
 
 	const alterar = (campo: keyof Form) => (valor: string) => setForm((f) => ({ ...f, [campo]: valor }));
+
+	/**
+	 * Data e hora que já passaram, só quando foram escolhidas agora (editar uma defesa antiga sem mudar
+	 * a data não conta). A coordenação pode registrar uma defesa retroativa, com aviso; o orientador
+	 * não (a API recusa com 400).
+	 */
+	const mudouDataHora = !defesa || form.data !== defesa.data || hhmm(form.hora) !== hhmm(defesa.hora);
+	const dataPassada = Boolean(
+		mudouDataHora && form.data && (form.data < hojeIso() || (form.hora && horarioPassou(form.data, form.hora))),
+	);
+	const bloqueiaPassado = dataPassada && !gestao;
 
 	/** Indica se o orientador já vem do TCC/defesa (campo somente-leitura no modo coordenador). */
 	const orientadorDoTcc = Boolean(defesa?.membros.find((m) => m.papel === "orientador")?.codigo ?? trabalho?.orientador?.codigo);
@@ -445,6 +442,10 @@ export default function AgendamentoDialog({
 			notificar("Os avaliadores devem ser diferentes.", "error");
 			return;
 		}
+		if (bloqueiaPassado) {
+			notificar("Este horário já passou. Escolha uma data e um horário a partir de agora.", "error");
+			return;
+		}
 		setSalvando(true);
 		try {
 			// Verificar conflitos quando a data foi escolhida manualmente (consulta defesas agendadas)
@@ -478,12 +479,13 @@ export default function AgendamentoDialog({
 		}
 	};
 
+	/** Cada seletor deixa de oferecer o avaliador escolhido no outro (o orientador já fica fora de `opcoes`). */
 	const seletorAvaliador = (campo: "avaliador1" | "avaliador2", rotulo: string) => (
 		<label>
 			<span>{rotulo}</span>
 			<Select value={form[campo]} onChange={(e) => alterar(campo)(e.target.value)} displayEmpty>
 				<option value="">Selecione…</option>
-				{opcoes.map(([codigo, nome]) => (
+				{opcoes.filter(([codigo]) => codigo !== form[campo === "avaliador1" ? "avaliador2" : "avaliador1"]).map(([codigo, nome]) => (
 					<option key={codigo} value={codigo}>
 						{nome}
 					</option>
@@ -536,7 +538,7 @@ export default function AgendamentoDialog({
 				<EmptyState
 					icon="event_busy"
 					title="Nenhum horário em comum"
-					text="O orientador e os membros da banca ainda não têm horários em comum. Informe a data manualmente abaixo."
+					text="O orientador e os membros da banca não têm horários em comum a partir de agora. Informe a data manualmente abaixo."
 				/>
 			);
 		}
@@ -626,6 +628,8 @@ export default function AgendamentoDialog({
 							value={form.data}
 							onChange={(e) => alterar("data")(e.target.value)}
 							disabled={!inputsManualHabilitados}
+							// Fora da coordenação, a data mínima é hoje (a API recusa o passado).
+							min={gestao ? undefined : hojeIso()}
 						/>
 					</label>
 					<label>
@@ -645,6 +649,13 @@ export default function AgendamentoDialog({
 						</Select>
 					</label>
 				</div>
+				{dataPassada && (
+					<Alert severity={gestao ? "warning" : "error"} sx={{ mt: 1.5 }}>
+						{gestao
+							? "Data já passou. O agendamento é permitido para registrar uma defesa que já aconteceu."
+							: "Este horário já passou. Escolha uma data e um horário a partir de agora."}
+					</Alert>
+				)}
 				{foraDaJanela && (
 					<Alert severity="warning" sx={{ mt: 1.5 }}>
 						{`A data está fora do período de defesas (${dataBr(inicioJanela)} a ${dataBr(fimJanela)}). O agendamento é permitido, mas confira se é mesmo uma exceção.`}
@@ -666,7 +677,7 @@ export default function AgendamentoDialog({
 					<Button variant="secondary" onClick={onClose} disabled={salvando}>
 						Cancelar
 					</Button>
-					<Button onClick={salvar} disabled={salvando}>
+					<Button onClick={salvar} disabled={salvando || bloqueiaPassado}>
 						{defesa ? "Salvar agendamento" : "Confirmar agendamento"}
 					</Button>
 				</>

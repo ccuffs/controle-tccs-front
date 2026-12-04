@@ -977,8 +977,8 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 						}
 					}
 				} catch (e) {
-					console.error("Erro ao agendar defesa:", e);
-					setMessageText("Erro ao agendar defesa. Tente novamente.");
+					// A API recusa, com mensagem própria, o horário que já passou.
+					setMessageText(getErrorMessage(e, "Erro ao agendar defesa. Tente novamente."));
 					setMessageSeverity("error");
 					setOpenMessage(true);
 					return false;
