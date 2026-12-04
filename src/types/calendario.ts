@@ -50,3 +50,21 @@ export interface PrazoTcc {
 	rotulo: string;
 	data_limite: string;
 }
+
+/** Situação de um marco da fase do TCC, calculada pela API (`/trabalho-conclusao/:id/prazos`). */
+export interface MarcoTcc {
+	marco: MarcoPrazo;
+	rotulo: string;
+	/** Prazo cadastrado (AAAA-MM-DD); null sem prazo ou fora do período atual. */
+	data_limite: string | null;
+	/** Cumprido pela evidência (campos, banca, defesa) ou pela aprovação da fase. */
+	cumprido: boolean;
+	/** Prazo vencido sem o marco cumprido (mesma regra da coordenação e do orientador). */
+	atrasado: boolean;
+}
+
+/** Prazos da jornada de um TCC. */
+export interface PrazosJornada {
+	marcos: MarcoTcc[];
+	proximo_prazo: PrazoTcc | null;
+}

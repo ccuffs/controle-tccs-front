@@ -92,6 +92,11 @@ export interface ContextoTcc {
 	discente: { nome: string | null; matricula: string } | null;
 	/** Ainda buscando o TCC (no modo consulta, distingue "carregando" de "não encontrado"). */
 	carregando: boolean;
+	/**
+	 * Muda quando muda a evidência dos marcos (campos, convites, defesas): a jornada busca de novo os
+	 * prazos calculados pela API (usePrazosTcc).
+	 */
+	revisaoPrazos: string;
 }
 
 
@@ -205,9 +210,21 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 				return { nome: d?.nome ?? null, matricula: trabalhoConclusao.matricula };
 			})(),
 			carregando: loading,
+			revisaoPrazos: JSON.stringify([
+				trabalhoConclusao?.id,
+				trabalhoConclusao?.etapa,
+				trabalhoConclusao?.tema,
+				trabalhoConclusao?.titulo,
+				trabalhoConclusao?.resumo,
+				trabalhoConclusao?.aprovado_projeto,
+				trabalhoConclusao?.aprovado_tcc,
+				[conviteExistente, ...convitesOrientacao, ...convitesBanca].map((c) => c && [c.codigo_docente, c.fase, c.data_feedback, c.aceito]),
+				orientacaoRegistrada?.codigo,
+				[...defesasFase1, ...defesasFase2].map((d) => [d.membro_banca, d.fase, d.data_defesa]),
+			]),
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [trabalhoConclusao, ofertaAtual, conviteExistente, convitesOrientacao, orientacaoRegistrada, showCompletedMessage, tccAnterior, loading]);
+	}, [trabalhoConclusao, ofertaAtual, conviteExistente, convitesOrientacao, convitesBanca, orientacaoRegistrada, showCompletedMessage, tccAnterior, loading, defesasFase1, defesasFase2]);
 
 	// Orientador do TCC: o do convite aceito ou, sem ele, o da orientação cadastrada (TCC importado ou
 	// orientação registrada pela coordenação).

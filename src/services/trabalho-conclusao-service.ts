@@ -1,5 +1,6 @@
 import axiosInstance from "../auth/axios";
 import { getErrorMessage } from "../utils/apiError";
+import type { PrazosJornada } from "../types/calendario";
 import type { TrabalhoConclusao } from "../types/trabalho-conclusao";
 
 // GET - Buscar trabalho de conclusão por discente (mais recente, qualquer semestre)
@@ -85,3 +86,11 @@ const trabalhoConclusaoService = {
 };
 
 export default trabalhoConclusaoService;
+
+/**
+ * GET - Prazos da jornada do TCC: cada marco da fase com prazo, cumprimento e atraso, pela mesma
+ * regra do acompanhamento e do dashboard. Mesmo acesso de GET /trabalho-conclusao/:id.
+ */
+export async function buscarPrazosTcc(id: number): Promise<PrazosJornada> {
+	return axiosInstance.get<PrazosJornada>(`/trabalho-conclusao/${id}/prazos`);
+}

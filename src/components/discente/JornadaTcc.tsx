@@ -1,11 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert } from "@mui/material";
-import { mesmoPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
-import { usePrazosOferta } from "../../hooks/usePrazosOferta";
+import { usePrazosTcc } from "../../hooks/usePrazosTcc";
 import type { MarcoPrazo } from "../../types/calendario";
 import { progressoEtapa } from "../../utils/etapas";
 import { dataBr, diaMes } from "../../utils/formatos";
-import { hojeIso } from "../../utils/prazos";
 import TccStepper, { type ContextoTcc } from "../modulo-dicente/TccStepper";
 import { Icon, PlainButton, Surface } from "../ui";
 
@@ -98,19 +96,15 @@ export default function JornadaTcc({
 	const periodo = contexto?.ano ? `${contexto.ano}/${contexto.semestre}` : null;
 	const rotuloFase = fase === 2 ? "TCC (TCC II)" : "Projeto (TCC I)";
 
-	// Prazos do Calendário do semestre: "Até dd/mm" em cada passo e "Atrasado" quando o prazo venceu
-	// sem o passo concluído (só no período atual e antes da aprovação). Nada é bloqueado.
-	const { atual } = usePeriodo();
-	const prazos = usePrazosOferta({ ano: contexto?.ano, semestre: contexto?.semestre, idCurso: contexto?.idCurso, fase });
-	const periodoAtual = Boolean(contexto?.ano && mesmoPeriodo({ ano: contexto.ano, semestre: contexto.semestre ?? 0 }, atual));
-	const hoje = hojeIso();
-	const concluido = (p: Passo) =>
-		etapaSalva > Math.max(...p.etapas) || (p.marco === "CONVITE_ORIENTADOR" && Boolean(contexto?.temConviteOrientacao));
-	const prazoDo = (p: Passo | undefined) => (p?.marco && !p.aguardandoAceite ? prazos[p.marco] : undefined);
-	const atrasado = (p: Passo | undefined) => {
-		const prazo = prazoDo(p);
-		return Boolean(p && prazo && periodoAtual && !contexto?.aprovado && hoje > prazo && !concluido(p));
-	};
+	// Prazos do Calendário do semestre, calculados pela API com a mesma regra da coordenação e do
+	// orientador (T2-DIS-01): "Até dd/mm" enquanto o marco não foi cumprido pela evidência (campos,
+	// banca, defesa) e "Atrasado" com o prazo vencido (só no período atual e antes da aprovação).
+	// O "concluído" visual dos passos continua pela etapa. Nada é bloqueado.
+	const marcos = usePrazosTcc(contexto?.idTcc, contexto?.revisaoPrazos);
+	const marcoDo = (p: Passo | undefined) => (p?.marco && !p.aguardandoAceite ? marcos[p.marco] : undefined);
+	const prazoDo = (p: Passo | undefined) => marcoDo(p)?.data_limite ?? undefined;
+	const atrasado = (p: Passo | undefined) => Boolean(marcoDo(p)?.atrasado);
+	const emAberto = (p: Passo | undefined) => Boolean(prazoDo(p) && !marcoDo(p)?.cumprido);
 
 	const receberContexto = (c: ContextoTcc) => {
 		setContexto(c);
@@ -184,8 +178,7 @@ export default function JornadaTcc({
 												{`Atrasado · prazo ${diaMes(prazoDo(p))}`}
 											</em>
 										) : (
-											prazoDo(p) &&
-											!concluido(p) && <em className="prazo-passo">{`Até ${diaMes(prazoDo(p))}`}</em>
+											emAberto(p) && <em className="prazo-passo">{`Até ${diaMes(prazoDo(p))}`}</em>
 										)}
 									</div>
 								</PlainButton>
@@ -206,8 +199,7 @@ export default function JornadaTcc({
 									{`O prazo desta etapa era ${dataBr(prazoDo(passoAtivo))}. ${consulta ? "A etapa ainda não foi concluída." : "Conclua-a assim que possível ou converse com seu orientador."}`}
 								</Alert>
 							) : (
-								prazoDo(passoAtivo) &&
-								!concluido(passoAtivo) && (
+								emAberto(passoAtivo) && (
 									<p className="prazo-etapa">
 										<Icon name="event" size={15} />
 										{`Prazo desta etapa: ${dataBr(prazoDo(passoAtivo))}`}
