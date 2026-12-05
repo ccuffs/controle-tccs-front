@@ -213,6 +213,11 @@ export default function ImportarLista() {
 								<strong>{resultado.erros}</strong>
 							</div>
 						</div>
+						{resultado.aviso && (
+							<Alert severity="warning" className="inline-banner">
+								{resultado.aviso}
+							</Alert>
+						)}
 						{resultado.erros > 0 && (
 							<Alert severity="info" className="inline-banner">
 								{resultado.erros} {resultado.erros === 1 ? "registro precisa" : "registros precisam"} de correção manual.

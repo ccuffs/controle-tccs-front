@@ -21,6 +21,10 @@ export interface UploadPdfResponse {
 	erros: number;
 	detalhes: UploadPdfDetalhe[];
 	orientacoesIncluidas: boolean;
+	/** Quantidade de alunos que o próprio PDF declara; null quando o PDF não informa. */
+	esperados?: number | null;
+	/** Preenchido quando a leitura não bate com a quantidade declarada no PDF. */
+	aviso?: string | null;
 }
 
 // GET - Buscar todos os cursos
