@@ -160,17 +160,26 @@ export async function atualizarTemaTcc(
 	}
 }
 
-// PATCH - Atualizar vagas da oferta do docente
+/** Limites próprios de áreas e temas: null apaga (o item volta a seguir o nível de cima). */
+export interface VagasDetalhadas {
+	/** Total do docente (geral); ausente = não muda. */
+	vagas?: number;
+	areas?: { id_area_tcc: number; vagas: number | null }[];
+	temas?: { id_tema_tcc: number; vagas: number | null }[];
+}
+
+// PATCH - Atualizar vagas da oferta do docente (geral, áreas e temas)
 export async function atualizarVagasOferta(
 	codigoDocente: string,
 	idCurso: number,
-	vagas: number,
+	vagas: number | VagasDetalhadas,
 	periodo?: PeriodoVagas | null,
 ): Promise<unknown> {
 	try {
+		const corpo: VagasDetalhadas = typeof vagas === "number" ? { vagas } : vagas;
 		const response = await axiosInstance.patch<{ data: unknown }>(
 			`/temas-tcc/docente/${codigoDocente}/curso/${idCurso}/vagas`,
-			periodo ? { vagas, ano: periodo.ano, semestre: periodo.semestre } : { vagas },
+			periodo ? { ...corpo, ano: periodo.ano, semestre: periodo.semestre } : corpo,
 		);
 		return response.data;
 	} catch (error) {

@@ -8,6 +8,8 @@ export interface ConviteOrientacaoPayload {
 	codigo_docente: string;
 	mensagem_envio: string;
 	fase: number;
+	/** Tema do catálogo (opcional): o docente confirma ou troca no aceite. */
+	id_tema_tcc?: number | null;
 }
 
 /**

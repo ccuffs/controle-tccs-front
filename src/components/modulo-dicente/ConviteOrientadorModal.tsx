@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
+import { Chip } from "@mui/material";
 
 import { useConviteOrientador } from "../../hooks/useConviteOrientador";
 import type { Convite } from "../../types/convite";
+import type { TemaSugerido } from "../../types/tema-tcc";
 import { Avatar, Button, Icon, Input, ModalDialog, StatusChip, Textarea } from "../ui";
 
 interface ConviteOrientadorModalProps {
@@ -13,6 +15,8 @@ interface ConviteOrientadorModalProps {
 	conviteExistente?: Convite | null;
 	fase?: number;
 	orientadorInicial?: string;
+	/** Tema do cartão do catálogo (vai no convite; o docente confirma ou troca no aceite). */
+	temaInicial?: TemaSugerido | null;
 }
 
 /** convite.mensagem_envio é varchar(255) na API. */
@@ -33,6 +37,7 @@ export default function ConviteOrientadorModal({
 	conviteExistente = null,
 	fase = 1,
 	orientadorInicial,
+	temaInicial = null,
 }: ConviteOrientadorModalProps) {
 	const {
 		orientadores,
@@ -40,6 +45,8 @@ export default function ConviteOrientadorModal({
 		setOrientadorSelecionado,
 		mensagem,
 		setMensagem,
+		tema,
+		removerTema,
 		loading,
 		loadingOrientadores,
 		error,
@@ -56,6 +63,7 @@ export default function ConviteOrientadorModal({
 		onConviteEnviado,
 		onClose,
 		orientadorInicial,
+		temaInicial,
 	});
 
 	const [busca, setBusca] = useState("");
@@ -104,6 +112,14 @@ export default function ConviteOrientadorModal({
 						</div>
 						<StatusChip type={aceito ? "success" : "warning"}>{aceito ? "Aceito" : "Pendente"}</StatusChip>
 					</div>
+					{conviteExistente.temaTcc && (
+						<div className="orientation-content-preview">
+							<div>
+								<span>TEMA</span>
+								<p>{conviteExistente.temaTcc.descricao}</p>
+							</div>
+						</div>
+					)}
 					{conviteExistente.mensagem_envio && (
 						<div className="orientation-content-preview">
 							<div>
@@ -177,6 +193,13 @@ export default function ConviteOrientadorModal({
 							);
 						})}
 				</div>
+				{tema && (
+					<div className="convite-tema">
+						<span>Tema escolhido</span>
+						<Chip label={tema.descricao} onDelete={removerTema} size="small" title={tema.descricao} />
+						<small>O docente confirma o tema ao aceitar. Remova se quiser convidar sem tema.</small>
+					</div>
+				)}
 				<label className="textarea-label">
 					<span>Mensagem (opcional)</span>
 					<Textarea

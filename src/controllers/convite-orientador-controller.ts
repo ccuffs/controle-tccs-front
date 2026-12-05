@@ -24,17 +24,21 @@ export function prepararDadosConviteOrientacao(
 	orientadorSelecionado: string,
 	mensagem: string | undefined,
 	fase: number,
+	/** Tema do catálogo (só vale se for do docente convidado). */
+	idTema?: number | null,
 ): {
 	id_tcc: number;
 	codigo_docente: string;
 	mensagem_envio: string;
 	fase: number;
+	id_tema_tcc?: number;
 } {
 	return {
 		id_tcc: idTcc,
 		codigo_docente: orientadorSelecionado,
 		mensagem_envio: mensagem || "Convite para orientação de TCC",
 		fase: fase,
+		...(idTema ? { id_tema_tcc: idTema } : {}),
 	};
 }
 

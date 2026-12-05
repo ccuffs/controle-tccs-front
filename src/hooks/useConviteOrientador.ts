@@ -3,6 +3,7 @@ import conviteOrientadorService from "../services/convite-orientador-service";
 import conviteOrientadorController from "../controllers/convite-orientador-controller";
 import type { Docente } from "../types/docente";
 import type { Convite } from "../types/convite";
+import type { TemaSugerido } from "../types/tema-tcc";
 
 interface UseConviteOrientadorParams {
 	open: boolean;
@@ -14,6 +15,8 @@ interface UseConviteOrientadorParams {
 	onClose: () => void;
 	/** Docente já escolhido ao abrir (ex.: a partir do catálogo de temas). */
 	orientadorInicial?: string;
+	/** Tema escolhido no catálogo; vai no convite enquanto o docente dele estiver selecionado. */
+	temaInicial?: TemaSugerido | null;
 }
 
 /**
@@ -28,11 +31,15 @@ export function useConviteOrientador({
 	onConviteEnviado,
 	onClose,
 	orientadorInicial,
+	temaInicial = null,
 }: UseConviteOrientadorParams) {
 	// Estados de dados
 	const [orientadores, setOrientadores] = useState<Docente[]>([]);
 	const [orientadorSelecionado, setOrientadorSelecionado] = useState("");
 	const [mensagem, setMensagem] = useState("");
+	const [tema, setTema] = useState<TemaSugerido | null>(null);
+	// O tema só acompanha o convite do docente dele (trocar de docente o descarta).
+	const temaDoConvite = tema && tema.codigo_docente === orientadorSelecionado ? tema : null;
 
 	// Estados de UI
 	const [loading, setLoading] = useState(false);
@@ -54,6 +61,7 @@ export function useConviteOrientador({
 				setMensagem(conviteExistente.mensagem_envio || "");
 			} else if (orientadorInicial) {
 				setOrientadorSelecionado(orientadorInicial);
+				setTema(temaInicial);
 			}
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,6 +108,7 @@ export function useConviteOrientador({
 					orientadorSelecionado,
 					mensagem,
 					fase,
+					temaDoConvite?.id,
 				);
 
 			// Enviar convite via service
@@ -125,6 +134,7 @@ export function useConviteOrientador({
 	function handleClose() {
 		setOrientadorSelecionado("");
 		setMensagem("");
+		setTema(null);
 		setError("");
 		onClose();
 	}
@@ -136,6 +146,9 @@ export function useConviteOrientador({
 		setOrientadorSelecionado,
 		mensagem,
 		setMensagem,
+		/** Tema que vai no convite (null = sem tema). */
+		tema: temaDoConvite,
+		removerTema: () => setTema(null),
 
 		// Estados de UI
 		loading,

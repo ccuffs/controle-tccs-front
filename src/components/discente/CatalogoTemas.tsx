@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { contemBusca } from "../../hooks/useListaLocal";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import temasTccService from "../../services/temas-tcc-service";
-import type { TemaTcc } from "../../types/tema-tcc";
+import type { TemaSugerido, TemaTcc } from "../../types/tema-tcc";
 import { getErrorMessage } from "../../utils/apiError";
+import { vagasDoTema } from "../../utils/vagas";
 import { Avatar, Button, Card, EmptyState, Icon, Input, Select, StatusChip, Surface, useNotice, Realce } from "../ui";
 
 const TODOS = "__todos__";
@@ -12,7 +13,8 @@ interface CatalogoTemasProps {
 	idCurso: number | null;
 	/** Desabilita "Convidar" (ex.: já existe convite de orientação ativo). */
 	bloqueado?: boolean;
-	onConvidar: (codigoDocente: string) => void;
+	/** Convida o docente do cartão; o tema vai junto no convite (o docente confirma no aceite). */
+	onConvidar: (codigoDocente: string, tema: TemaSugerido) => void;
 }
 
 /**
@@ -92,9 +94,9 @@ export default function CatalogoTemas({ idCurso, bloqueado = false, onConvidar }
 			</Surface>
 			<div className="theme-grid">
 				{visiveis.map((t) => {
-					// As vagas cadastradas já são as restantes (cada convite aceito diminui 1); com 0, o docente
-					// atende por demanda e decide em cada convite.
-					const livres = Math.max(t.vagasOferta ?? 0, 0);
+					// Vagas restantes do tema: o menor entre tema, área e geral do docente (cada convite aceito
+					// diminui 1); com 0, o docente atende por demanda e decide em cada convite.
+					const livres = vagasDoTema(t);
 					const porDemanda = livres === 0;
 					return (
 						<Card className="card theme-card" key={t.id}>
@@ -135,7 +137,11 @@ export default function CatalogoTemas({ idCurso, bloqueado = false, onConvidar }
 								)}
 							</div>
 							{/* Como na tela anterior, a falta de vagas é informada mas não impede o convite. */}
-							<Button variant="secondary" onClick={() => onConvidar(t.codigo_docente)} disabled={bloqueado}>
+							<Button
+								variant="secondary"
+								onClick={() => onConvidar(t.codigo_docente, { id: t.id, descricao: t.descricao, codigo_docente: t.codigo_docente })}
+								disabled={bloqueado}
+							>
 								Convidar este orientador
 							</Button>
 						</Card>

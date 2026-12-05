@@ -12,6 +12,7 @@ import EtapaDefesaResultado from "../discente/etapas/EtapaDefesaResultado";
 import { TccAnterior, TccConcluido } from "../discente/etapas/TccAnterior";
 import { useJornadaTcc } from "./useJornadaTcc";
 import type { ContextoTcc } from "./useJornadaTcc";
+import type { TemaSugerido } from "../../types/tema-tcc";
 
 export type { ContextoTcc };
 
@@ -104,6 +105,7 @@ export default function TccStepper({
 
 	// Docente escolhido no catálogo da etapa 0 (pré-seleciona o diálogo de convite).
 	const [orientadorSugerido, setOrientadorSugerido] = useState<string | undefined>(undefined);
+	const [temaSugerido, setTemaSugerido] = useState<TemaSugerido | null>(null);
 
 	// Avisos no Snackbar único do app (useNotice), como nas demais telas do novo design.
 	const notificar = useNotice();
@@ -158,12 +160,14 @@ export default function TccStepper({
 						tema={formData.tema}
 						convite={conviteExistente}
 						idCurso={trabalhoConclusao?.id_curso ?? ofertaAtual?.id_curso ?? null}
-						onConvidar={(codigo) => {
+						onConvidar={(codigo, temaEscolhido) => {
 							setOrientadorSugerido(codigo);
+							setTemaSugerido(temaEscolhido ?? null);
 							handleOpenConviteModal();
 						}}
 						onVerConvite={() => {
 							setOrientadorSugerido(undefined);
+							setTemaSugerido(null);
 							handleOpenConviteModal();
 						}}
 						somenteLeitura={somenteLeitura}
@@ -422,6 +426,7 @@ export default function TccStepper({
 				conviteExistente={conviteExistente && (conviteExistente.data_feedback === null || conviteExistente.aceito) ? conviteExistente : null}
 				fase={trabalhoConclusao.fase || 1}
 				orientadorInicial={orientadorSugerido}
+				temaInicial={temaSugerido}
 			/>
 			<ConviteBancaModal
 				open={openConviteBancaModal}

@@ -49,12 +49,18 @@ export async function responderConvite(
 	aceito: boolean,
 	/** Motivo opcional (ex.: da recusa), mostrado ao discente. */
 	mensagem?: string,
+	/** Tema confirmado no aceite: undefined mantém o do convite; null tira; número troca. */
+	idTema?: number | null,
 ): Promise<unknown> {
 	try {
 		const motivo = mensagem?.trim();
 		const response = await axiosInstance.put<{ data: unknown }>(
 			`/convites/${idTcc}/${codigoDocente}/${fase}`,
-			motivo ? { aceito, mensagem_feedback: motivo } : { aceito },
+			{
+				aceito,
+				...(motivo ? { mensagem_feedback: motivo } : {}),
+				...(idTema !== undefined ? { id_tema_tcc: idTema } : {}),
+			},
 		);
 		return response.data;
 	} catch (error) {

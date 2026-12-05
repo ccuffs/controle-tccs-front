@@ -3,10 +3,11 @@ import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenaca
 import { contemBusca, useListaLocal } from "../../hooks/useListaLocal";
 import { useModoExibicao } from "../../hooks/useModoExibicao";
 import { rotuloPeriodo, usePeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
-import temasTccService from "../../services/temas-tcc-service";
+import temasTccService, { type VagasDetalhadas } from "../../services/temas-tcc-service";
 import type { OrientadorCurso } from "../../types/curso";
 import type { AreaTcc, TemaTcc } from "../../types/tema-tcc";
 import { getErrorMessage } from "../../utils/apiError";
+import { campoVagas, lerVagasOpcional, origemVagas, textoVagas as textoVagasTema, vagasDoTema } from "../../utils/vagas";
 import {
 	AdvancedFilters,
 	Avatar,
@@ -38,7 +39,7 @@ const DOCENTES_POR_PAGINA = 8;
 
 interface DadosDocente {
 	nome: string;
-	/** Vagas do docente no curso e período, compartilhadas entre todos os temas dele. */
+	/** Vagas gerais do docente no curso e período (áreas e temas podem ter limite próprio). */
 	vagasOferta: number;
 	vagasOcupadas: number;
 	/** Temas do docente no curso (sem filtros), para a legenda das vagas. */
@@ -88,6 +89,11 @@ interface Formulario {
 	ativo: boolean;
 	vagas: string;
 	vagasOriginais: number;
+	/** Limites próprios da área e do tema no período ("" = segue o nível de cima). */
+	vagasArea: string;
+	vagasAreaOriginal: string;
+	vagasTema: string;
+	vagasTemaOriginal: string;
 }
 
 /** Temas de TCC por docente e curso (imagem temas_coordenador.png). */
@@ -185,10 +191,24 @@ export default function Temas() {
 	};
 
 	const vagasDoDocente = (codigo: string) => temas.find((t) => t.codigo_docente === codigo)?.vagasOferta ?? 0;
+	const vagasDaArea = (idArea: string) => campoVagas(temas.find((t) => String(t.id_area_tcc) === idArea)?.vagasArea);
 
 	const abrirNovo = () => {
 		// Sem docente pré-selecionado: as vagas aparecem quando o docente for escolhido.
-		setForm({ id: null, docente: "", area: "", novaArea: "", descricao: "", ativo: true, vagas: "0", vagasOriginais: 0 });
+		setForm({
+			id: null,
+			docente: "",
+			area: "",
+			novaArea: "",
+			descricao: "",
+			ativo: true,
+			vagas: "0",
+			vagasOriginais: 0,
+			vagasArea: "",
+			vagasAreaOriginal: "",
+			vagasTema: "",
+			vagasTemaOriginal: "",
+		});
 	};
 
 	const abrirEdicao = (t: TemaTcc) =>
@@ -201,6 +221,10 @@ export default function Temas() {
 			ativo: t.ativo,
 			vagas: String(t.vagasOferta ?? 0),
 			vagasOriginais: t.vagasOferta ?? 0,
+			vagasArea: campoVagas(t.vagasArea),
+			vagasAreaOriginal: campoVagas(t.vagasArea),
+			vagasTema: campoVagas(t.vagasTema),
+			vagasTemaOriginal: campoVagas(t.vagasTema),
 		});
 
 	const alterar = <K extends keyof Formulario>(campo: K, valor: Formulario[K]) =>
@@ -209,7 +233,11 @@ export default function Temas() {
 			const novo = { ...atual, [campo]: valor };
 			if (campo === "docente") {
 				const vagas = vagasDoDocente(String(valor));
-				Object.assign(novo, { area: "", vagas: String(vagas), vagasOriginais: vagas });
+				Object.assign(novo, { area: "", vagas: String(vagas), vagasOriginais: vagas, vagasArea: "", vagasAreaOriginal: "" });
+			}
+			if (campo === "area") {
+				const daArea = valor === NOVA_AREA ? "" : vagasDaArea(String(valor));
+				Object.assign(novo, { vagasArea: daArea, vagasAreaOriginal: daArea });
 			}
 			return novo;
 		});
@@ -222,8 +250,10 @@ export default function Temas() {
 			return;
 		}
 		const vagas = Number(form.vagas);
-		if (!Number.isInteger(vagas) || vagas < 0) {
-			notificar("Informe um número de vagas válido.", "error");
+		const vagasArea = lerVagasOpcional(form.vagasArea);
+		const vagasTema = lerVagasOpcional(form.vagasTema);
+		if (!Number.isInteger(vagas) || vagas < 0 || vagasArea === undefined || vagasTema === undefined) {
+			notificar("Informe números de vagas válidos (inteiros, 0 ou mais; área e tema podem ficar vazios).", "error");
 			return;
 		}
 		setSalvando(true);
@@ -232,10 +262,16 @@ export default function Temas() {
 				? await temasTccService.criarAreaERetornarId(form.novaArea.trim(), form.docente)
 				: Number(form.area);
 			const dados = { descricao: form.descricao.trim(), id_area_tcc: idArea, codigo_docente: form.docente, ativo: form.ativo };
+			let idTema = form.id;
 			if (form.id) await temasTccService.editarTemaCompleto(form.id, dados);
-			else await temasTccService.criarTemaCompleto(dados);
-			if (vagas !== form.vagasOriginais) {
-				await temasTccService.atualizarVagasOferta(form.docente, Number(cursoEfetivo), vagas, periodoEfetivo);
+			else idTema = (await temasTccService.criarTemaCompleto(dados))?.id ?? null;
+			// Só o que mudou: geral do docente, limite da área e limite do tema (vazio apaga o limite).
+			const mudancas: VagasDetalhadas = {};
+			if (vagas !== form.vagasOriginais) mudancas.vagas = vagas;
+			if (form.vagasArea.trim() !== form.vagasAreaOriginal) mudancas.areas = [{ id_area_tcc: idArea, vagas: vagasArea }];
+			if (idTema && form.vagasTema.trim() !== form.vagasTemaOriginal) mudancas.temas = [{ id_tema_tcc: idTema, vagas: vagasTema }];
+			if (Object.keys(mudancas).length > 0) {
+				await temasTccService.atualizarVagasOferta(form.docente, Number(cursoEfetivo), mudancas, periodoEfetivo);
 			}
 			notificar(form.id ? "Tema atualizado." : "Tema criado.");
 			setForm(null);
@@ -291,7 +327,14 @@ export default function Temas() {
 		{
 			key: "vagas",
 			header: "Vagas",
-			render: (t) => <strong title={TITULO_VAGAS}>{textoVagas(t.vagasOcupadas ?? 0, t.vagasOferta ?? 0)}</strong>,
+			render: (t) => (
+				<>
+					<strong title={TITULO_VAGAS}>{textoVagasTema(vagasDoTema(t))}</strong>
+					<span className="vagas-origem">
+						{origemVagas(t)} · {textoVagas(t.vagasOcupadas ?? 0, t.vagasOferta ?? 0)}
+					</span>
+				</>
+			),
 		},
 		{
 			key: "acoes",
@@ -334,7 +377,13 @@ export default function Temas() {
 					<StatusChip type="info">
 						<Realce texto={s.data} busca={busca} />
 					</StatusChip>
-					{s.rows.length > 1 && <span className="grupo-resumo">{plural(s.rows.length, "tema", "temas")}</span>}
+					{(s.rows.length > 1 || s.rows[0]?.vagasArea != null) && (
+						<span className="grupo-resumo">
+							{s.rows.length > 1 && plural(s.rows.length, "tema", "temas")}
+							{s.rows.length > 1 && s.rows[0]?.vagasArea != null && " · "}
+							{s.rows[0]?.vagasArea != null && `área: ${textoVagasTema(s.rows[0].vagasArea)}`}
+						</span>
+					)}
 				</div>
 			),
 		},
@@ -344,6 +393,18 @@ export default function Temas() {
 			level: "row",
 			className: "description-cell",
 			render: (t) => <Realce texto={t.descricao} busca={busca} />,
+		},
+		{
+			key: "vagasTema",
+			header: "Vagas",
+			level: "row",
+			width: 100,
+			render: (t) => (
+				<>
+					{textoVagasTema(vagasDoTema(t))}
+					<span className="vagas-origem">{origemVagas(t)}</span>
+				</>
+			),
 		},
 		{
 			key: "status",
@@ -371,7 +432,7 @@ export default function Temas() {
 						)}
 						<span>
 							{restantes > 0 ? `${restantes} ${restantes === 1 ? "vaga restante" : "vagas restantes"}` : "por demanda"}
-							{totalTemas > 1 && <span className="vagas-compartilhadas"> · compartilhadas entre os temas</span>}
+							{totalTemas > 1 && <span className="vagas-compartilhadas"> · total do docente</span>}
 						</span>
 					</div>
 				);
@@ -534,9 +595,35 @@ export default function Temas() {
 								</Select>
 							</label>
 							<label>
-								<span>Vagas restantes em {rotuloPeriodo(periodoEfetivo)}</span>
+								<span>Vagas restantes do docente em {rotuloPeriodo(periodoEfetivo)}</span>
 								<Input type="number" min={0} value={form.vagas} onChange={(e) => alterar("vagas", e.target.value)} disabled={!form.docente} />
-								<small>Compartilhadas entre os temas ativos do docente. Cada convite de orientação aceito diminui 1; com 0, ele atende por demanda e decide em cada convite.</small>
+								<small>Total do docente no TCC I. Cada convite de orientação aceito diminui 1; com 0, ele atende por demanda e decide em cada convite.</small>
+							</label>
+							<label>
+								<span>Vagas da área (opcional)</span>
+								<Input
+									type="number"
+									min={0}
+									value={form.vagasArea}
+									placeholder="Vazio: segue o geral"
+									onChange={(e) => alterar("vagasArea", e.target.value)}
+									disabled={!form.docente || !form.area}
+									error={lerVagasOpcional(form.vagasArea) === undefined}
+								/>
+								<small>Vale para todos os temas desta área do docente.</small>
+							</label>
+							<label>
+								<span>Vagas deste tema (opcional)</span>
+								<Input
+									type="number"
+									min={0}
+									value={form.vagasTema}
+									placeholder="Vazio: segue a área ou o geral"
+									onChange={(e) => alterar("vagasTema", e.target.value)}
+									disabled={!form.docente}
+									error={lerVagasOpcional(form.vagasTema) === undefined}
+								/>
+								<small>Vale o menor entre tema, área e geral; o aceite de um convite com este tema desconta dos três.</small>
 							</label>
 						</div>
 					</section>

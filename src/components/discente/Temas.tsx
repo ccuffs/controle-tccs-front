@@ -4,6 +4,7 @@ import { useTccDiscente } from "../../hooks/useTccDiscente";
 import axiosInstance from "../../auth/axios";
 import orientacaoService from "../../services/orientacao-service";
 import type { Convite } from "../../types/convite";
+import type { TemaSugerido } from "../../types/tema-tcc";
 import type { TrabalhoConclusao } from "../../types/trabalho-conclusao";
 import { getErrorMessage } from "../../utils/apiError";
 import ConviteOrientadorModal from "../modulo-dicente/ConviteOrientadorModal";
@@ -17,6 +18,7 @@ export default function TemasDisponiveis() {
 	usePeriodoUnico();
 	const [convites, setConvites] = useState<Convite[]>([]);
 	const [convidar, setConvidar] = useState<string | null>(null);
+	const [temaConvite, setTemaConvite] = useState<TemaSugerido | null>(null);
 	/** Orientador cadastrado no TCC (inclusive sem convite, ex.: registrado pela coordenação). */
 	const [orientadorRegistrado, setOrientadorRegistrado] = useState<string | null>(null);
 
@@ -75,7 +77,10 @@ export default function TemasDisponiveis() {
 			<CatalogoTemas
 				idCurso={tcc?.id_curso ?? null}
 				bloqueado={Boolean(orientador) || Boolean(conviteOrientacao) || !tcc || Boolean(consulta)}
-				onConvidar={setConvidar}
+				onConvidar={(codigo, tema) => {
+					setTemaConvite(tema);
+					setConvidar(codigo);
+				}}
 			/>
 			{tcc && (
 				<ConviteOrientadorModal
@@ -85,6 +90,7 @@ export default function TemasDisponiveis() {
 					idCurso={tcc.id_curso}
 					fase={tcc.fase}
 					orientadorInicial={convidar ?? undefined}
+					temaInicial={temaConvite}
 					onConviteEnviado={() => {
 						setConvidar(null);
 						notificar("Convite enviado.");

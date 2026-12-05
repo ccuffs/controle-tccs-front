@@ -2,6 +2,7 @@ import type { Convite } from "../../../types/convite";
 import { dataBr, fraseConviteRecusado } from "../../../utils/formatos";
 import { Avatar, Button, Icon, PlainButton, StatusChip } from "../../ui";
 import CatalogoTemas from "../CatalogoTemas";
+import type { TemaSugerido } from "../../../types/tema-tcc";
 
 /** Orientador cadastrado no TCC sem convite (ex.: TCCs importados ou orientação registrada pela coordenação). */
 export interface OrientacaoRegistrada {
@@ -16,7 +17,7 @@ interface EtapaEscolherOrientadorProps {
 	/** Tema já informado no TCC (mostrado depois do aceite). */
 	tema?: string;
 	/** Abre o diálogo de convite; com código, o docente já vem selecionado. */
-	onConvidar: (codigoDocente?: string) => void;
+	onConvidar: (codigoDocente?: string, tema?: TemaSugerido) => void;
 	onVerConvite: () => void;
 	/** Consulta da equipe: só a situação do convite, sem catálogo nem botões. */
 	somenteLeitura?: boolean;
@@ -138,7 +139,7 @@ export default function EtapaEscolherOrientador({
 					</span>
 				</div>
 			)}
-			<CatalogoTemas idCurso={idCurso} onConvidar={(codigo) => onConvidar(codigo)} />
+			<CatalogoTemas idCurso={idCurso} onConvidar={(codigo, temaEscolhido) => onConvidar(codigo, temaEscolhido)} />
 			<div className="alternative-action">
 				<span>O docente que você procura não tem tema cadastrado?</span>
 				<Button variant="secondary" icon="send" onClick={() => onConvidar()}>

@@ -4,10 +4,12 @@ import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import { useListaLocal } from "../../hooks/useListaLocal";
 import { useModoExibicao } from "../../hooks/useModoExibicao";
 import { rotuloPeriodo, usePeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
-import temasTccService from "../../services/temas-tcc-service";
+import temasTccService, { type VagasDetalhadas } from "../../services/temas-tcc-service";
 import type { OrientadorCurso } from "../../types/curso";
 import type { AreaTcc, TemaTcc } from "../../types/tema-tcc";
 import { getErrorMessage } from "../../utils/apiError";
+import { campoVagas, lerVagasOpcional, origemVagas, textoVagas, vagasDoTema } from "../../utils/vagas";
+import { VagasPorAreaTema } from "./VagasPorAreaTema";
 import {
 	Button,
 	Card,
@@ -37,6 +39,8 @@ interface Formulario {
 	area: string;
 	novaArea: string;
 	descricao: string;
+	/** Limite próprio do tema no período ("" = segue a área ou o geral). */
+	vagas: string;
 }
 
 const MODOS = ["agrupado", "lista"] as const;
@@ -82,6 +86,7 @@ export default function MeusTemas() {
 	const [remover, setRemover] = useState<TemaTcc | null>(null);
 	const [ocupado, setOcupado] = useState(false);
 	const [modo, alterarModo] = useModoExibicao("meus_temas_modo", "agrupado", MODOS);
+	const [detalhe, setDetalhe] = useState(false);
 
 	useEffect(() => {
 		if (!codigo) return;
@@ -116,6 +121,9 @@ export default function MeusTemas() {
 	}, [codigo, curso, periodoEfetivo?.ano, periodoEfetivo?.semestre, recarregar, notificar]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const ocupadas = temas[0]?.vagasOcupadas ?? 0;
+	const geral = temas[0]?.vagasOferta ?? 0;
+	const limitesProprios =
+		temas.filter((t) => t.vagasTema != null).length + new Set(temas.filter((t) => t.vagasArea != null).map((t) => t.id_area_tcc)).size;
 
 	const grupos = useMemo(() => agruparPorArea(temas), [temas]);
 	const { visiveis: gruposVisiveis, pagina, setPagina } = useListaLocal(grupos, () => true, [grupos], AREAS_POR_PAGINA);
@@ -130,6 +138,25 @@ export default function MeusTemas() {
 		try {
 			await temasTccService.atualizarVagasOferta(codigo, Number(curso), n, periodoEfetivo);
 			notificar("Vagas atualizadas.");
+			setRecarregar((x) => x + 1);
+		} catch (e) {
+			notificar(getErrorMessage(e, "Não foi possível salvar as vagas."), "error");
+		} finally {
+			setOcupado(false);
+		}
+	};
+
+	const salvarDetalhe = async (dados: VagasDetalhadas) => {
+		if (!codigo) return;
+		if (!dados.areas?.length && !dados.temas?.length) {
+			setDetalhe(false);
+			return;
+		}
+		setOcupado(true);
+		try {
+			await temasTccService.atualizarVagasOferta(codigo, Number(curso), dados, periodoEfetivo);
+			notificar("Vagas por área e tema atualizadas.");
+			setDetalhe(false);
 			setRecarregar((x) => x + 1);
 		} catch (e) {
 			notificar(getErrorMessage(e, "Não foi possível salvar as vagas."), "error");
@@ -155,13 +182,28 @@ export default function MeusTemas() {
 			notificar("Escolha a área e descreva o tema.", "error");
 			return;
 		}
+		const vagasTema = lerVagasOpcional(form.vagas);
+		if (vagasTema === undefined) {
+			notificar("Vagas do tema: informe um número inteiro (0 ou mais) ou deixe vazio.", "error");
+			return;
+		}
 		setOcupado(true);
 		try {
 			const idArea = criandoArea ? await temasTccService.criarAreaERetornarId(form.novaArea.trim(), codigo) : Number(form.area);
 			const original = temas.find((t) => t.id === form.id);
 			const dados = { descricao: form.descricao.trim(), id_area_tcc: idArea, codigo_docente: codigo, ativo: original?.ativo ?? true };
+			let idTema = form.id;
 			if (form.id) await temasTccService.editarTemaCompleto(form.id, dados);
-			else await temasTccService.criarTemaCompleto(dados);
+			else idTema = (await temasTccService.criarTemaCompleto(dados))?.id ?? null;
+			// Limite próprio do tema no período: só grava se mudou (vazio apaga).
+			if (idTema && vagasTema !== (original?.vagasTema ?? null)) {
+				await temasTccService.atualizarVagasOferta(
+					codigo,
+					Number(curso),
+					{ temas: [{ id_tema_tcc: idTema, vagas: vagasTema }] },
+					periodoEfetivo,
+				);
+			}
 			notificar(form.id ? "Tema atualizado." : "Tema criado.");
 			setForm(null);
 			setRecarregar((x) => x + 1);
@@ -187,8 +229,9 @@ export default function MeusTemas() {
 		}
 	};
 
-	const abrirEdicao = (t: TemaTcc) => setForm({ id: t.id, area: String(t.id_area_tcc), novaArea: "", descricao: t.descricao });
-	const abrirNovo = () => setForm({ id: null, area: areas[0] ? String(areas[0].id) : "", novaArea: "", descricao: "" });
+	const abrirEdicao = (t: TemaTcc) =>
+		setForm({ id: t.id, area: String(t.id_area_tcc), novaArea: "", descricao: t.descricao, vagas: campoVagas(t.vagasTema) });
+	const abrirNovo = () => setForm({ id: null, area: areas[0] ? String(areas[0].id) : "", novaArea: "", descricao: "", vagas: "" });
 
 	const colunasAgrupadas: GroupedTableColumn<TemaTcc, string, null>[] = [
 		{
@@ -198,10 +241,14 @@ export default function MeusTemas() {
 			width: 240,
 			render: (g) => {
 				const total = g.subgroups.reduce((n, s) => n + s.rows.length, 0);
+				const vagasArea = g.subgroups[0]?.rows[0]?.vagasArea;
 				return (
 					<div className="grupo-area">
 						<StatusChip type="info">{g.data}</StatusChip>
-						<span className="grupo-resumo">{plural(total, "tema", "temas")}</span>
+						<span className="grupo-resumo">
+							{plural(total, "tema", "temas")}
+							{vagasArea != null && ` · área: ${textoVagas(vagasArea)}`}
+						</span>
 					</div>
 				);
 			},
@@ -215,6 +262,18 @@ export default function MeusTemas() {
 				<>
 					{t.descricao}
 					{t.updatedAt && <span className="cell-subtitle">{atualizadoEm(t.updatedAt)}</span>}
+				</>
+			),
+		},
+		{
+			key: "vagas",
+			header: "Vagas",
+			level: "row",
+			width: 120,
+			render: (t) => (
+				<>
+					{textoVagas(vagasDoTema(t))}
+					<span className="vagas-origem">{origemVagas(t)}</span>
 				</>
 			),
 		},
@@ -283,16 +342,21 @@ export default function MeusTemas() {
 					<span className="eyebrow">OFERTA DO DOCENTE</span>
 					<h2>Vagas neste curso em {rotuloPeriodo(periodoEfetivo)}</h2>
 					<p>
-						Vagas restantes, compartilhadas entre todos os seus temas ativos: cada convite de orientação aceito diminui 1. Com 0, você
-						atende por demanda, continua recebendo convites e decide em cada um. {ocupadas} {ocupadas === 1 ? "orientando" : "orientandos"} no
-						período.
+						Total de vagas restantes do docente (TCC I); áreas e temas podem ter limite próprio. Cada convite de orientação aceito diminui 1
+						do geral e, se tiver tema, do tema e da área dele. Com 0, você atende por demanda, continua recebendo convites e decide em cada
+						um. {ocupadas} {ocupadas === 1 ? "orientando" : "orientandos"} no período.
 					</p>
 				</div>
-				<div className="vacancy-editor">
-					<Input type="number" min={0} value={vagas} onChange={(e) => setVagas(e.target.value)} aria-label="Vagas" />
-					<span>{Number(vagas) === 0 ? "vagas · por demanda" : Number(vagas) === 1 ? "vaga restante" : "vagas restantes"}</span>
-					<Button variant="secondary" icon="save" onClick={salvarVagas} disabled={ocupado}>
-						Salvar
+				<div className="offer-card-actions">
+					<div className="vacancy-editor">
+						<Input type="number" min={0} value={vagas} onChange={(e) => setVagas(e.target.value)} aria-label="Vagas" />
+						<span>{Number(vagas) === 0 ? "vagas · por demanda" : Number(vagas) === 1 ? "vaga restante" : "vagas restantes"}</span>
+						<Button variant="secondary" icon="save" onClick={salvarVagas} disabled={ocupado}>
+							Salvar
+						</Button>
+					</div>
+					<Button variant="secondary" icon="tune" onClick={() => setDetalhe(true)} disabled={!curso || temas.length === 0}>
+						Vagas por área e tema{limitesProprios > 0 ? ` (${limitesProprios})` : ""}
 					</Button>
 				</div>
 			</Surface>
@@ -393,6 +457,18 @@ export default function MeusTemas() {
 							</label>
 						)}
 						<label>
+							<span>Vagas deste tema em {rotuloPeriodo(periodoEfetivo)} (opcional)</span>
+							<Input
+								type="number"
+								min={0}
+								value={form.vagas}
+								placeholder="Vazio: segue a área ou o geral"
+								onChange={(e) => setForm({ ...form, vagas: e.target.value })}
+								error={lerVagasOpcional(form.vagas) === undefined}
+								helperText="Limite próprio do tema; vale o menor entre tema, área e geral. 0 = por demanda."
+							/>
+						</label>
+						<label>
 							<span>Descrição</span>
 							<Textarea
 								rows={6}
@@ -407,6 +483,16 @@ export default function MeusTemas() {
 					</div>
 				)}
 			</ModalDialog>
+
+			<VagasPorAreaTema
+				open={detalhe}
+				onClose={() => setDetalhe(false)}
+				temas={temas}
+				geral={geral}
+				periodo={rotuloPeriodo(periodoEfetivo)}
+				ocupado={ocupado}
+				onSalvar={salvarDetalhe}
+			/>
 
 			<ConfirmDialog
 				open={Boolean(remover)}

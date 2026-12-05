@@ -6,6 +6,9 @@ import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { useNotificacoes } from "../../contexts/NotificacoesContext";
 import { usePeriodo } from "../../contexts/PeriodoContext";
 import convitesService from "../../services/convites-service";
+import temasTccService from "../../services/temas-tcc-service";
+import type { TemaTcc } from "../../types/tema-tcc";
+import { textoVagas, vagasDoTema } from "../../utils/vagas";
 import type { Convite } from "../../types/convite";
 import { getErrorMessage } from "../../utils/apiError";
 import { dataBr } from "../../utils/formatos";
@@ -20,6 +23,7 @@ import {
 	PageHeader,
 	PhaseChip,
 	PlainButton,
+	Select,
 	StatusChip,
 	Surface,
 	Textarea,
@@ -75,6 +79,11 @@ export default function Convites() {
 	const [recusar, setRecusar] = useState<Convite | null>(null);
 	const [motivo, setMotivo] = useState("");
 	const [ocupado, setOcupado] = useState(false);
+	/** Aceite de orientação: o docente confirma (ou troca) o tema de onde sai a vaga. */
+	const [aceitar, setAceitar] = useState<Convite | null>(null);
+	const [temaAceite, setTemaAceite] = useState("");
+	const [meusTemas, setMeusTemas] = useState<TemaTcc[]>([]);
+	const [carregandoTemas, setCarregandoTemas] = useState(false);
 
 	useEffect(() => {
 		if (!codigo || !escolha) return;
@@ -102,10 +111,10 @@ export default function Convites() {
 	);
 	const visiveis = convites.filter((c) => (aba === "todos" ? true : aba === "pendentes" ? pendente(c) : !pendente(c)));
 
-	const responder = async (convite: Convite, aceito: boolean, mensagem?: string) => {
+	const responder = async (convite: Convite, aceito: boolean, mensagem?: string, idTema?: number | null) => {
 		setOcupado(true);
 		try {
-			await convitesService.responderConvite(convite.id_tcc, convite.codigo_docente, convite.fase, aceito, mensagem);
+			await convitesService.responderConvite(convite.id_tcc, convite.codigo_docente, convite.fase, aceito, mensagem, idTema);
 			notificar(
 				aceito
 					? convite.orientacao
@@ -115,6 +124,7 @@ export default function Convites() {
 			);
 			setDetalhe(null);
 			setRecusar(null);
+			setAceitar(null);
 			setMotivo("");
 			setRecarregar((x) => x + 1);
 			recarregarNotificacoes();
@@ -123,6 +133,27 @@ export default function Convites() {
 		} finally {
 			setOcupado(false);
 		}
+	};
+
+	/** Aceitar: convite de banca responde direto; o de orientação abre a confirmação do tema. */
+	const iniciarAceite = (c: Convite) => {
+		if (!c.orientacao) {
+			void responder(c, true);
+			return;
+		}
+		setAceitar(c);
+		setTemaAceite(c.id_tema_tcc ? String(c.id_tema_tcc) : "");
+		const tcc = c.trabalhoConclusao;
+		if (!codigo || !tcc?.id_curso) {
+			setMeusTemas([]);
+			return;
+		}
+		setCarregandoTemas(true);
+		temasTccService
+			.getTemasPorCursoOrientador(codigo, Number(tcc.id_curso), tcc.ano ? { ano: tcc.ano, semestre: tcc.semestre } : null)
+			.then((lista) => setMeusTemas(lista.filter((t) => t.ativo || t.id === c.id_tema_tcc)))
+			.catch(() => setMeusTemas([]))
+			.finally(() => setCarregandoTemas(false));
 	};
 
 	const nome = (c: Convite) => c.trabalhoConclusao?.dicente?.nome ?? c.trabalhoConclusao?.matricula ?? "Discente";
@@ -164,10 +195,16 @@ export default function Convites() {
 								<PhaseChip fase={c.fase} />
 								{!pendente(c) && <Resposta convite={c} />}
 							</div>
+							{c.orientacao && c.temaTcc && (
+								<span className="meta-line">
+									<Icon name="menu_book" size={15} />
+									Tema: {c.temaTcc.descricao}
+								</span>
+							)}
 							{c.mensagem_envio && <blockquote>“{c.mensagem_envio}”</blockquote>}
 							{pendente(c) ? (
 								<div className="invite-actions">
-									<Button icon="check" onClick={() => responder(c, true)} disabled={ocupado}>
+									<Button icon="check" onClick={() => iniciarAceite(c)} disabled={ocupado}>
 										Aceitar
 									</Button>
 									<Button variant="secondary" icon="close" onClick={() => setRecusar(c)} disabled={ocupado}>
@@ -228,7 +265,7 @@ export default function Convites() {
 							<Button variant="secondary" icon="close" onClick={() => setRecusar(detalhe)} disabled={ocupado}>
 								Recusar
 							</Button>
-							<Button icon="check" onClick={() => responder(detalhe, true)} disabled={ocupado}>
+							<Button icon="check" onClick={() => iniciarAceite(detalhe)} disabled={ocupado}>
 								Aceitar convite
 							</Button>
 						</>
@@ -256,6 +293,14 @@ export default function Convites() {
 								</div>
 							</div>
 						)}
+						{detalhe.orientacao && detalhe.temaTcc && (
+							<div className="orientation-content-preview">
+								<div>
+									<span>{pendente(detalhe) ? "TEMA ESCOLHIDO PELO DISCENTE" : "TEMA"}</span>
+									<strong>{detalhe.temaTcc.descricao}</strong>
+								</div>
+							</div>
+						)}
 						<div className="invite-detail-message" style={{ marginTop: 14 }}>
 							<span>MENSAGEM DO DISCENTE</span>
 							<p>“{detalhe.mensagem_envio || "Sem mensagem."}”</p>
@@ -273,6 +318,39 @@ export default function Convites() {
 					</>
 				)}
 			</ModalDialog>
+
+			<ConfirmDialog
+				open={Boolean(aceitar)}
+				title="Aceitar orientação"
+				description={aceitar ? `Aceitar orientar ${nome(aceitar)}?` : ""}
+				confirmLabel="Aceitar"
+				danger={false}
+				busy={ocupado || carregandoTemas}
+				onConfirm={() => aceitar && responder(aceitar, true, undefined, temaAceite ? Number(temaAceite) : null)}
+				onClose={() => setAceitar(null)}
+			>
+				<label className="textarea-label">
+					<span>Tema da orientação</span>
+					<Select value={temaAceite} onChange={(e) => setTemaAceite(e.target.value)} disabled={carregandoTemas}>
+						<option value="">Sem tema (desconta só das vagas gerais)</option>
+						{/* Enquanto os temas carregam, o sugerido já fica como opção (o Select exige o valor na lista). */}
+						{aceitar?.temaTcc && !meusTemas.some((t) => t.id === aceitar.temaTcc?.id) && (
+							<option value={String(aceitar.temaTcc.id)}>{aceitar.temaTcc.descricao}</option>
+						)}
+						{meusTemas.map((t) => (
+							<option key={t.id} value={String(t.id)}>
+								{`${t.descricao} · ${t.areaTcc?.descricao ?? "—"} · ${textoVagas(vagasDoTema(t))}`}
+							</option>
+						))}
+					</Select>
+					<small>
+						{aceitar?.temaTcc ? "O discente escolheu um tema; você pode trocar. " : ""}
+						{Number(aceitar?.trabalhoConclusao?.fase ?? aceitar?.fase) === 1
+							? "No TCC I, o aceite desconta 1 vaga do tema, da área dele e do geral."
+							: "No TCC II o aceite não desconta vagas."}
+					</small>
+				</label>
+			</ConfirmDialog>
 
 			<ConfirmDialog
 				open={Boolean(recusar)}

@@ -10,14 +10,15 @@ type InputProps = Omit<TextFieldProps, "variant" | "size"> & {
 	step?: number | string;
 };
 
-/** Campo de texto do design (TextField pequeno, contornado). */
-export function Input({ readOnly, inputMode, maxLength, min, max, step, slotProps, ...rest }: InputProps) {
+/** Campo de texto do design (TextField pequeno, contornado). O aria-label vai para o próprio campo
+ * (no TextField ele ficaria na div externa e o leitor de tela não o anunciaria no input). */
+export function Input({ readOnly, inputMode, maxLength, min, max, step, slotProps, "aria-label": ariaLabel, ...rest }: InputProps) {
 	return (
 		<TextField
 			{...rest}
 			size="small"
 			variant="outlined"
-			slotProps={{ ...slotProps, htmlInput: { readOnly, inputMode, maxLength, min, max, step } }}
+			slotProps={{ ...slotProps, htmlInput: { readOnly, inputMode, maxLength, min, max, step, "aria-label": ariaLabel } }}
 		/>
 	);
 }
