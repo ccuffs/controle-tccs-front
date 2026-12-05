@@ -36,7 +36,13 @@ export function GraficoEtapas({ itens, comFase }: { itens: EtapaFaseItem[]; comF
 
 /** Linhas "Convites no período" (Orientação × Banca, por mês). `somenteBanca` mostra só a linha de banca (perfil Banca). */
 export function GraficoConvites({ pontos, somenteBanca = false }: { pontos: ConvitesMesPonto[]; somenteBanca?: boolean }) {
-	const dados = pontos.map((p) => ({ month: mesCurto(p.mes), orientacao: p.orientacao, banca: p.banca }));
+	// Período que atravessa a virada do ano (ex.: 2020/1, de março a janeiro): o eixo mostra o ano ("Jan/21").
+	const viraAno = new Set(pontos.map((p) => p.mes.slice(0, 4))).size > 1;
+	const dados = pontos.map((p) => ({
+		month: viraAno ? `${mesCurto(p.mes)}/${p.mes.slice(2, 4)}` : mesCurto(p.mes),
+		orientacao: p.orientacao,
+		banca: p.banca,
+	}));
 	return (
 		<>
 			<div className="legend">
