@@ -145,9 +145,18 @@ export default function CalendarioSemestre() {
 		const chave = { ano: periodoEfetivo.ano, semestre: periodoEfetivo.semestre, id_curso: linha.id_curso, fase: linha.fase };
 		setOcupado(true);
 		try {
-			if (acao === "abrir") await abrirOferta(chave);
-			else await fecharOferta(chave);
-			notificar(acao === "abrir" ? "Oferta aberta." : "Oferta fechada.");
+			if (acao === "abrir") {
+				const { vagasCopiadas: v } = await abrirOferta(chave);
+				const total = v ? v.docentes + v.areas + v.temas : 0;
+				notificar(
+					v && total > 0
+						? `Oferta aberta. Vagas de ${v.de} copiadas: ${v.docentes} ${v.docentes === 1 ? "docente" : "docentes"}, ${v.areas} ${v.areas === 1 ? "área" : "áreas"}, ${v.temas} ${v.temas === 1 ? "tema" : "temas"}.`
+						: "Oferta aberta.",
+				);
+			} else {
+				await fecharOferta(chave);
+				notificar("Oferta fechada.");
+			}
 			setConfirmar(null);
 			recarregar();
 		} catch (e) {
@@ -332,8 +341,16 @@ export default function CalendarioSemestre() {
 					!confirmar
 						? ""
 						: confirmar.acao === "fechar"
-							? `Fechar a oferta de ${faseTexto(confirmar.linha.fase)} de ${confirmar.linha.nomeCurso} em ${rotulo}? As datas de defesa e os prazos dela também serão removidos. Só é possível fechar ofertas sem TCCs, docentes ofertados e disponibilidades de banca.`
-							: `Abrir a oferta de ${faseTexto(confirmar.linha.fase)} de ${confirmar.linha.nomeCurso} em ${rotulo}? Os discentes do curso passam a poder iniciar o TCC nesta fase e período.`
+							? `Fechar a oferta de ${faseTexto(confirmar.linha.fase)} de ${confirmar.linha.nomeCurso} em ${rotulo}? As datas de defesa e os prazos dela também serão removidos.${
+									(confirmar.linha.oferta?.vagasCadastradas ?? 0) > 0
+										? confirmar.linha.oferta?.vagasCadastradas === 1
+											? " O registro de vagas de orientação cadastrado também será apagado."
+											: ` Os ${confirmar.linha.oferta?.vagasCadastradas} registros de vagas de orientação (geral, áreas e temas) também serão apagados.`
+										: ""
+								} Só é possível fechar ofertas sem TCCs e sem disponibilidades de banca.`
+							: `Abrir a oferta de ${faseTexto(confirmar.linha.fase)} de ${confirmar.linha.nomeCurso} em ${rotulo}? Os discentes do curso passam a poder iniciar o TCC nesta fase e período.${
+									confirmar.linha.fase === 1 ? " As vagas de orientação do período anterior (geral, áreas e temas) serão copiadas." : ""
+								}`
 				}
 				confirmLabel={confirmar?.acao === "fechar" ? "Fechar oferta" : "Abrir oferta"}
 				busy={ocupado}

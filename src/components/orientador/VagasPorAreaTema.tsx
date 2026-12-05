@@ -21,8 +21,8 @@ const chaveArea = (id: number) => `a${id}`;
 const chaveTema = (id: number) => `t${id}`;
 
 /**
- * Limites opcionais de vagas por área e por tema (abaixo do geral do docente). Campo vazio = segue o
- * nível de cima; vale o menor dos níveis e 0 = por demanda.
+ * Vagas opcionais por área e por tema (sobre o geral do docente). Campo vazio = segue o
+ * nível de cima; o mais específico prevalece e 0 = por demanda.
  */
 export function VagasPorAreaTema({ open, onClose, temas, geral, periodo, ocupado, onSalvar }: Props) {
 	const areas = useMemo(() => {
@@ -71,15 +71,12 @@ export function VagasPorAreaTema({ open, onClose, temas, geral, periodo, ocupado
 		onSalvar(dados);
 	};
 
-	/** Aviso quando o limite passa do nível de cima (vale o menor). */
-	const ajuda = (n: number | null | undefined, acima: number, nomeAcima: string, vazio: string) => {
+	/** Ajuda do campo: vazio segue o nível de cima (com o valor que valerá). */
+	const ajuda = (n: number | null | undefined, acima: number, vazio: string) => {
 		if (n === undefined) return "Informe um número inteiro (0 ou mais) ou deixe vazio.";
 		if (n === null) return `Vazio: ${vazio} (${textoVagas(acima)}).`;
-		if (n > acima) return `Acima ${nomeAcima} (${acima}): valem ${textoVagas(acima)}.`;
 		return n === 0 ? "Por demanda." : "";
 	};
-
-	const algumLimite = Object.keys(valores).some((k) => (valor(k) ?? 0) > 0);
 
 	return (
 		<ModalDialog
@@ -87,7 +84,7 @@ export function VagasPorAreaTema({ open, onClose, temas, geral, periodo, ocupado
 			onClose={onClose}
 			icon="tune"
 			title="Vagas por área e tema"
-			description={`Limites opcionais em ${periodo}, dentro das ${textoVagas(geral)} gerais. Cada convite aceito desconta 1 do tema escolhido, da área dele e do geral; vale sempre o menor número.`}
+			description={`Números opcionais em ${periodo}: o do tema vale sobre o da área, e o da área sobre o geral (${textoVagas(geral)}). Cada convite aceito desconta 1 do tema escolhido, da área dele e do geral.`}
 			actions={
 				<>
 					<Button variant="secondary" onClick={onClose} disabled={ocupado}>
@@ -100,15 +97,10 @@ export function VagasPorAreaTema({ open, onClose, temas, geral, periodo, ocupado
 			}
 		>
 			<div className="vagas-detalhe">
-				{geral === 0 && algumLimite && (
-					<p className="vagas-detalhe-aviso" role="status">
-						O geral está em 0 (por demanda): os limites por área e tema só valem até o geral. Aumente o geral na oferta do docente.
-					</p>
-				)}
 				{areas.length === 0 && <p className="vagas-detalhe-vazio">Cadastre temas para definir vagas por área e tema.</p>}
 				{areas.map((a) => {
 					const nArea = valor(chaveArea(a.id));
-					const tetoArea = Math.min(geral, nArea ?? Infinity);
+					const daArea = nArea ?? geral;
 					return (
 						<section key={a.id} className="vagas-detalhe-area">
 							<div className="vagas-detalhe-linha">
@@ -121,7 +113,7 @@ export function VagasPorAreaTema({ open, onClose, temas, geral, periodo, ocupado
 									onChange={(e) => setValores((v) => ({ ...v, [chaveArea(a.id)]: e.target.value }))}
 									aria-label={`Vagas da área ${a.descricao}`}
 									error={nArea === undefined}
-									helperText={ajuda(nArea, geral, "do geral", "segue o geral")}
+									helperText={ajuda(nArea, geral, "segue o geral")}
 								/>
 							</div>
 							{a.temas.map((t) => {
@@ -140,12 +132,7 @@ export function VagasPorAreaTema({ open, onClose, temas, geral, periodo, ocupado
 											onChange={(e) => setValores((v) => ({ ...v, [chaveTema(t.id)]: e.target.value }))}
 											aria-label={`Vagas do tema ${t.descricao}`}
 											error={nTema === undefined}
-											helperText={ajuda(
-												nTema,
-												tetoArea,
-												nArea != null ? "da área" : "do geral",
-												nArea != null ? "segue a área" : "segue o geral",
-											)}
+											helperText={ajuda(nTema, daArea, nArea != null ? "segue a área" : "segue o geral")}
 										/>
 									</div>
 								);

@@ -342,7 +342,7 @@ export default function MeusTemas() {
 					<span className="eyebrow">OFERTA DO DOCENTE</span>
 					<h2>Vagas neste curso em {rotuloPeriodo(periodoEfetivo)}</h2>
 					<p>
-						Total de vagas restantes do docente (TCC I); áreas e temas podem ter limite próprio. Cada convite de orientação aceito diminui 1
+						Vagas restantes do docente (TCC I), usadas pelos temas e áreas sem número próprio. Cada convite de orientação aceito diminui 1
 						do geral e, se tiver tema, do tema e da área dele. Com 0, você atende por demanda, continua recebendo convites e decide em cada
 						um. {ocupadas} {ocupadas === 1 ? "orientando" : "orientandos"} no período.
 					</p>
@@ -465,7 +465,7 @@ export default function MeusTemas() {
 								placeholder="Vazio: segue a área ou o geral"
 								onChange={(e) => setForm({ ...form, vagas: e.target.value })}
 								error={lerVagasOpcional(form.vagas) === undefined}
-								helperText="Limite próprio do tema; vale o menor entre tema, área e geral. 0 = por demanda."
+								helperText="Número próprio do tema; prevalece sobre o da área e o geral. 0 = por demanda."
 							/>
 						</label>
 						<label>

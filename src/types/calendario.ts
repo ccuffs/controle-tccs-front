@@ -14,6 +14,8 @@ export interface OfertaTcc {
 	id_curso: number;
 	fase: number;
 	curso?: { id: number; nome: string | null; codigo: number | string | null };
+	/** TCC I: registros de vagas de orientação (geral, áreas e temas), apagados junto ao fechar. */
+	vagasCadastradas?: number;
 }
 
 /** Janela (período) de defesas da oferta (`/datas-defesa`). */

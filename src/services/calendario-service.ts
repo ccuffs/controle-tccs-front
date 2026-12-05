@@ -35,8 +35,19 @@ export function listarOfertas(params: { ano: number; semestre: number; id_curso?
 	);
 }
 
-export function abrirOferta(chave: Chave): Promise<unknown> {
-	return chamar(() => axiosInstance.post("/ofertas-tcc", chave), "Não foi possível abrir a oferta");
+/** Vagas copiadas do período anterior ao abrir a oferta de TCC I. */
+export interface VagasCopiadas {
+	docentes: number;
+	areas: number;
+	temas: number;
+	de: string;
+}
+
+export function abrirOferta(chave: Chave): Promise<{ vagasCopiadas?: VagasCopiadas }> {
+	return chamar(
+		async () => (await axiosInstance.post<{ vagasCopiadas?: VagasCopiadas }>("/ofertas-tcc", chave)) ?? {},
+		"Não foi possível abrir a oferta",
+	);
 }
 
 export function fecharOferta(chave: Chave): Promise<unknown> {

@@ -597,7 +597,7 @@ export default function Temas() {
 							<label>
 								<span>Vagas restantes do docente em {rotuloPeriodo(periodoEfetivo)}</span>
 								<Input type="number" min={0} value={form.vagas} onChange={(e) => alterar("vagas", e.target.value)} disabled={!form.docente} />
-								<small>Total do docente no TCC I. Cada convite de orientação aceito diminui 1; com 0, ele atende por demanda e decide em cada convite.</small>
+								<small>Vale para temas e áreas sem número próprio (TCC I). Cada convite de orientação aceito diminui 1; com 0, ele atende por demanda e decide em cada convite.</small>
 							</label>
 							<label>
 								<span>Vagas da área (opcional)</span>
@@ -610,7 +610,7 @@ export default function Temas() {
 									disabled={!form.docente || !form.area}
 									error={lerVagasOpcional(form.vagasArea) === undefined}
 								/>
-								<small>Vale para todos os temas desta área do docente.</small>
+								<small>Vale para os temas desta área sem número próprio; prevalece sobre o geral.</small>
 							</label>
 							<label>
 								<span>Vagas deste tema (opcional)</span>
@@ -623,7 +623,7 @@ export default function Temas() {
 									disabled={!form.docente}
 									error={lerVagasOpcional(form.vagasTema) === undefined}
 								/>
-								<small>Vale o menor entre tema, área e geral; o aceite de um convite com este tema desconta dos três.</small>
+								<small>O número do tema prevalece sobre o da área e o geral; o aceite de um convite com este tema desconta dos três.</small>
 							</label>
 						</div>
 					</section>

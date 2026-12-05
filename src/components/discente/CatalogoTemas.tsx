@@ -94,7 +94,7 @@ export default function CatalogoTemas({ idCurso, bloqueado = false, onConvidar }
 			</Surface>
 			<div className="theme-grid">
 				{visiveis.map((t) => {
-					// Vagas restantes do tema: o menor entre tema, área e geral do docente (cada convite aceito
+					// Vagas restantes do tema: o nível mais específico (tema, área ou geral do docente) (cada convite aceito
 					// diminui 1); com 0, o docente atende por demanda e decide em cada convite.
 					const livres = vagasDoTema(t);
 					const porDemanda = livres === 0;
