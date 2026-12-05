@@ -1,17 +1,24 @@
 import axiosInstance from "../auth/axios";
 import { getErrorMessage } from "../utils/apiError";
+import type { PrazosJornada } from "../types/calendario";
 import type { TrabalhoConclusao } from "../types/trabalho-conclusao";
 
-// GET - Buscar trabalho de conclusão por discente (mais recente, qualquer semestre)
+/** 404 de uma API anterior à resposta "200 sem corpo" para quem ainda não tem TCC. */
+const ehNaoEncontrado = (error: unknown) =>
+	(error as { response?: { status?: number } })?.response?.status === 404;
+
+// GET - Buscar trabalho de conclusão por discente (mais recente, qualquer semestre).
+// Sem TCC, a API responde 200 sem corpo: devolve null.
 export async function getTrabalhoConclusaoByDiscente(
 	matricula: string,
-): Promise<TrabalhoConclusao> {
+): Promise<TrabalhoConclusao | null> {
 	try {
-		const response = await axiosInstance.get<TrabalhoConclusao>(
+		const response = await axiosInstance.get<TrabalhoConclusao | "">(
 			`/trabalho-conclusao/discente/${matricula}`,
 		);
-		return response;
+		return response || null;
 	} catch (error) {
+		if (ehNaoEncontrado(error)) return null;
 		console.error("Erro ao buscar trabalho de conclusão:", error);
 		throw new Error(
 			getErrorMessage(error, "Erro ao buscar trabalho de conclusão"),
@@ -19,21 +26,17 @@ export async function getTrabalhoConclusaoByDiscente(
 	}
 }
 
-// GET - Buscar trabalho de conclusão do discente na oferta/semestre atual
+// GET - Buscar trabalho de conclusão do discente na oferta/semestre atual (null se não houver)
 export async function getTrabalhoConclusaoByDiscenteOfertaAtual(
 	matricula: string,
 ): Promise<TrabalhoConclusao | null> {
 	try {
-		const response = await axiosInstance.get<TrabalhoConclusao>(
+		const response = await axiosInstance.get<TrabalhoConclusao | "">(
 			`/trabalho-conclusao/discente/${matricula}/oferta-atual`,
 		);
-		return response;
+		return response || null;
 	} catch (error: unknown) {
-		const status =
-			(error as { response?: { status?: number } })?.response?.status;
-		if (status === 404) {
-			return null;
-		}
+		if (ehNaoEncontrado(error)) return null;
 		console.error(
 			"Erro ao buscar trabalho de conclusão da oferta atual:",
 			error,
@@ -47,10 +50,49 @@ export async function getTrabalhoConclusaoByDiscenteOfertaAtual(
 	}
 }
 
+// GET - TCCs do próprio discente num período (a API restringe à matrícula de quem pede),
+// com orientações e defesas (banca, datas e notas).
+export async function getMeusTrabalhosNoPeriodo(periodo: {
+	ano: number;
+	semestre: number;
+}): Promise<TrabalhoConclusao[]> {
+	try {
+		const response = await axiosInstance.get<{ trabalhos?: TrabalhoConclusao[] }>(
+			`/trabalho-conclusao?ano=${periodo.ano}&semestre=${periodo.semestre}`,
+		);
+		return response.trabalhos || [];
+	} catch (error) {
+		console.error("Erro ao buscar trabalhos de conclusão do período:", error);
+		throw new Error(
+			getErrorMessage(error, "Erro ao buscar o TCC do período"),
+		);
+	}
+}
+
+// GET - Todos os TCCs do próprio discente (a API restringe à matrícula de quem pede)
+export async function getMeusTrabalhos(): Promise<TrabalhoConclusao[]> {
+	try {
+		const response = await axiosInstance.get<{ trabalhos?: TrabalhoConclusao[] }>("/trabalho-conclusao");
+		return response.trabalhos || [];
+	} catch (error) {
+		throw new Error(getErrorMessage(error, "Erro ao buscar seus TCCs"));
+	}
+}
+
 // Exportação padrão
 const trabalhoConclusaoService = {
 	getTrabalhoConclusaoByDiscente,
 	getTrabalhoConclusaoByDiscenteOfertaAtual,
+	getMeusTrabalhosNoPeriodo,
+	getMeusTrabalhos,
 };
 
 export default trabalhoConclusaoService;
+
+/**
+ * GET - Prazos da jornada do TCC: cada marco da fase com prazo, cumprimento e atraso, pela mesma
+ * regra do acompanhamento e do dashboard. Mesmo acesso de GET /trabalho-conclusao/:id.
+ */
+export async function buscarPrazosTcc(id: number): Promise<PrazosJornada> {
+	return axiosInstance.get<PrazosJornada>(`/trabalho-conclusao/${id}/prazos`);
+}

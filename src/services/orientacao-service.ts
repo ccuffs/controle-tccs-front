@@ -270,13 +270,19 @@ export async function criarOrientacao(data: unknown): Promise<unknown> {
 }
 
 // POST - Gerenciar banca de defesa
-export async function gerenciarBancaDefesa(payload: unknown): Promise<unknown> {
+/** Resposta de POST /defesas/gerenciar-banca (`aviso`: data fora do período de defesas). */
+export interface RespostaGerenciarBanca {
+	message?: string;
+	aviso?: string;
+}
+
+export async function gerenciarBancaDefesa(payload: unknown): Promise<RespostaGerenciarBanca> {
 	try {
-		const response = await axiosInstance.post<{ data: unknown }>(
+		// O interceptor do axios já devolve o corpo da resposta.
+		return await axiosInstance.post<RespostaGerenciarBanca>(
 			"/defesas/gerenciar-banca",
 			payload,
 		);
-		return response.data;
 	} catch (error) {
 		console.error("Erro ao gerenciar banca de defesa:", error);
 		throw new Error(

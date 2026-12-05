@@ -1,4 +1,5 @@
 import type { Convite } from "../types/convite";
+import { CONVITE_ENCERRADO_COORDENACAO } from "../utils/formatos";
 
 interface ValidacaoResultado {
 	valido: boolean;
@@ -99,35 +100,39 @@ export function validarEnvioConvites(
 export function verificarDocenteJaConvidado(
 	codigoDocente: string,
 	convites: Convite[],
-	tipoConvite: string,
+	// Mantido na assinatura: a regra vale igual para a banca do projeto e a final.
+	_tipoConvite?: string,
 ): boolean {
-	return convites.some(
-		(convite) =>
-			convite.codigo_docente === codigoDocente &&
-			(!convite.data_feedback ||
-				convite.aceito ||
-				// Para etapa 7 (banca final), também excluir docentes que recusaram
-				(tipoConvite === "banca_trabalho" &&
-					convite.data_feedback &&
-					!convite.aceito)),
-	);
+	// Pendente, aceito ou recusado pelo docente bloqueia; o encerrado pela coordenação pode ser
+	// convidado de novo (a API reabre o mesmo convite).
+	return convites.some((convite) => convite.codigo_docente === codigoDocente && !encerradoPelaCoordenacao(convite));
+}
+
+/** Convite pendente encerrado pela coordenação (Requer atenção): não conta como recusa do docente. */
+export function encerradoPelaCoordenacao(convite: Convite): boolean {
+	return Boolean(convite.data_feedback && !convite.aceito && convite.mensagem_feedback === CONVITE_ENCERRADO_COORDENACAO);
 }
 
 /**
- * Verifica se um docente recusou o convite
+ * Verifica se um docente recusou o convite (o encerrado pela coordenação não é recusa).
  */
 export function verificarDocenteRecusou(
 	codigoDocente: string,
 	convites: Convite[],
-	tipoConvite: string,
+	_tipoConvite?: string,
 ): boolean {
 	return convites.some(
 		(convite) =>
 			convite.codigo_docente === codigoDocente &&
-			convite.data_feedback &&
+			Boolean(convite.data_feedback) &&
 			!convite.aceito &&
-			tipoConvite === "banca_trabalho",
+			!encerradoPelaCoordenacao(convite),
 	);
+}
+
+/** O último convite do docente foi encerrado pela coordenação (pode ser convidado de novo). */
+export function verificarConviteEncerrado(codigoDocente: string, convites: Convite[]): boolean {
+	return convites.some((convite) => convite.codigo_docente === codigoDocente && encerradoPelaCoordenacao(convite));
 }
 
 /**
@@ -300,6 +305,7 @@ const conviteBancaController = {
 	validarEnvioConvites,
 	verificarDocenteJaConvidado,
 	verificarDocenteRecusou,
+	verificarConviteEncerrado,
 	verificarEhOrientador,
 	processarPreSelecao,
 	prepararDadosConvite,

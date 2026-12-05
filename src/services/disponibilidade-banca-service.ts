@@ -1,7 +1,7 @@
 import axiosInstance from "../auth/axios";
 import { getErrorMessage } from "../utils/apiError";
 import type { BancaCurso, OrientadorCurso } from "../types/curso";
-import type { Defesa, GradeDisponibilidade } from "../types/defesa";
+import type { GradeDisponibilidade } from "../types/defesa";
 import type { OfertaTcc } from "../types/tema-tcc";
 
 // GET - Buscar cursos do orientador
@@ -71,22 +71,6 @@ export async function getGradeDisponibilidade(
 	}
 }
 
-// GET - Buscar defesas
-export async function getDefesas(
-	params?: Record<string, unknown>,
-): Promise<Defesa[]> {
-	try {
-		const response = await axiosInstance.get<{
-			defesas?: Defesa[];
-			data?: { defesas?: Defesa[] };
-		}>("/defesas", { params });
-		return response.defesas || response.data?.defesas || [];
-	} catch (error) {
-		console.error("Erro ao buscar defesas:", error);
-		throw new Error(getErrorMessage(error, "Erro ao buscar defesas"));
-	}
-}
-
 // DELETE - Remover disponibilidade
 export async function removerDisponibilidade(
 	ano: number | string,
@@ -134,7 +118,6 @@ const disponibilidadeBancaService = {
 	getCursosBanca,
 	getOfertasTcc,
 	getGradeDisponibilidade,
-	getDefesas,
 	removerDisponibilidade,
 	sincronizarDisponibilidades,
 };

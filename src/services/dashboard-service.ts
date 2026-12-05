@@ -3,7 +3,6 @@ import { getErrorMessage } from "../utils/apiError";
 import type { OrientadorCurso } from "../types/curso";
 import type {
 	AnoSemestre,
-	ConvitesPorPeriodoResponse,
 	ConvitesStatusResponse,
 	ItensResponse,
 	OrientadoresDefinidosResponse,
@@ -82,22 +81,6 @@ export async function getDefesasAgendadas(
 		return response;
 	} catch (error) {
 		console.error("Erro ao buscar defesas agendadas:", error);
-		throw error;
-	}
-}
-
-// GET - Buscar convites por período
-export async function getConvitesPorPeriodo(
-	params: URLSearchParams,
-): Promise<ConvitesPorPeriodoResponse> {
-	try {
-		const queryString = new URLSearchParams(params).toString();
-		const response = await axiosInstance.get<ConvitesPorPeriodoResponse>(
-			`/dashboard/convites-por-periodo?${queryString}`,
-		);
-		return response;
-	} catch (error) {
-		console.error("Erro ao buscar convites por período:", error);
 		throw error;
 	}
 }
@@ -223,7 +206,6 @@ const dashboardService = {
 	getOrientadoresDefinidos,
 	getTccPorEtapa,
 	getDefesasAgendadas,
-	getConvitesPorPeriodo,
 	getConvitesOrientacaoStatus,
 	getConvitesBancaStatus,
 	getOrientandosPorDocente,

@@ -74,11 +74,20 @@ export async function getAreasTccPorDocente(
 	}
 }
 
-// GET - Buscar temas por curso
-export async function getTemasPorCurso(idCurso: number): Promise<TemaTcc[]> {
+/** Período das vagas (docente_oferta). Sem ele, a API usa o período atual. */
+export interface PeriodoVagas {
+	ano: number;
+	semestre: number;
+}
+
+const queryPeriodo = (periodo?: PeriodoVagas | null) =>
+	periodo ? `?ano=${periodo.ano}&semestre=${periodo.semestre}` : "";
+
+// GET - Buscar temas por curso (vagas do período informado)
+export async function getTemasPorCurso(idCurso: number, periodo?: PeriodoVagas | null): Promise<TemaTcc[]> {
 	try {
 		const response = await axiosInstance.get<TemaTcc[]>(
-			`/temas-tcc/curso/${idCurso}`,
+			`/temas-tcc/curso/${idCurso}${queryPeriodo(periodo)}`,
 		);
 		return response || [];
 	} catch (error) {
@@ -91,10 +100,11 @@ export async function getTemasPorCurso(idCurso: number): Promise<TemaTcc[]> {
 export async function getTemasPorCursoOrientador(
 	codigoDocente: string,
 	idCurso: number,
+	periodo?: PeriodoVagas | null,
 ): Promise<TemaTcc[]> {
 	try {
 		const response = await axiosInstance.get<TemaTcc[]>(
-			`/temas-tcc/docente/${codigoDocente}/curso/${idCurso}`,
+			`/temas-tcc/docente/${codigoDocente}/curso/${idCurso}${queryPeriodo(periodo)}`,
 		);
 		return response || [];
 	} catch (error) {
@@ -155,11 +165,12 @@ export async function atualizarVagasOferta(
 	codigoDocente: string,
 	idCurso: number,
 	vagas: number,
+	periodo?: PeriodoVagas | null,
 ): Promise<unknown> {
 	try {
 		const response = await axiosInstance.patch<{ data: unknown }>(
 			`/temas-tcc/docente/${codigoDocente}/curso/${idCurso}/vagas`,
-			{ vagas },
+			periodo ? { vagas, ano: periodo.ano, semestre: periodo.semestre } : { vagas },
 		);
 		return response.data;
 	} catch (error) {
@@ -183,8 +194,47 @@ export async function deletarTemaTcc(id: number): Promise<unknown> {
 	}
 }
 
+export interface TemaTccCompleto {
+	descricao: string;
+	id_area_tcc: number;
+	codigo_docente: string;
+	ativo: boolean;
+}
+
+// POST - Criar tema já com status (retorna o tema criado)
+export async function criarTemaCompleto(data: TemaTccCompleto): Promise<TemaTcc> {
+	try {
+		return await axiosInstance.post<TemaTcc>("/temas-tcc", data);
+	} catch (error) {
+		throw new Error(getErrorMessage(error, "Erro ao criar tema TCC"));
+	}
+}
+
+// PUT - Atualizar todos os campos do tema
+export async function editarTemaCompleto(id: number, data: TemaTccCompleto): Promise<void> {
+	try {
+		await axiosInstance.put("/temas-tcc", { id, ...data });
+	} catch (error) {
+		throw new Error(getErrorMessage(error, "Erro ao atualizar tema TCC"));
+	}
+}
+
+/** Cria a área para o docente e devolve o id (a API não retorna o registro criado). */
+export async function criarAreaERetornarId(descricao: string, codigoDocente: string): Promise<number> {
+	await criarAreaTcc({ descricao, codigo_docente: codigoDocente });
+	const areas = await getAreasTccPorDocente(codigoDocente);
+	const criada = areas
+		.filter((a) => a.descricao.trim().toLocaleLowerCase("pt-BR") === descricao.trim().toLocaleLowerCase("pt-BR"))
+		.sort((a, b) => b.id - a.id)[0];
+	if (!criada) throw new Error("A área foi criada, mas não foi encontrada. Recarregue a página.");
+	return criada.id;
+}
+
 // Exportação padrão
 const temasTccService = {
+	criarTemaCompleto,
+	editarTemaCompleto,
+	criarAreaERetornarId,
 	getCursos,
 	getCursosOrientador,
 	getDocentesOrientadoresPorCurso,

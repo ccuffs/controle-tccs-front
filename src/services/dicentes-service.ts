@@ -1,11 +1,16 @@
 import axiosInstance from "../auth/axios";
 import { getErrorMessage } from "../utils/apiError";
 import type { Dicente } from "../types/dicente";
+import type { ResultadoUsuario } from "./usuarios-service";
 
 export interface DicentePayload {
 	matricula: string | number;
 	nome: string;
 	email: string;
+	/** ID UFFS; só é aceito enquanto o discente não tem usuário. */
+	id_usuario?: string;
+	/** Curso vinculado ao usuário (usuario_curso). A API valida como inteiro. */
+	id_curso?: number;
 }
 
 // GET - Buscar dicente por ID de usuário
@@ -37,15 +42,40 @@ export async function getDicentes(): Promise<Dicente[]> {
 }
 
 // POST - Criar novo dicente
+/** Discente com os TCCs que atendem aos filtros (quando há filtros de período/curso). */
+export interface DicenteComTccs extends Dicente {
+	trabalhosConclusao?: { id: number; ano: number; semestre: number; id_curso: number; fase: number }[];
+}
+
+// GET - Discentes com TCC no período/curso informados (sem filtros: todos os discentes)
+export async function getDicentesFiltrados(filtros: {
+	ano?: number;
+	semestre?: number;
+	desde_ano?: number;
+	desde_semestre?: number;
+	id_curso?: string;
+}): Promise<DicenteComTccs[]> {
+	const params = new URLSearchParams();
+	if (filtros.desde_ano) params.set("desde_ano", String(filtros.desde_ano));
+	if (filtros.desde_semestre) params.set("desde_semestre", String(filtros.desde_semestre));
+	if (filtros.ano) params.set("ano", String(filtros.ano));
+	if (filtros.semestre) params.set("semestre", String(filtros.semestre));
+	if (filtros.id_curso) params.set("id_curso", filtros.id_curso);
+	const query = params.toString();
+	try {
+		const response = await axiosInstance.get<{ dicentes: DicenteComTccs[] }>(`/dicentes${query ? `?${query}` : ""}`);
+		return response.dicentes || [];
+	} catch (error) {
+		console.error("Erro ao buscar dicentes:", error);
+		throw new Error(getErrorMessage(error, "Erro ao buscar discentes"));
+	}
+}
+
 export async function createDicente(
 	data: DicentePayload,
-): Promise<unknown> {
+): Promise<ResultadoUsuario> {
 	try {
-		const response = await axiosInstance.post<{ data: unknown }>(
-			"/dicentes",
-			{ formData: data },
-		);
-		return response.data;
+		return await axiosInstance.post<ResultadoUsuario>("/dicentes", { formData: data });
 	} catch (error) {
 		console.error("Erro ao criar dicente:", error);
 		throw error;
@@ -56,15 +86,32 @@ export async function createDicente(
 export async function updateDicente(
 	matricula: string,
 	data: Partial<DicentePayload>,
-): Promise<unknown> {
+): Promise<ResultadoUsuario> {
 	try {
-		const response = await axiosInstance.put<{ data: unknown }>(
-			`/dicentes/${matricula}`,
-			{ formData: data },
-		);
-		return response.data;
+		return await axiosInstance.put<ResultadoUsuario>(`/dicentes/${matricula}`, { formData: data });
 	} catch (error) {
 		console.error("Erro ao atualizar dicente:", error);
+		throw error;
+	}
+}
+
+/** TCC do período e orientação para um discente já cadastrado. */
+export interface OrientacaoDicentePayload {
+	ano: number;
+	semestre: number;
+	fase: number;
+	id_curso: number;
+	codigo_docente: string;
+}
+
+// POST - Criar TCC + orientação para o discente
+export async function criarOrientacao(matricula: string, data: OrientacaoDicentePayload): Promise<{ status?: string }> {
+	try {
+		return await axiosInstance.post<{ status?: string }>(`/dicentes/${encodeURIComponent(matricula)}/orientacao`, {
+			formData: data,
+		});
+	} catch (error) {
+		console.error("Erro ao criar orientação do dicente:", error);
 		throw error;
 	}
 }
@@ -84,11 +131,13 @@ export async function deleteDicente(matricula: string): Promise<unknown> {
 
 // Exportação padrão para manter compatibilidade
 const dicentesService = {
+	getDicentesFiltrados,
 	getDicenteByUsuario,
 	getDicentes,
 	createDicente,
 	updateDicente,
 	deleteDicente,
+	criarOrientacao,
 };
 
 export default dicentesService;

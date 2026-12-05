@@ -8,7 +8,9 @@ WORKDIR /app
 COPY package*.json yarn.lock ./
 
 # Instala dependências
-RUN yarn install --frozen-lockfile
+# Cache do yarn fora da imagem (BuildKit): se o yarn.lock mudar, só baixa os pacotes novos
+RUN --mount=type=cache,target=/usr/local/share/.cache/yarn,sharing=locked \
+	yarn install --frozen-lockfile
 
 # Copia o restante do código-fonte necessário para o build
 COPY . .
@@ -22,6 +24,9 @@ FROM nginx:alpine
 # Remove o conteúdo padrão do Nginx e copia o build gerado
 RUN rm -rf /usr/share/nginx/html/*
 COPY --from=build /app/build/client /usr/share/nginx/html
+
+# Configuração com cache longo para /assets/ (nomes com hash) e index.html sempre revalidado
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Expõe a porta padrão do Nginx
 EXPOSE 80

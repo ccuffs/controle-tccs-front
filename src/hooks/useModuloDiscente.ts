@@ -11,6 +11,7 @@ interface OfertaResumo {
 }
 
 interface TccResumo {
+	id_curso?: number;
 	ano?: number;
 	semestre?: number;
 	etapa?: number | null;
@@ -40,34 +41,37 @@ export function useModuloDiscente() {
 			let etapa = 0;
 
 			if (matricula) {
-				// Buscar a última oferta para determinar o semestre corrente
-				let oferta: OfertaResumo | null = null;
+				// O backend ordena por fase DESC, então o TCC retornado é
+				// sempre o de fase mais avançada do discente.
+				let tcc: TccResumo | null = null;
 				try {
-					oferta = await axiosInstance.get<OfertaResumo>(
-						"/ofertas-tcc/ultima",
+					tcc = await trabalhoConclusaoService.getTrabalhoConclusaoByDiscente(
+						matricula,
 					);
 				} catch {
-					// sem oferta cadastrada — etapa permanece 0
+					// nenhum TCC encontrado — etapa permanece 0
 				}
 
-				if (oferta?.ano && oferta?.semestre) {
-					// O backend ordena por fase DESC, então o TCC retornado é
-					// sempre o de fase mais avançada para o semestre corrente.
+				if (tcc) {
+					// Última oferta (até o período atual) do curso do TCC: o semestre corrente.
+					let oferta: OfertaResumo | null = null;
 					try {
-						const tcc: TccResumo | null =
-							await trabalhoConclusaoService.getTrabalhoConclusaoByDiscente(
-								matricula,
-							);
-						if (
-							tcc &&
-							tcc.ano === oferta.ano &&
-							tcc.semestre === oferta.semestre
-						) {
-							etapa =
-								moduloDiscenteController.processTccResponse(tcc);
-						}
+						oferta = await axiosInstance.get<OfertaResumo>(
+							"/ofertas-tcc/ultima",
+							tcc.id_curso
+								? { params: { id_curso: tcc.id_curso } }
+								: undefined,
+						);
 					} catch {
-						// nenhum TCC encontrado — etapa permanece 0
+						// sem oferta cadastrada — etapa permanece 0
+					}
+					if (
+						oferta?.ano &&
+						oferta?.semestre &&
+						tcc.ano === oferta.ano &&
+						tcc.semestre === oferta.semestre
+					) {
+						etapa = moduloDiscenteController.processTccResponse(tcc);
 					}
 				}
 			}

@@ -226,6 +226,8 @@ export function useConviteBanca({
 			return "Recusou convite anterior";
 		} else if (jaConvidado) {
 			return "Já convidado";
+		} else if (conviteBancaController.verificarConviteEncerrado(docente.codigo, convitesExistentes)) {
+			return "Convite encerrado pela coordenação";
 		}
 
 		return "";

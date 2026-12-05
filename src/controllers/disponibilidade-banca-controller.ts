@@ -1,18 +1,24 @@
+import type { DefesaAgenda } from "../types/dashboard";
 import type { GradeDisponibilidade } from "../types/defesa";
-
-interface DefesaLegado {
-	membro_banca: string;
-	data_defesa?: string | null;
-	fase?: number | string;
-	trabalhoConclusao?: { dicente?: { nome?: string } };
-}
+import { horarioPassou } from "../utils/prazos";
 
 interface OrientacaoComCurso {
 	curso?: unknown;
 }
 
-type Bloqueio = { tipo: "banca" | "indisp"; nomeDiscente: string | null };
-type MapaBloqueios = Map<string, Bloqueio>;
+/**
+ * Horário que o docente não pode marcar.
+ * - banca: ocupado pela defesa (horário da defesa e o seguinte, 1 hora no total);
+ * - indisp: intervalo de 30 min antes da defesa.
+ * `inicio` marca o primeiro horário da defesa, onde a grade desenha o card com os detalhes.
+ */
+export interface Bloqueio {
+	tipo: "banca" | "indisp";
+	nomeDiscente: string | null;
+	defesa?: DefesaAgenda;
+	inicio?: boolean;
+}
+export type MapaBloqueios = Map<string, Bloqueio>;
 type MapaDisponibilidades = Record<string, boolean>;
 
 interface CelulaGrid {
@@ -106,27 +112,6 @@ export function toDateKey(iso: string): { data: string; hora: string } {
 }
 
 /**
- * Formata ISO date armazenado como UTC-wall-clock para exibição em pt-BR.
- * Usa getters UTC para evitar conversão de fuso horário no navegador.
- */
-export function formatarDataDefesaUTC(
-	iso: string | null | undefined,
-): { dataStr: string; horaStr: string } {
-	if (!iso) return { dataStr: "N/A", horaStr: "N/A" };
-	const toTwo = (n: number) => String(n).padStart(2, "0");
-	const dt = new Date(iso);
-	const dia = toTwo(dt.getUTCDate());
-	const mes = toTwo(dt.getUTCMonth() + 1);
-	const ano = dt.getUTCFullYear();
-	const hh = toTwo(dt.getUTCHours());
-	const mm = toTwo(dt.getUTCMinutes());
-	return {
-		dataStr: `${dia}/${mes}/${ano}`,
-		horaStr: `${hh}:${mm}`,
-	};
-}
-
-/**
  * Adiciona minutos a um horário
  */
 export function addMinutesToTime(timeStr: string, minutesToAdd: number): string {
@@ -141,36 +126,29 @@ export function addMinutesToTime(timeStr: string, minutesToAdd: number): string 
 }
 
 /**
- * Processa defesas e cria mapa de bloqueios
+ * Cria o mapa de bloqueios a partir das defesas do docente (GET /dashboard/defesas-agendadas).
+ * Data e hora vêm em UTC, como a grade de disponibilidade.
  */
-export function processarDefesasParaBloqueios(
-	defesas: DefesaLegado[],
-	codigoDocente: string,
-): MapaBloqueios {
-	const novosBloqueados: MapaBloqueios = new Map();
+export function processarDefesasParaBloqueios(defesas: DefesaAgenda[]): MapaBloqueios {
+	const bloqueios: MapaBloqueios = new Map();
+	const comHorario = defesas.filter((d) => d.data && d.hora);
+	const horaCompleta = (hora: string) => (hora.length === 5 ? `${hora}:00` : hora);
 
-	defesas.forEach((def) => {
-		if (
-			String(def.membro_banca) === String(codigoDocente) &&
-			def.data_defesa
-		) {
-			const { data, hora } = toDateKey(def.data_defesa);
-			const keyAtual = `${data}-${hora}`;
-			const keySeguinte = `${data}-${addMinutesToTime(hora, 30)}`;
-			const keyAnterior = `${data}-${addMinutesToTime(hora, -30)}`;
+	// Horário da defesa e o seguinte (+30 min): slot de 1 hora com os detalhes.
+	for (const defesa of comHorario) {
+		const hora = horaCompleta(defesa.hora);
+		const nomeDiscente = defesa.estudante || null;
+		bloqueios.set(`${defesa.data}-${hora}`, { tipo: "banca", nomeDiscente, defesa, inicio: true });
+		bloqueios.set(`${defesa.data}-${addMinutesToTime(hora, 30)}`, { tipo: "banca", nomeDiscente, defesa });
+	}
 
-			const nomeDiscente =
-				def.trabalhoConclusao?.dicente?.nome || null;
+	// Intervalo antes (-30 min), sem sobrescrever o horário de outra defesa.
+	for (const defesa of comHorario) {
+		const chave = `${defesa.data}-${addMinutesToTime(horaCompleta(defesa.hora), -30)}`;
+		if (!bloqueios.has(chave)) bloqueios.set(chave, { tipo: "indisp", nomeDiscente: null, defesa });
+	}
 
-			// Horário exato e seguinte (+30min): exibem o nome (slot de 1 hora)
-			novosBloqueados.set(keyAtual, { tipo: "banca", nomeDiscente });
-			novosBloqueados.set(keySeguinte, { tipo: "banca", nomeDiscente });
-			// Horário anterior (-30min): apenas bloqueado, sem nome
-			novosBloqueados.set(keyAnterior, { tipo: "indisp", nomeDiscente: null });
-		}
-	});
-
-	return novosBloqueados;
+	return bloqueios;
 }
 
 /**
@@ -265,6 +243,19 @@ export function isSlotBloqueado(
 }
 
 /**
+ * Horário da grade (chave "AAAA-MM-DD-HH:MM:SS") que já passou, pela hora de parede de Chapecó.
+ * Não pode ser marcado nem desmarcado, e não vai no envio (a API ignora inclusões no passado).
+ */
+export function slotPassado(key: string): boolean {
+	return horarioPassou(key.slice(0, 10), key.slice(11));
+}
+
+/** Horário que o docente pode marcar: nem bloqueado por defesa nem passado. */
+export function isSlotElegivel(bloqueados: MapaBloqueios | null | undefined, key: string): boolean {
+	return !isSlotBloqueado(bloqueados, key) && !slotPassado(key);
+}
+
+/**
  * Obtém tipo de bloqueio
  */
 export function tipoBloqueio(
@@ -316,9 +307,7 @@ export function isDataCompleta(
 	if (!grade || !grade.horarios) return false;
 
 	const todosHorarios = grade.horarios.map((hora) => `${data}-${hora}`);
-	const elegiveis = todosHorarios.filter(
-		(k) => !isSlotBloqueado(bloqueados, k),
-	);
+	const elegiveis = todosHorarios.filter((k) => isSlotElegivel(bloqueados, k));
 	const horariosSelecionados = elegiveis.filter(
 		(key) => disponibilidades[key],
 	);
@@ -340,9 +329,7 @@ export function isDataParcial(
 	if (!grade || !grade.horarios) return false;
 
 	const todosHorarios = grade.horarios.map((hora) => `${data}-${hora}`);
-	const elegiveis = todosHorarios.filter(
-		(k) => !isSlotBloqueado(bloqueados, k),
-	);
+	const elegiveis = todosHorarios.filter((k) => isSlotElegivel(bloqueados, k));
 	const horariosSelecionados = elegiveis.filter(
 		(key) => disponibilidades[key],
 	);
@@ -364,21 +351,14 @@ export function alternarSelecaoData(
 ): MapaDisponibilidades {
 	if (!grade) return disponibilidades;
 
-	const todosHorarios = grade.horarios.map((hora) => `${data}-${hora}`);
-	const horariosSelecionados = todosHorarios
-		.filter((key) => !isSlotBloqueado(bloqueados, key))
-		.filter((key) => disponibilidades[key]);
-
-	const todosSelecionados =
-		horariosSelecionados.length ===
-		todosHorarios.filter((k) => !isSlotBloqueado(bloqueados, k)).length;
-	const novoValor = !todosSelecionados;
+	// Só os horários elegíveis (sem defesa e ainda por vir): "Marcar dia" não mexe nos que já passaram.
+	const elegiveis = grade.horarios.map((hora) => `${data}-${hora}`).filter((key) => isSlotElegivel(bloqueados, key));
+	if (elegiveis.length === 0) return disponibilidades;
+	const novoValor = !elegiveis.every((key) => disponibilidades[key]);
 
 	const novasDisponibilidades = { ...disponibilidades };
-	todosHorarios.forEach((key) => {
-		if (!isSlotBloqueado(bloqueados, key)) {
-			novasDisponibilidades[key] = novoValor;
-		}
+	elegiveis.forEach((key) => {
+		novasDisponibilidades[key] = novoValor;
 	});
 
 	return novasDisponibilidades;
@@ -403,6 +383,8 @@ export function prepararDisponibilidadesParaEnvio(
 		grade.horarios.forEach((hora) => {
 			grade.datas.forEach((data) => {
 				const key = `${data}-${hora}`;
+				// Horário passado não é enviado: fica como está gravado.
+				if (slotPassado(key)) return;
 				const disponivel = isSlotBloqueado(bloqueados, key)
 					? false
 					: Boolean(disponibilidades[key]);
@@ -439,6 +421,8 @@ const disponibilidadeBancaController = {
 	filtrarDisponibilidadesBloqueadas,
 	gerarRowsDataGrid,
 	isSlotBloqueado,
+	slotPassado,
+	isSlotElegivel,
 	tipoBloqueio,
 	calcularNumeroAlteracoes,
 	isDataCompleta,
