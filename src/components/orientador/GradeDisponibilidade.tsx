@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useMemo, useState } from "react";
 import { useBlocker, useNavigate } from "react-router";
 import { useVoltar } from "../../hooks/useVoltar";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePeriodo } from "../../contexts/PeriodoContext";
+import { usePeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import { abrirAta, cancelarDefesa } from "../../services/defesas-acoes";
@@ -19,7 +19,6 @@ import type { DefesaAgenda } from "../../types/dashboard";
 import DefenseDetailDrawer from "../defesas/DefenseDetailDrawer";
 import {
 	AdvancedFilters,
-	AvisoPeriodoUnico,
 	Button,
 	Card,
 	ConfirmDialog,
@@ -101,6 +100,7 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 	const notificar = useNotice();
 	const voltar = useVoltar();
 	const { periodoEfetivo: selecionado } = usePeriodo();
+	usePeriodoUnico();
 	const perfil = usePerfilAtual();
 	const navigate = useNavigate();
 	// Coordenador e Administrador: grade de qualquer docente do curso (só consulta); as defesas
@@ -273,7 +273,6 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 					)
 				}
 			/>
-			<AvisoPeriodoUnico />
 			<TableToolbar filterCount={!modoCoordenacao && h.somenteLeitura ? 1 : 0} filtersOpen={filtrosAbertos} onToggleFilters={() => setFiltrosAbertos((x) => !x)}>
 				<Select value={String(h.cursoSelecionado ?? "")} onChange={(e) => h.setCursoSelecionado(e.target.value)} aria-label="Curso" displayEmpty>
 					{cursos.length === 0 && <option value="">Nenhum curso</option>}

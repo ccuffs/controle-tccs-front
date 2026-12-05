@@ -1,4 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	type ReactNode,
+} from "react";
 import { useLocation } from "react-router";
 import { perfilPermitidoDaUrl } from "../components/layout/navegacao";
 import dashboardService from "../services/dashboard-service";
@@ -31,8 +41,13 @@ interface PeriodoContextValue {
 	periodos: AnoSemestre[];
 	/** Período letivo atual segundo a API (/ano-semestre/atual). */
 	atual: AnoSemestre | null;
-	/** Escolha do seletor do topo (padrão: atual). */
+	/**
+	 * Escolha do seletor do topo (padrão: atual). Numa tela de um período só, "todos" aparece
+	 * como o período atual.
+	 */
 	escolha: EscolhaPeriodo | null;
+	/** O seletor oferece "Todos os períodos" (não oferece nas telas de um período só). */
+	permiteTodos: boolean;
 	/** "Todos os períodos" está selecionado. */
 	todos: boolean;
 	/** Para listagens: { ano, semestre } do período escolhido; com "todos", {} ou o limite "desde". */
@@ -43,6 +58,8 @@ interface PeriodoContextValue {
 	 */
 	periodoEfetivo: AnoSemestre | null;
 	selecionar: (escolha: EscolhaPeriodo) => void;
+	/** Marca a tela aberta como de um período só (ver usePeriodoUnico); devolve a função que desfaz. */
+	registrarPeriodoUnico: () => () => void;
 	/** Busca de novo os períodos letivos (ex.: depois de criar ou editar um no Calendário do semestre). */
 	recarregar: () => void;
 	carregando: boolean;
@@ -52,10 +69,12 @@ const PeriodoContext = createContext<PeriodoContextValue>({
 	periodos: [],
 	atual: null,
 	escolha: null,
+	permiteTodos: true,
 	todos: false,
 	filtro: {},
 	periodoEfetivo: null,
 	selecionar: () => {},
+	registrarPeriodoUnico: () => () => {},
 	recarregar: () => {},
 	carregando: true,
 });
@@ -202,8 +221,19 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
 		if (anterior && anterior !== perfil && atual) selecionar(atual);
 	}, [perfil, atual, selecionar]);
 
-	const todos = escolhaValida === "todos";
-	const especifico = escolhaValida && escolhaValida !== "todos" ? escolhaValida : null;
+	// Telas de um período só (painéis, grade, vagas…) abertas agora: o seletor esconde "Todos os
+	// períodos" e, se essa for a escolha, a tela usa o período atual. A escolha "todos" continua
+	// guardada e volta a valer nas listagens.
+	const [telasPeriodoUnico, setTelasPeriodoUnico] = useState(0);
+	const registrarPeriodoUnico = useCallback(() => {
+		setTelasPeriodoUnico((n) => n + 1);
+		return () => setTelasPeriodoUnico((n) => n - 1);
+	}, []);
+	const permiteTodos = telasPeriodoUnico === 0;
+	const escolhaEfetiva = escolhaValida === "todos" && !permiteTodos ? atual : escolhaValida;
+
+	const todos = escolhaEfetiva === "todos";
+	const especifico = escolhaEfetiva && escolhaEfetiva !== "todos" ? escolhaEfetiva : null;
 	// Objeto estável enquanto os valores não mudam (telas usam o filtro como dependência de efeitos).
 	const filtro = useMemo<FiltroPeriodo>(
 		() =>
@@ -219,20 +249,44 @@ export function PeriodoProvider({ children }: { children: ReactNode }) {
 		return {
 			periodos,
 			atual,
-			escolha: escolhaValida,
+			escolha: escolhaEfetiva,
+			permiteTodos,
 			todos,
 			filtro,
 			periodoEfetivo: todos ? atual : especifico,
 			selecionar,
+			registrarPeriodoUnico,
 			recarregar,
 			carregando,
 		};
-	}, [periodos, atual, escolhaValida, todos, especifico, filtro, selecionar, recarregar, carregando]);
+	}, [
+		periodos,
+		atual,
+		escolhaEfetiva,
+		permiteTodos,
+		todos,
+		especifico,
+		filtro,
+		selecionar,
+		registrarPeriodoUnico,
+		recarregar,
+		carregando,
+	]);
 
 	return <PeriodoContext.Provider value={valor}>{children}</PeriodoContext.Provider>;
 }
 
 export const usePeriodo = () => useContext(PeriodoContext);
+
+/**
+ * Para telas que mostram um único período (painéis, grade, vagas…): enquanto a tela está aberta,
+ * o seletor do topo não oferece "Todos os períodos" e, se essa era a escolha, mostra o período atual.
+ */
+export function usePeriodoUnico() {
+	const { registrarPeriodoUnico } = useContext(PeriodoContext);
+	// Antes da pintura: o seletor não chega a mostrar "Todos" nesta tela.
+	useLayoutEffect(() => registrarPeriodoUnico(), [registrarPeriodoUnico]);
+}
 
 export function rotuloPeriodo(periodo: EscolhaPeriodo | null | undefined): string {
 	if (periodo === "todos") return "Todos";

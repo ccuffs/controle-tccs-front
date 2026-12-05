@@ -13,6 +13,8 @@ interface TopbarProps {
 	perfisDisponiveis: Perfil[];
 	periodos: AnoSemestre[];
 	periodoSelecionado: EscolhaPeriodo | null;
+	/** Oferece "Todos os períodos" (não nas telas de um período só). */
+	permiteTodos: boolean;
 	/** Seletor extra ao lado do período (ex.: discente, na jornada vista pela equipe). */
 	seletorExtra?: ReactNode;
 	escuro: boolean;
@@ -30,6 +32,7 @@ export function Topbar({
 	perfisDisponiveis,
 	periodos,
 	periodoSelecionado,
+	permiteTodos,
 	seletorExtra,
 	escuro,
 	onAbrirMenu,
@@ -78,16 +81,19 @@ export function Topbar({
 					<Icon name="expand_more" size={18} />
 				</PlainButton>
 				<Menu anchorEl={ancoraPeriodo} open={Boolean(ancoraPeriodo)} onClose={() => setAncoraPeriodo(null)}>
-					<MenuItem
-						selected={periodoSelecionado === "todos"}
-						onClick={() => {
-							onSelecionarPeriodo("todos");
-							setAncoraPeriodo(null);
-						}}
-					>
-						Todos os períodos
-					</MenuItem>
-					<Divider />
+					{permiteTodos && [
+						<MenuItem
+							key="todos"
+							selected={periodoSelecionado === "todos"}
+							onClick={() => {
+								onSelecionarPeriodo("todos");
+								setAncoraPeriodo(null);
+							}}
+						>
+							Todos os períodos
+						</MenuItem>,
+						<Divider key="divisor" />,
+					]}
 					{periodos.map((periodo) => {
 						const selecionado = periodoSelecionado !== "todos" && mesmoPeriodo(periodoSelecionado, periodo);
 						return (

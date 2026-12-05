@@ -3,13 +3,12 @@ import { Switch } from "@mui/material";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import { useListaLocal } from "../../hooks/useListaLocal";
 import { useModoExibicao } from "../../hooks/useModoExibicao";
-import { rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
+import { rotuloPeriodo, usePeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
 import temasTccService from "../../services/temas-tcc-service";
 import type { OrientadorCurso } from "../../types/curso";
 import type { AreaTcc, TemaTcc } from "../../types/tema-tcc";
 import { getErrorMessage } from "../../utils/apiError";
 import {
-	AvisoPeriodoUnico,
 	Button,
 	Card,
 	ConfirmDialog,
@@ -69,6 +68,7 @@ export default function MeusTemas() {
 	const notificar = useNotice();
 	const { codigo } = useDocenteAtual();
 	const { periodoEfetivo } = usePeriodo();
+	usePeriodoUnico();
 
 	const [cursos, setCursos] = useState<OrientadorCurso[]>([]);
 	const [curso, setCurso] = useState("");
@@ -257,7 +257,6 @@ export default function MeusTemas() {
 					</Button>
 				}
 			/>
-			<AvisoPeriodoUnico />
 			<div className="table-toolbar card">
 				<label>
 					<span>Curso</span>

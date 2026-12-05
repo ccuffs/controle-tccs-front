@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePeriodo } from "../../contexts/PeriodoContext";
+import { usePeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
 import { useOrigem } from "../../hooks/useVoltar";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import { useConvitesNoPeriodo } from "../../hooks/useVisaoGeral";
@@ -16,7 +16,7 @@ import { getErrorMessage } from "../../utils/apiError";
 import AgendamentoDialog from "../defesas/AgendamentoDialog";
 import { chaveAvaliacao } from "../defesas/DefenseDetailDrawer";
 import DefenseList from "../defesas/DefenseList";
-import { AvisoPeriodoUnico, Button, Card, Icon, KpiCard, PageHeader, PhaseChip, PlainButton, useNotice } from "../ui";
+import { Button, Card, Icon, KpiCard, PageHeader, PhaseChip, PlainButton, useNotice } from "../ui";
 import { GraficoConvites, GraficoEtapas } from "../visao-geral/graficos";
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -34,6 +34,7 @@ export default function Inicio() {
 	const notificar = useNotice();
 	const { usuario } = useAuth();
 	const { periodoEfetivo: selecionado } = usePeriodo();
+	usePeriodoUnico();
 	const { docente, codigo } = useDocenteAtual();
 
 	const [orientandos, setOrientandos] = useState<ItemAcompanhamento[]>([]);
@@ -145,7 +146,6 @@ export default function Inicio() {
 				title="Seu trabalho hoje"
 				description="Veja o que precisa da sua atenção e acompanhe suas próximas atividades."
 			/>
-			<AvisoPeriodoUnico />
 			<div className="kpi-grid four">
 				<KpiCard icon="school" value={v(orientandos.length)} label="Orientandos" meta={`${emTccII} em TCC II`} tone="teal" />
 				<KpiCard

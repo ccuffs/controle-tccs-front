@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { mesmoPeriodo, rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
+import { mesmoPeriodo, rotuloPeriodo, usePeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
 import { Permissoes } from "../../enums/permissoes";
 import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
@@ -18,7 +18,6 @@ import { getErrorMessage } from "../../utils/apiError";
 import { dataBr, diaMes } from "../../utils/formatos";
 import { hojeIso, marcosDaFase, rotuloMarco } from "../../utils/prazos";
 import {
-	AvisoPeriodoUnico,
 	Button,
 	ConfirmDialog,
 	DataTable,
@@ -72,6 +71,7 @@ export default function CalendarioSemestre() {
 	const notificar = useNotice();
 	const voltar = useVoltar();
 	const { periodoEfetivo, recarregar: recarregarPeriodos, selecionar } = usePeriodo();
+	usePeriodoUnico();
 	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
 	// O período letivo vale para todos os cursos: só o administrador cria e edita (a API recusa os demais).
 	const { gruposUsuario } = useAuth();
@@ -247,7 +247,6 @@ export default function CalendarioSemestre() {
 					)
 				}
 			/>
-			<AvisoPeriodoUnico />
 
 			{cursos.length > 1 && (
 				<FilterBar onClear={() => mudarFiltros({ curso: null })}>

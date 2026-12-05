@@ -115,8 +115,6 @@ interface GradeAgendaDefesasProps {
 	fase: string;
 	onFase: (fase: string) => void;
 	descricao: string;
-	/** Entre o cabeçalho e a barra de ferramentas (ex.: aviso de período). */
-	aviso?: ReactNode;
 	/** Na barra de ferramentas, antes do total (ex.: seletor de período). */
 	ferramentas?: ReactNode;
 	textoVazio: string;
@@ -133,7 +131,6 @@ export default function GradeAgendaDefesas({
 	fase,
 	onFase,
 	descricao,
-	aviso,
 	ferramentas,
 	textoVazio,
 }: GradeAgendaDefesasProps) {
@@ -203,7 +200,6 @@ export default function GradeAgendaDefesas({
 					)
 				}
 			/>
-			{aviso}
 			<TableToolbar filterCount={fase ? 1 : 0} filtersOpen={filtrosAbertos} onToggleFilters={() => setFiltrosAbertos((x) => !x)}>
 				{ferramentas}
 				<span className="agenda-total">

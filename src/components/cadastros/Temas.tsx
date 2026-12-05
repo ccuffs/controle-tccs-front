@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import { contemBusca, useListaLocal } from "../../hooks/useListaLocal";
 import { useModoExibicao } from "../../hooks/useModoExibicao";
-import { rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
+import { rotuloPeriodo, usePeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
 import temasTccService from "../../services/temas-tcc-service";
 import type { OrientadorCurso } from "../../types/curso";
 import type { AreaTcc, TemaTcc } from "../../types/tema-tcc";
@@ -10,7 +10,6 @@ import { getErrorMessage } from "../../utils/apiError";
 import {
 	AdvancedFilters,
 	Avatar,
-	AvisoPeriodoUnico,
 	Button,
 	ConfirmDialog,
 	DataTable,
@@ -105,6 +104,7 @@ export default function Temas() {
 	const notificar = useNotice();
 	const { cursos, padrao } = useCursosCoordenacao();
 	const { periodoEfetivo } = usePeriodo();
+	usePeriodoUnico();
 
 	const [curso, setCurso] = useState<string | null>(null);
 	const [busca, setBusca] = useState("");
@@ -400,7 +400,6 @@ export default function Temas() {
 					</Button>
 				}
 			/>
-			<AvisoPeriodoUnico />
 			<TableToolbar
 				search={busca}
 				onSearchChange={setBusca}

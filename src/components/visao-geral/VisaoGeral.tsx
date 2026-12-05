@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
 import { useOrigem } from "../../hooks/useVoltar";
-import { usePeriodo } from "../../contexts/PeriodoContext";
+import { usePeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
 import { nomeCurso, useCursosCoordenacao } from "../../hooks/useCursosCoordenacao";
 import { useConvitesNoPeriodo, useVisaoGeral } from "../../hooks/useVisaoGeral";
 import type { FiltrosPainel } from "../../services/visao-geral-service";
@@ -15,7 +15,6 @@ import { comSinal, nomeCurto, percentual } from "../../utils/formatos";
 import DefenseList from "../defesas/DefenseList";
 import {
 	ActionIconButton,
-	AvisoPeriodoUnico,
 	Button,
 	Card,
 	FilterBar,
@@ -46,6 +45,7 @@ export default function VisaoGeral() {
 	const perfil = usePerfilAtual() ?? "coordenacao";
 	const notificar = useNotice();
 	const { periodoEfetivo: selecionado } = usePeriodo();
+	usePeriodoUnico();
 	const { cursos, padrao, podeVerTodos } = useCursosCoordenacao();
 
 	// Filtros na URL: voltar a esta tela (pelo navegador ou pelo "Voltar" das telas abertas por
@@ -129,7 +129,6 @@ export default function VisaoGeral() {
 					</>
 				}
 			/>
-			<AvisoPeriodoUnico />
 
 			<FilterBar onClear={limpar}>
 				<FilterField label="Curso">

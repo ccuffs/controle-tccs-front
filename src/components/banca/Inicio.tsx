@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
-import { rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
+import { rotuloPeriodo, usePeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
 import { useOrigem } from "../../hooks/useVoltar";
 import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import { useConvitesNoPeriodo } from "../../hooks/useVisaoGeral";
@@ -11,7 +11,7 @@ import type { Convite } from "../../types/convite";
 import type { DefesaAgenda } from "../../types/dashboard";
 import { getErrorMessage } from "../../utils/apiError";
 import DefenseList from "../defesas/DefenseList";
-import { AvisoPeriodoUnico, Button, Card, Icon, KpiCard, PageHeader, PhaseChip, PlainButton, useNotice } from "../ui";
+import { Button, Card, Icon, KpiCard, PageHeader, PhaseChip, PlainButton, useNotice } from "../ui";
 import { GraficoConvites } from "../visao-geral/graficos";
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -33,6 +33,7 @@ export default function Inicio() {
 	const notificar = useNotice();
 	const { usuario } = useAuth();
 	const { periodoEfetivo: selecionado } = usePeriodo();
+	usePeriodoUnico();
 	const { codigo } = useDocenteAtual();
 
 	const [convites, setConvites] = useState<Convite[]>([]);
@@ -99,7 +100,6 @@ export default function Inicio() {
 				title="Suas bancas"
 				description="Responda aos convites, informe seus horários e acompanhe as defesas de que você participa."
 			/>
-			<AvisoPeriodoUnico />
 			<div className="kpi-grid four">
 				<KpiCard
 					icon="mail"
