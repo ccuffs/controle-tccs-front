@@ -52,10 +52,12 @@ export async function getDeclaracoes(
 export async function gerarDeclaracaoHtml(
 	idTcc: number,
 	tipoParticipacao: string,
+	/** Fase da defesa (TCC I ou TCC II); sem ela, a API usa a fase mais alta já avaliada. */
+	fase?: number,
 ): Promise<string> {
 	try {
 		const response = await axiosInstance.get<string>(
-			`/declaracoes/gerar/${idTcc}/${tipoParticipacao}`,
+			`/declaracoes/gerar/${idTcc}/${tipoParticipacao}${fase !== undefined ? `?fase=${fase}` : ""}`,
 			{ responseType: "text" },
 		);
 		return response;

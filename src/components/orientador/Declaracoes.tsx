@@ -69,7 +69,7 @@ export default function Declaracoes() {
 			key: "acao",
 			header: "Ação",
 			render: (d) => (
-				<Button variant="tertiary" icon="download" onClick={() => abrir(() => gerarDeclaracaoHtml(d.id_tcc, d.tipo_participacao))}>
+				<Button variant="tertiary" icon="download" onClick={() => abrir(() => gerarDeclaracaoHtml(d.id_tcc, d.tipo_participacao, d.fase))}>
 					PDF
 				</Button>
 			),
