@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert } from "@mui/material";
-import { rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
+import { rotuloPeriodo, usePeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
 import { nomeCurso } from "../../hooks/useCursosCoordenacao";
 import dicentesService from "../../services/dicentes-service";
 import orientadoresService from "../../services/orientadores-service";
@@ -32,6 +32,7 @@ interface Props {
 export default function OrientacaoNovoDiscente({ cadastrado, cursos, cursoPadrao, onClose, onCriada }: Props) {
 	const notificar = useNotice();
 	const { periodoEfetivo } = usePeriodo();
+	usePeriodoUnico(Boolean(cadastrado));
 	const [etapa, setEtapa] = useState<"pergunta" | "formulario">("pergunta");
 	const [curso, setCurso] = useState("");
 	const [fase, setFase] = useState("1");

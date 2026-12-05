@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { rotuloPeriodo } from "../../contexts/PeriodoContext";
+import { rotuloPeriodo, usePeriodoUnico } from "../../contexts/PeriodoContext";
 import { useTccDiscente } from "../../hooks/useTccDiscente";
 import axiosInstance from "../../auth/axios";
 import orientacaoService from "../../services/orientacao-service";
@@ -14,6 +14,7 @@ import CatalogoTemas from "./CatalogoTemas";
 export default function TemasDisponiveis() {
 	const notificar = useNotice();
 	const { tcc, recarregar, consulta } = useTccDiscente();
+	usePeriodoUnico();
 	const [convites, setConvites] = useState<Convite[]>([]);
 	const [convidar, setConvidar] = useState<string | null>(null);
 	/** Orientador cadastrado no TCC (inclusive sem convite, ex.: registrado pela coordenação). */

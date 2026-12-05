@@ -281,11 +281,12 @@ export const usePeriodo = () => useContext(PeriodoContext);
 /**
  * Para telas que mostram um único período (painéis, grade, vagas…): enquanto a tela está aberta,
  * o seletor do topo não oferece "Todos os períodos" e, se essa era a escolha, mostra o período atual.
+ * `ativo` permite ligar só enquanto algo está aberto (ex.: um diálogo sempre montado).
  */
-export function usePeriodoUnico() {
+export function usePeriodoUnico(ativo = true) {
 	const { registrarPeriodoUnico } = useContext(PeriodoContext);
 	// Antes da pintura: o seletor não chega a mostrar "Todos" nesta tela.
-	useLayoutEffect(() => registrarPeriodoUnico(), [registrarPeriodoUnico]);
+	useLayoutEffect(() => (ativo ? registrarPeriodoUnico() : undefined), [ativo, registrarPeriodoUnico]);
 }
 
 export function rotuloPeriodo(periodo: EscolhaPeriodo | null | undefined): string {
