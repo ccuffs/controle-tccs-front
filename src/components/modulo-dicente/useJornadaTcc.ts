@@ -32,6 +32,8 @@ export interface DefesaLocal {
 	data_defesa?: string | null;
 	avaliacao?: number | string | null;
 	orientador?: boolean;
+	/** Sala ou link da defesa (igual em todas as linhas da fase). */
+	local?: string | null;
 	membroBanca?: { nome?: string };
 }
 
@@ -163,6 +165,8 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 		useState<HorarioSelecionado | null>(null);
 	const [selectedHorarioBancaFase2, setSelectedHorarioBancaFase2] =
 		useState<HorarioSelecionado | null>(null);
+	// Local informado (opcional) junto do horário escolhido, enviado ao agendar.
+	const [localDefesa, setLocalDefesa] = useState("");
 	const [defesasFase1, setDefesasFase1] = useState<DefesaLocal[]>([]);
 	const [defesasFase2, setDefesasFase2] = useState<DefesaLocal[]>([]);
 	const [bloquearAtualizacaoEtapa, setBloquearAtualizacaoEtapa] =
@@ -908,6 +912,24 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 		}
 	};
 
+	/** Altera só o local da defesa agendada; a API aceita até a data e hora da defesa. */
+	const salvarLocalDefesa = async (fase: number, local: string): Promise<boolean> => {
+		if (somenteLeitura || !trabalhoConclusao?.id) return false;
+		try {
+			await axiosInstance.put(`/defesas/${trabalhoConclusao.id}/${fase}/local`, { local: local.trim() || null });
+			await carregarDefesas(trabalhoConclusao.id);
+			setMessageText("Local da defesa atualizado.");
+			setMessageSeverity("success");
+			setOpenMessage(true);
+			return true;
+		} catch (e) {
+			setMessageText(getErrorMessage(e, "Erro ao alterar o local da defesa. Tente novamente."));
+			setMessageSeverity("error");
+			setOpenMessage(true);
+			return false;
+		}
+	};
+
 	/** Grava os campos de texto sem mudar a etapa (rascunho do seminário de andamento). */
 	const salvarRascunho = async (): Promise<boolean> => {
 		if (somenteLeitura) return false;
@@ -986,6 +1008,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 							hora: horarioEscolhido.hora,
 							codigo_orientador: codigoOrientador,
 							membros_banca: membrosAceitosFase,
+							local: localDefesa.trim() || undefined,
 						});
 						// Recarregar defesas e refletir horário escolhido no estado local
 						await carregarDefesas(trabalhoConclusao.id);
@@ -1345,6 +1368,9 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 		somenteLeitura,
 		salvarTemaTituloResumo,
 		salvarRascunho,
+		salvarLocalDefesa,
+		localDefesa,
+		setLocalDefesa,
 		reabrirImportacao,
 		activeStep,
 		setActiveStep,

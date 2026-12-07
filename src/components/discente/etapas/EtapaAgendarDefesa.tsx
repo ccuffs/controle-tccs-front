@@ -4,7 +4,8 @@ import axios from "axios";
 import axiosInstance from "../../../auth/axios";
 import { getErrorMessage } from "../../../utils/apiError";
 import { horariosEmComum } from "../../../utils/dataDefesa";
-import { Avatar, DateTile, EmptyState, Icon, StatusChip } from "../../ui";
+import { Avatar, DateTile, EmptyState, Icon, Input, StatusChip } from "../../ui";
+import EditarLocalDefesa from "./EditarLocalDefesa";
 
 export interface Participante {
 	codigo: string;
@@ -44,6 +45,11 @@ interface EtapaAgendarDefesaProps {
 	defesas: DefesaDaFase[];
 	selecionado: Slot | null;
 	onSelecionar: (slot: Slot | null) => void;
+	/** Local (opcional) enviado junto do agendamento. */
+	local?: string;
+	onLocal?: (local: string) => void;
+	/** Altera o local da defesa já agendada; devolve se gravou. */
+	onSalvarLocal?: (local: string) => Promise<boolean>;
 	/** Consulta da equipe: horários só para ver, sem seleção. */
 	somenteLeitura?: boolean;
 }
@@ -73,6 +79,9 @@ export default function EtapaAgendarDefesa({
 	defesas,
 	selecionado,
 	onSelecionar,
+	local = "",
+	onLocal,
+	onSalvarLocal,
 	somenteLeitura = false,
 }: EtapaAgendarDefesaProps) {
 	const agendada = defesas.find((d) => d.data_defesa);
@@ -136,6 +145,7 @@ export default function EtapaAgendarDefesa({
 						</span>
 					</div>
 					<StatusChip type="success">Agendada</StatusChip>
+					<EditarLocalDefesa iso={iso} local={agendada.local} onSalvar={onSalvarLocal} somenteLeitura={somenteLeitura} />
 				</div>
 				<div className="banca-membros">
 					<div className="banca-membros-head">
@@ -235,6 +245,20 @@ export default function EtapaAgendarDefesa({
 							</div>
 						</div>
 					))}
+				</div>
+			)}
+
+			{selecionado && !somenteLeitura && onLocal && (
+				<div className="form-grid dialog-form" style={{ marginTop: 16 }}>
+					<label className="full">
+						<span>Local (opcional)</span>
+						<Input
+							value={local}
+							onChange={(e) => onLocal(e.target.value)}
+							placeholder="Sala ou link da videoconferência"
+							maxLength={255}
+						/>
+					</label>
 				</div>
 			)}
 

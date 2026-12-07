@@ -1,4 +1,5 @@
 import { Avatar, DateTile, EmptyState, Icon, StatusChip } from "../../ui";
+import EditarLocalDefesa from "./EditarLocalDefesa";
 
 interface DefesaDaFase {
 	membro_banca: string;
@@ -20,6 +21,8 @@ interface EtapaDefesaResultadoProps {
 	somenteLeitura?: boolean;
 	/** Consulta pela equipe (textos em terceira pessoa); sem isso, os textos falam com o discente. */
 	equipe?: boolean;
+	/** Altera o local antes da defesa; devolve se gravou. */
+	onSalvarLocal?: (local: string) => Promise<boolean>;
 }
 
 const MEDIA_APROVACAO = 6;
@@ -35,7 +38,7 @@ const dataLonga = (iso: string) => {
  * média e situação. Aprovado quando o TCC registra a aprovação (aprovado_projeto / aprovado_tcc)
  * ou, com todas as notas lançadas, a média chega a 6,0 — a mesma regra da ata da defesa.
  */
-export default function EtapaDefesaResultado({ fase, defesas, aprovado: aprovadoRegistrado, somenteLeitura = false, equipe = false }: EtapaDefesaResultadoProps) {
+export default function EtapaDefesaResultado({ fase, defesas, aprovado: aprovadoRegistrado, somenteLeitura = false, equipe = false, onSalvarLocal }: EtapaDefesaResultadoProps) {
 	const agendada = defesas.find((d) => d.data_defesa);
 
 	if (!agendada?.data_defesa) {
@@ -79,6 +82,7 @@ export default function EtapaDefesaResultado({ fase, defesas, aprovado: aprovado
 					</span>
 				</div>
 				<StatusChip type={notas.length > 0 ? "info" : "neutral"}>{notas.length > 0 ? "Avaliada" : "Agendada"}</StatusChip>
+				<EditarLocalDefesa iso={iso} local={agendada.local} onSalvar={onSalvarLocal} somenteLeitura={somenteLeitura} />
 			</div>
 
 			<div className="result-kpis resultado-defesa">

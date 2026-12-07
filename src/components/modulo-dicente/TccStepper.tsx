@@ -90,6 +90,9 @@ export default function TccStepper({
 		handleCloseMessage,
 		salvarTemaTituloResumo,
 		salvarRascunho,
+		salvarLocalDefesa,
+		localDefesa,
+		setLocalDefesa,
 		reabrirImportacao,
 	} = useJornadaTcc({ etapaInicial, idTcc, onEtapaChange, onContexto });
 
@@ -132,6 +135,9 @@ export default function TccStepper({
 				defesas={fase === 1 ? defesasFase1 : defesasFase2}
 				selecionado={fase === 1 ? selectedHorarioBancaFase1 : selectedHorarioBancaFase2}
 				onSelecionar={fase === 1 ? setSelectedHorarioBancaFase1 : setSelectedHorarioBancaFase2}
+				local={localDefesa}
+				onLocal={setLocalDefesa}
+				onSalvarLocal={(local) => salvarLocalDefesa(fase, local)}
 				somenteLeitura={somenteLeitura}
 			/>
 		);
@@ -207,6 +213,7 @@ export default function TccStepper({
 						aprovado={Boolean(trabalhoConclusao.aprovado_projeto)}
 						somenteLeitura={somenteLeitura}
 						equipe={equipe}
+						onSalvarLocal={(local) => salvarLocalDefesa(1, local)}
 					/>
 				);
 			}
@@ -317,6 +324,7 @@ export default function TccStepper({
 				aprovado={Boolean(fase === 2 ? trabalhoConclusao.aprovado_tcc : trabalhoConclusao.aprovado_projeto)}
 				somenteLeitura={somenteLeitura}
 				equipe={equipe}
+				onSalvarLocal={(local) => salvarLocalDefesa(fase, local)}
 			/>
 		);
 	};
