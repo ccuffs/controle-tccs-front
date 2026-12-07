@@ -6,8 +6,10 @@ import { useDocenteAtual } from "../../hooks/useDocenteAtual";
 import { useFiltrosUrl } from "../../hooks/useFiltrosUrl";
 import { usePerfilAtual } from "../../hooks/usePerfilAtual";
 import { useOrigem, useVoltar } from "../../hooks/useVoltar";
+import acompanhamentoService from "../../services/acompanhamento-service";
 import { abrirAta } from "../../services/defesas-acoes";
 import visaoGeralService from "../../services/visao-geral-service";
+import type { ItemAcompanhamento } from "../../types/acompanhamento";
 import type { DefesaAgenda } from "../../types/dashboard";
 import { getErrorMessage } from "../../utils/apiError";
 import AgendamentoDialog from "../defesas/AgendamentoDialog";
@@ -17,6 +19,8 @@ import { Button, FilterBar, FilterField, Icon, PageHeader, Select, useNotice } f
 
 type Quando = "proximas" | "realizadas" | "todas";
 const TODOS = "__todos__";
+/** Lista vazia estável: o diálogo reinicia o formulário quando `trabalhos` muda. */
+const SEM_TRABALHOS: ItemAcompanhamento[] = [];
 
 /** Data/hora da defesa (horário local gravado como UTC) → instante local equivalente. */
 const instante = (d: DefesaAgenda) => new Date(`${d.data}T${d.hora}:00`).getTime();
@@ -53,7 +57,7 @@ export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: b
 	const origem = useOrigem(agendaGeral ? "Agenda de defesas" : "Minhas defesas");
 	const perfil = usePerfilAtual() ?? "orientador";
 	const ehOrientador = perfil === "orientador";
-	const { filtro, escolha } = usePeriodo();
+	const { filtro, escolha, periodoEfetivo } = usePeriodo();
 	const { docente, codigo } = useDocenteAtual();
 
 	// Filtros na URL: voltar a esta tela ou recarregá-la os mantém.
@@ -67,6 +71,40 @@ export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: b
 	const [carregando, setCarregando] = useState(true);
 	const [recarregar, setRecarregar] = useState(0);
 	const [editar, setEditar] = useState<DefesaAgenda | null>(null);
+	/** "Agendar defesa": orientandos do período sem defesa marcada (null = diálogo fechado). */
+	const [agendar, setAgendar] = useState<ItemAcompanhamento[] | null>(null);
+	const [abrindoAgendar, setAbrindoAgendar] = useState(false);
+
+	/**
+	 * Abre o agendamento com os orientandos do período (o escolhido ou, com "Todos", o atual) que
+	 * ainda não têm defesa na fase, como no Início.
+	 */
+	const abrirAgendar = async () => {
+		if (!codigo || !periodoEfetivo) return;
+		const { ano, semestre } = periodoEfetivo;
+		setAbrindoAgendar(true);
+		try {
+			const [acompanhamento, doPeriodo] = await Promise.all([
+				acompanhamentoService.listarAcompanhamento({ ano: String(ano), semestre: String(semestre), codigo_docente: codigo, limite: 100 }),
+				visaoGeralService.defesas({ ano, semestre, codigo_docente: codigo }),
+			]);
+			setAgendar(
+				acompanhamento.itens.filter(
+					(o) => o.orientador?.codigo === codigo && !doPeriodo.itens.some((d) => d.id_tcc === o.id_tcc && d.fase === o.fase),
+				),
+			);
+		} catch (e) {
+			notificar(getErrorMessage(e, "Erro ao carregar seus orientandos"), "error");
+		} finally {
+			setAbrindoAgendar(false);
+		}
+	};
+	// Estável: o diálogo reinicia o formulário quando `orientadorFixo` muda.
+	const orientadorFixo = useMemo(() => (codigo ? { codigo, nome: docente?.nome ?? undefined } : undefined), [codigo, docente?.nome]);
+	const fecharDialogo = () => {
+		setEditar(null);
+		setAgendar(null);
+	};
 
 	useEffect(() => {
 		if (!codigo || !escolha) return;
@@ -132,16 +170,22 @@ export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: b
 							: "Defesas das bancas de que você participa."
 				}
 				action={
-					ehOrientador &&
-					(agendaGeral ? (
-						<Button variant="secondary" icon="co_present" onClick={() => navigate("/orientador/defesas", { state: origem })}>
-							Minhas defesas
-						</Button>
-					) : (
-						<Button variant="secondary" icon="calendar_month" onClick={() => navigate("/orientador/defesas/agenda", { state: origem })}>
-							Ver agenda completa
-						</Button>
-					))
+					ehOrientador && (
+						<>
+							{agendaGeral ? (
+								<Button variant="secondary" icon="co_present" onClick={() => navigate("/orientador/defesas", { state: origem })}>
+									Minhas defesas
+								</Button>
+							) : (
+								<Button variant="secondary" icon="calendar_month" onClick={() => navigate("/orientador/defesas/agenda", { state: origem })}>
+									Ver agenda completa
+								</Button>
+							)}
+							<Button icon="calendar_add_on" onClick={abrirAgendar} disabled={abrindoAgendar || !codigo || !periodoEfetivo}>
+								Agendar defesa
+							</Button>
+						</>
+					)
 				}
 			/>
 			<Tabs className="segments" value={quando} onChange={(_, v: Quando) => mudarFiltros({ quando: v === "proximas" ? null : v })}>
@@ -246,13 +290,13 @@ export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: b
 
 			{ehOrientador && (
 				<AgendamentoDialog
-					open={Boolean(editar)}
+					open={Boolean(editar) || agendar !== null}
 					defesa={editar}
-					trabalhos={[]}
-					orientadorFixo={codigo ? { codigo, nome: docente?.nome ?? undefined } : undefined}
-					onClose={() => setEditar(null)}
+					trabalhos={agendar ?? SEM_TRABALHOS}
+					orientadorFixo={orientadorFixo}
+					onClose={fecharDialogo}
 					onSalvo={() => {
-						setEditar(null);
+						fecharDialogo();
 						setRecarregar((x) => x + 1);
 					}}
 				/>

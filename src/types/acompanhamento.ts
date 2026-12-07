@@ -22,6 +22,10 @@ export interface ItemAcompanhamento {
 	etapa_label: string;
 	progresso: number;
 	aprovado: boolean;
+	/** TCC marcado como desistente (sem pendências nem atrasos). */
+	desistente?: boolean;
+	desistente_em?: string | null;
+	motivo_desistencia?: string | null;
 	tema: string | null;
 	titulo: string | null;
 	resumo: string | null;
@@ -58,6 +62,8 @@ export interface FiltrosAcompanhamento {
 	com_orientador?: "true";
 	/** "true": só TCCs sem defesa com data na fase atual. */
 	sem_defesa?: "true";
+	/** Situação do TCC (padrão: todos). */
+	situacao?: "ativos" | "desistentes" | "todos";
 	pagina?: number;
 	limite?: number;
 }

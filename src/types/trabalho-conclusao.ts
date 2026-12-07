@@ -30,6 +30,10 @@ export interface TrabalhoConclusao {
 	aprovado_projeto: boolean;
 	aprovado_tcc: boolean;
 	comentarios_tcc: string | null;
+	/** Desistência (null = ativo): marcada pelo orientador ou pela coordenação. */
+	desistente_em?: string | null;
+	desistente_por?: string | null;
+	motivo_desistencia?: string | null;
 	dicente?: Dicente;
 	curso?: Curso;
 	/** Orientações embutidas retornadas pela API (Sequelize inclui como "Orientacoes" ou "orientacoes") */

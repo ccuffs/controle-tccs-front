@@ -96,3 +96,24 @@ export default trabalhoConclusaoService;
 export async function buscarPrazosTcc(id: number): Promise<PrazosJornada> {
 	return axiosInstance.get<PrazosJornada>(`/trabalho-conclusao/${id}/prazos`);
 }
+
+/**
+ * POST - Marca o TCC como desistente (orientador principal, coordenação ou admin). A API remove as
+ * bancas futuras, devolve os horários dos docentes e encerra os convites de banca da fase.
+ */
+export async function marcarDesistencia(id: number, motivo?: string | null): Promise<void> {
+	try {
+		await axiosInstance.post(`/trabalho-conclusao/${id}/desistencia`, { motivo: motivo?.trim() || null });
+	} catch (error) {
+		throw new Error(getErrorMessage(error, "Erro ao marcar a desistência"));
+	}
+}
+
+/** DELETE - Desfaz a desistência (bancas e convites encerrados não voltam). */
+export async function desfazerDesistencia(id: number): Promise<void> {
+	try {
+		await axiosInstance.delete(`/trabalho-conclusao/${id}/desistencia`);
+	} catch (error) {
+		throw new Error(getErrorMessage(error, "Erro ao desfazer a desistência"));
+	}
+}

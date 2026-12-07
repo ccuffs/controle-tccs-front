@@ -12,6 +12,7 @@ import { getErrorMessage } from "../../utils/apiError";
 import { opcoesEtapa } from "../../utils/etapas";
 import { dataBr } from "../../utils/formatos";
 import { Avatar, Button, Icon, Input, PhaseChip, Select, SideDrawer, StatusChip, Textarea, useNotice } from "../ui";
+import AcaoDesistencia, { dataDesistencia } from "./AcaoDesistencia";
 
 const SEM_ORIENTADOR = "__sem__";
 
@@ -162,6 +163,30 @@ export default function OrientacaoDrawer({ item, orientadores, onClose, onSalvo,
 								{item.email ? ` E-mail: ${item.email}.` : ""}
 							</span>
 						</div>
+					</details>
+
+					<details open>
+						<summary>
+							Situação <Icon name="expand_more" />
+						</summary>
+						{item.desistente ? (
+							<div className="readonly-box">
+								<Icon name="person_off" size={16} />
+								<span>
+									Desistente desde {dataDesistencia(item.desistente_em)}
+									{item.motivo_desistencia ? ` · ${item.motivo_desistencia}` : ""}. Fora das pendências, lembretes e contagens.
+								</span>
+							</div>
+						) : (
+							<p className="section-description">
+								Se o discente desistiu e não vai defender, marque a desistência: as defesas futuras são desmarcadas e a agenda dos docentes é liberada.
+							</p>
+						)}
+						{!item.aprovado && (
+							<div className="inline-actions">
+								<AcaoDesistencia idTcc={item.id_tcc} nome={item.nome} desistente={Boolean(item.desistente)} onAlterado={onSalvo} />
+							</div>
+						)}
 					</details>
 
 					<details open>

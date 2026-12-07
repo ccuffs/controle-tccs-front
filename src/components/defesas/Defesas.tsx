@@ -85,6 +85,7 @@ export default function Defesas() {
 			id_curso: cursoEfetivo || undefined,
 			com_orientador: "true",
 			sem_defesa: "true",
+			situacao: "ativos",
 			limite: 20,
 		});
 		return r.itens;

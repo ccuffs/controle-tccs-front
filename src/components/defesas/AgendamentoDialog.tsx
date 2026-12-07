@@ -68,6 +68,9 @@ const SLOTS_VALIDOS = Array.from({ length: 16 }, (_, i) => {
 	return `${String(Math.floor(totalMin / 60)).padStart(2, "0")}:${String(totalMin % 60).padStart(2, "0")}`;
 });
 
+/** Opção do seletor de horário que libera digitar uma hora fora da grade (ex.: banca matutina). */
+const OUTRO_HORARIO = "__outro__";
+
 const hhmm = (hora: string) => hora.slice(0, 5);
 const dataLonga = (iso: string) => {
 	const texto = new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR", {
@@ -160,11 +163,17 @@ export default function AgendamentoDialog({
 
 	/** Habilita entrada manual de data/hora quando há horários comuns disponíveis. */
 	const [modoManual, setModoManual] = useState(false);
+	/**
+	 * Hora digitada fora da grade padrão (ex.: banca matutina), em vez de escolhida no seletor.
+	 * Ao editar, já começa assim quando a defesa está num horário fora da grade.
+	 */
+	const [horaForaPadrao, setHoraForaPadrao] = useState(false);
 
 	// Inicializar / resetar o formulário ao abrir
 	useEffect(() => {
 		if (!open) return;
 		setModoManual(false);
+		setHoraForaPadrao(Boolean(defesa && !SLOTS_VALIDOS.includes(hhmm(defesa.hora))));
 		if (defesa) {
 			const banca = defesa.membros.filter((m) => m.papel === "banca").map((m) => m.codigo);
 			const oriCodigo = orientadorFixo?.codigo ?? defesa.membros.find((m) => m.papel === "orientador")?.codigo ?? "";
@@ -559,13 +568,14 @@ export default function AgendamentoDialog({
 											key={hora}
 											className={`horario-opcao ${marcado ? "selected" : ""}`}
 											aria-pressed={marcado}
-											onClick={() =>
+											onClick={() => {
+												setHoraForaPadrao(false);
 												setForm((f) => ({
 													...f,
 													data: marcado ? "" : data,
 													hora: marcado ? "" : hhmm(hora), // normaliza para HH:MM
-												}))
-											}
+												}));
+											}}
 										>
 											{marcado && <Icon name="check" size={14} />}
 											{hhmm(hora)}
@@ -590,7 +600,11 @@ export default function AgendamentoDialog({
 
 		const temSlots = datasDisponiveis.length > 0;
 		const rotuloData = temSlots ? "Data selecionada" : "Data";
-		const rotuloHora = temSlots ? "Hora selecionada" : "Hora";
+		const rotuloHora = horaForaPadrao ? "Hora de início" : temSlots ? "Hora selecionada" : "Hora";
+		const hora = hhmm(form.hora);
+		// Hora escolhida nos horários em comum que não está no seletor (ex.: 21:30): entra como opção
+		// para o seletor (desabilitado) mostrá-la.
+		const opcoesHora = hora && !SLOTS_VALIDOS.includes(hora) ? [...SLOTS_VALIDOS, hora].sort() : SLOTS_VALIDOS;
 
 		return (
 			<div style={{ marginTop: 16 }}>
@@ -634,21 +648,51 @@ export default function AgendamentoDialog({
 					</label>
 					<label>
 						<span>{rotuloHora}</span>
-						<Select
-							value={hhmm(form.hora)}
-							onChange={(e) => alterar("hora")(e.target.value)}
-							displayEmpty
-							disabled={!inputsManualHabilitados}
-						>
-							<option value="">Selecione o horário…</option>
-							{SLOTS_VALIDOS.map((s) => (
-								<option key={s} value={s}>
-									{s}
-								</option>
-							))}
-						</Select>
+						{horaForaPadrao ? (
+							<Input
+								type="time"
+								value={hora}
+								onChange={(e) => alterar("hora")(e.target.value)}
+								disabled={!inputsManualHabilitados}
+								step={300}
+							/>
+						) : (
+							<Select
+								value={hora}
+								onChange={(e) => {
+									if (e.target.value === OUTRO_HORARIO) setHoraForaPadrao(true);
+									else alterar("hora")(e.target.value);
+								}}
+								displayEmpty
+								disabled={!inputsManualHabilitados}
+							>
+								<option value="">Selecione o horário…</option>
+								{opcoesHora.map((s) => (
+									<option key={s} value={s}>
+										{s}
+									</option>
+								))}
+								<option value={OUTRO_HORARIO}>Outro horário (fora do padrão)…</option>
+							</Select>
+						)}
 					</label>
 				</div>
+				{horaForaPadrao && inputsManualHabilitados && (
+					<PlainButton
+						onClick={() => {
+							setHoraForaPadrao(false);
+							if (!SLOTS_VALIDOS.includes(hora)) alterar("hora")("");
+						}}
+					>
+						<Icon name="schedule" size={16} />
+						Usar horários padrão
+					</PlainButton>
+				)}
+				{hora && !SLOTS_VALIDOS.includes(hora) && (
+					<Alert severity="info" sx={{ mt: 1.5 }}>
+						Horário fora da grade padrão (13h30 às 21h). Confira se o orientador e os avaliadores estão disponíveis.
+					</Alert>
+				)}
 				{dataPassada && (
 					<Alert severity={gestao ? "warning" : "error"} sx={{ mt: 1.5 }}>
 						{gestao

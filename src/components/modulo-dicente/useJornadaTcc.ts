@@ -90,6 +90,8 @@ export interface ContextoTcc {
 	temConviteOrientacao: boolean;
 	/** "concluido": TCC aprovado em período anterior; "anterior": TCC antigo aguardando escolha (continuar/importar). */
 	situacao: "jornada" | "concluido" | "anterior";
+	/** TCC marcado como desistente pelo orientador ou pela coordenação (jornada só para leitura). */
+	desistencia: { em: string; motivo: string | null } | null;
 	/** Discente dono do TCC (preenchido no modo consulta, quando a equipe vê a jornada de um aluno). */
 	discente: { nome: string | null; matricula: string } | null;
 	/** Ainda buscando o TCC (no modo consulta, distingue "carregando" de "não encontrado"). */
@@ -135,6 +137,9 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
 	const [trabalhoConclusao, setTrabalhoConclusao] = useState<TrabalhoLocal | null>(null);
+	// TCC desistente: o discente vê a jornada sem poder alterar nada (a API também recusa as gravações).
+	const desistenciaEm = (trabalhoConclusao?.desistente_em as string | null | undefined) ?? null;
+	const bloqueado = somenteLeitura || Boolean(desistenciaEm);
 	const [ofertaAtual, setOfertaAtual] = useState<OfertaLocal | null>(null);
 	const [formData, setFormData] = useState<FormDataStepper>({
 		tema: "",
@@ -208,6 +213,9 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 			convitePendente: Boolean(conviteExistente && conviteExistente.data_feedback === null && !orientacaoRegistrada),
 			temConviteOrientacao: convitesOrientacao.length > 0 || Boolean(conviteExistente) || Boolean(orientacaoRegistrada),
 			situacao: showCompletedMessage && tccAnterior ? "concluido" : !trabalhoConclusao && tccAnterior ? "anterior" : "jornada",
+			desistencia: desistenciaEm
+				? { em: desistenciaEm, motivo: (trabalhoConclusao?.motivo_desistencia as string | null | undefined) ?? null }
+				: null,
 			discente: (() => {
 				if (!trabalhoConclusao?.matricula) return null;
 				const d = trabalhoConclusao.dicente as DiscenteLocal | undefined;
@@ -534,7 +542,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 
 	/** Discente cancela o convite de orientação ou de banca ainda sem resposta. */
 	const cancelarConvite = async (convite: { id_tcc: number; codigo_docente: string; fase: number }) => {
-		if (somenteLeitura) return;
+		if (bloqueado) return;
 		try {
 			await axiosInstance.delete(`/convites/${convite.id_tcc}/${convite.codigo_docente}/${convite.fase}`);
 			await carregarConvites(convite.id_tcc);
@@ -755,7 +763,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 	};
 
 	const handleNext = async () => {
-		if (somenteLeitura) return;
+		if (bloqueado) return;
 		// Validar se os campos da etapa atual estão preenchidos
 		if (!validarEtapaAtual()) {
 			setMessageText(
@@ -864,7 +872,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 	 * e nunca volta para trás em relação à etapa já gravada.
 	 */
 	const salvarTemaTituloResumo = async (avancar: boolean): Promise<boolean> => {
-		if (somenteLeitura) return false;
+		if (bloqueado) return false;
 		if (!trabalhoConclusao || !trabalhoConclusao.id) {
 			setMessageText("Erro: Trabalho de conclusão não encontrado. Recarregue a página.");
 			setMessageSeverity("error");
@@ -914,7 +922,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 
 	/** Altera só o local da defesa agendada; a API aceita até a data e hora da defesa. */
 	const salvarLocalDefesa = async (fase: number, local: string): Promise<boolean> => {
-		if (somenteLeitura || !trabalhoConclusao?.id) return false;
+		if (bloqueado || !trabalhoConclusao?.id) return false;
 		try {
 			await axiosInstance.put(`/defesas/${trabalhoConclusao.id}/${fase}/local`, { local: local.trim() || null });
 			await carregarDefesas(trabalhoConclusao.id);
@@ -932,7 +940,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 
 	/** Grava os campos de texto sem mudar a etapa (rascunho do seminário de andamento). */
 	const salvarRascunho = async (): Promise<boolean> => {
-		if (somenteLeitura) return false;
+		if (bloqueado) return false;
 		if (!trabalhoConclusao || !trabalhoConclusao.id) {
 			setMessageText("Erro: Trabalho de conclusão não encontrado. Recarregue a página.");
 			setMessageSeverity("error");
@@ -1066,7 +1074,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 	};
 
 	const handleOpenConviteModal = () => {
-		if (somenteLeitura) return;
+		if (bloqueado) return;
 		setOpenConviteModal(true);
 	};
 
@@ -1075,7 +1083,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 	};
 
 	const handleOpenConviteBancaModal = () => {
-		if (somenteLeitura) return;
+		if (bloqueado) return;
 		setOpenConviteBancaModal(true);
 	};
 
@@ -1084,7 +1092,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 	};
 
 	const handleOpenConviteBancaFinalModal = () => {
-		if (somenteLeitura) return;
+		if (bloqueado) return;
 		setOpenConviteBancaFinalModal(true);
 	};
 
@@ -1118,7 +1126,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 	const reabrirImportacao = () => setOpenImportModal(true);
 
 	const handleImportData = async (opcaoSelecionada: boolean) => {
-		if (somenteLeitura) return;
+		if (bloqueado) return;
 		setOpenImportModal(false);
 
 		if (!tccAnterior || !ofertaAtual) return;
@@ -1365,7 +1373,7 @@ export function useJornadaTcc({ etapaInicial = 0, idTcc, onEtapaChange, onContex
 
 
 	return {
-		somenteLeitura,
+		somenteLeitura: bloqueado,
 		salvarTemaTituloResumo,
 		salvarRascunho,
 		salvarLocalDefesa,

@@ -26,6 +26,7 @@ import {
 	Realce,
 } from "../ui";
 import OrientacaoDrawer from "./OrientacaoDrawer";
+import { ChipDesistente } from "./AcaoDesistencia";
 
 const TODOS = "__todos__";
 const POR_PAGINA = 10;
@@ -50,6 +51,9 @@ export default function Orientacoes() {
 	// Curso: ausente na URL = padrão do usuário; vazio = todos os cursos.
 	const curso = params.get("curso");
 	const fase = params.get("fase") ?? "";
+	// Situação: vazio = todos; "ativos" ou "desistentes".
+	const situacao = (params.get("situacao") ?? "") as "" | "ativos" | "desistentes";
+	const setSituacao = (valor: string) => mudarFiltros({ situacao: valor || null });
 	const setCurso = (valor: string | null) => mudarFiltros({ curso: valor });
 	const setFase = (valor: string) => mudarFiltros({ fase: valor || null });
 	const [filtrosAbertos, setFiltrosAbertos] = useState(false);
@@ -87,13 +91,24 @@ export default function Orientacoes() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [buscaUrl]);
 
-	useEffect(() => setPagina(1), [buscaAplicada, cursoEfetivo, fase, ano, semestre]);
+	useEffect(() => setPagina(1), [buscaAplicada, cursoEfetivo, fase, situacao, ano, semestre]);
 
 	useEffect(() => {
 		let ativo = true;
 		setCarregando(true);
 		acompanhamentoService
-			.listarAcompanhamento({ q: buscaAplicada, id_curso: cursoEfetivo, fase, ano, semestre, desde_ano, desde_semestre, pagina, limite: POR_PAGINA })
+			.listarAcompanhamento({
+				q: buscaAplicada,
+				id_curso: cursoEfetivo,
+				fase,
+				situacao: situacao || undefined,
+				ano,
+				semestre,
+				desde_ano,
+				desde_semestre,
+				pagina,
+				limite: POR_PAGINA,
+			})
 			.then((r) => ativo && setResposta({ total: r.total, itens: r.itens }))
 			.catch((e) => {
 				if (!ativo) return;
@@ -104,7 +119,7 @@ export default function Orientacoes() {
 		return () => {
 			ativo = false;
 		};
-	}, [buscaAplicada, cursoEfetivo, fase, ano, semestre, desde_ano, desde_semestre, pagina, recarregar, notificar]);
+	}, [buscaAplicada, cursoEfetivo, fase, situacao, ano, semestre, desde_ano, desde_semestre, pagina, recarregar, notificar]);
 
 	const carregarOrientadores = async (idCurso: number) => {
 		if (orientadoresPorCurso[idCurso]) return orientadoresPorCurso[idCurso];
@@ -118,10 +133,10 @@ export default function Orientacoes() {
 		setEditando(item);
 	};
 
-	const filtrosAtivos = fase ? 1 : 0;
+	const filtrosAtivos = (fase ? 1 : 0) + (situacao ? 1 : 0);
 	const limparFiltros = () => {
 		setBusca("");
-		mudarFiltros({ fase: null, curso: null });
+		mudarFiltros({ fase: null, curso: null, situacao: null });
 	};
 
 	const inicio = (pagina - 1) * POR_PAGINA;
@@ -152,6 +167,7 @@ export default function Orientacoes() {
 						<i style={{ width: `${i.progresso}%` }} />
 					</div>
 					<span>{i.etapa_label}</span>
+					{i.desistente && <ChipDesistente desistenteEm={i.desistente_em} motivo={i.motivo_desistencia} />}
 					{i.pendencias.map((p) => (
 						<em className="pending-label" key={p.codigo}>
 							<Icon name="error" size={13} />
@@ -228,6 +244,13 @@ export default function Orientacoes() {
 							<option value={TODOS}>Todos</option>
 							<option value="1">Projeto (TCC I)</option>
 							<option value="2">TCC (TCC II)</option>
+						</Select>
+					</FilterField>
+					<FilterField label="Situação">
+						<Select value={situacao || TODOS} onChange={(e) => setSituacao(e.target.value === TODOS ? "" : e.target.value)}>
+							<option value={TODOS}>Todos</option>
+							<option value="ativos">Ativos</option>
+							<option value="desistentes">Desistentes</option>
 						</Select>
 					</FilterField>
 				</AdvancedFilters>

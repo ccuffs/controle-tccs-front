@@ -97,7 +97,8 @@ export default function TccStepper({
 	} = useJornadaTcc({ etapaInicial, idTcc, onEtapaChange, onContexto });
 
 	// Consulta pela equipe: textos em terceira pessoa (o próprio discente lê em segunda pessoa).
-	const equipe = somenteLeitura && !consultaPropria;
+	// (O próprio discente com TCC desistente também fica em somente leitura, mas lê em segunda pessoa.)
+	const equipe = idTcc !== undefined && !consultaPropria;
 	// Orientador cadastrado sem convite aceito: vale a orientação (um convite pendente fica sem efeito).
 	const orientacaoAlternativa = conviteExistente?.aceito ? null : orientacaoRegistrada;
 	// Para a banca, o orientador cadastrado sem convite conta como convite de orientação aceito.

@@ -57,6 +57,8 @@ export default function Inicio() {
 				ano: String(filtros.ano),
 				semestre: String(filtros.semestre),
 				codigo_docente: filtros.codigo_docente,
+				// Desistentes ficam fora dos KPIs, das ações e do agendamento.
+				situacao: "ativos",
 				limite: 100,
 			}),
 			convitesService.getConvitesDocente(filtros.codigo_docente, { ano: filtros.ano, semestre: filtros.semestre }),

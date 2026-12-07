@@ -429,3 +429,8 @@ div.day-head{display:flex;flex-direction:column;align-items:center;justify-conte
 @media(max-width:520px){.page-header .header-action>span>.button{width:40px;padding:0;font-size:0}.page-header .header-action>.button,.page-header .header-action>span>.button{min-width:40px;gap:0}.page-header .header-action>span>.button .material-symbols-rounded{font-size:20px!important}.page-header:has(>.header-action)>div:first-child>h1{padding-right:52px}.page-header:has(>.header-action>.button+.button)>div:first-child>h1{padding-right:100px}.page-header:has(.week-nav)>div:first-child>h1{padding-right:0}}
 /* Cartões de tabela no celular: só o menu "…" de ações vai para o canto superior direito do cartão. */
 .data-card{position:relative}.data-card:has(>.data-card-actions>.icon-button:only-child) .data-card-title{padding-right:40px}.data-card-actions:has(>.icon-button:only-child){position:absolute;top:8px;right:8px}
+/* Disponibilidade: linha fixa (abaixo do cabeçalho dos dias) com as defesas que começam fora da grade, ex.: banca matutina. */
+.calendar-grid .fora-padrao{grid-column:1/-1;display:grid;position:sticky;top:45px;z-index:2;background:var(--surface);border-bottom:2px solid var(--border-strong)}
+.calendar-grid .fora-padrao-hora{height:auto;min-height:57px;font-weight:700;color:var(--warning)}
+.calendar-grid .fora-padrao-dia{display:flex;flex-direction:column;gap:4px;padding:4px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
+.calendar-grid .fora-padrao-dia .slot.defense{margin:0}

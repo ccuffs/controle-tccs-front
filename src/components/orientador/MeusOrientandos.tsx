@@ -8,6 +8,7 @@ import type { ItemAcompanhamento } from "../../types/acompanhamento";
 import { getErrorMessage } from "../../utils/apiError";
 import { detalheAtrasos, textoAtrasos } from "../../utils/prazos";
 import { opcoesEtapa } from "../../utils/etapas";
+import AcaoDesistencia, { ChipDesistente, dataDesistencia } from "../orientacoes/AcaoDesistencia";
 import {
 	Button,
 	DataTable,
@@ -131,7 +132,9 @@ export default function MeusOrientandos() {
 			key: "pendencia",
 			header: "Pendência",
 			render: (i) =>
-				i.pendencias.length || i.atrasos?.length ? (
+				i.desistente ? (
+					<ChipDesistente desistenteEm={i.desistente_em} motivo={i.motivo_desistencia} />
+				) : i.pendencias.length || i.atrasos?.length ? (
 					<div className="chips-coluna">
 						{i.atrasos?.length ? (
 							<span title={detalheAtrasos(i.atrasos)}>
@@ -207,6 +210,17 @@ export default function MeusOrientandos() {
 						</>
 					) : (
 						<>
+							{aberto && !aberto.aprovado && (
+								<AcaoDesistencia
+									idTcc={aberto.id_tcc}
+									nome={aberto.nome}
+									desistente={Boolean(aberto.desistente)}
+									onAlterado={() => {
+										setAberto(null);
+										setRecarregar((x) => x + 1);
+									}}
+								/>
+							)}
 							<Button variant="secondary" onClick={() => setAberto(null)}>
 								Fechar
 							</Button>
@@ -219,6 +233,12 @@ export default function MeusOrientandos() {
 			>
 				{aberto && !edicao && (
 					<>
+						{aberto.desistente && (
+							<p className="cell-subtitle">
+								<StatusChip type="neutral">Desistente</StatusChip> desde {dataDesistencia(aberto.desistente_em)}
+								{aberto.motivo_desistencia ? ` · ${aberto.motivo_desistencia}` : ""}
+							</p>
+						)}
 						<div className="orientation-dialog-data">
 							<div>
 								<span>Fase</span>

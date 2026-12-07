@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useMemo, useState } from "react";
+import { forwardRef, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useBlocker, useNavigate } from "react-router";
 import { useVoltar } from "../../hooks/useVoltar";
 import { useAuth } from "../../contexts/AuthContext";
@@ -46,6 +46,9 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 const dataLocal = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`);
 
 const PROPRIA = "__propria__";
+
+/** "HH:MM" ou "HH:MM:SS" → "HH:MM:SS" (formato dos horários da grade). */
+const horaCompleta = (hora: string) => (hora.length === 5 ? `${hora}:00` : hora);
 
 interface DocenteCurso {
 	codigo: string;
@@ -231,6 +234,51 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 		</Select>
 	);
 
+	/**
+	 * Defesas da semana em tela que começam fora dos horários da grade (ex.: banca matutina):
+	 * uma linha por horário de início (em ordem), cada uma com as defesas daquele horário por dia.
+	 * Ficam num bloco fixo entre o cabeçalho e a grade.
+	 */
+	const foraDoPadrao = useMemo(() => {
+		const porHora = new Map<string, Map<string, DefesaAgenda[]>>();
+		for (const b of h.bloqueados.values()) {
+			const defesa = b.defesa;
+			if (b.tipo !== "banca" || !b.inicio || !defesa || !datas.includes(defesa.data)) continue;
+			const hora = horaCompleta(defesa.hora);
+			if (horarios.includes(hora)) continue;
+			const dias = porHora.get(hora) ?? new Map<string, DefesaAgenda[]>();
+			dias.set(defesa.data, [...(dias.get(defesa.data) ?? []), defesa]);
+			porHora.set(hora, dias);
+		}
+		return [...porHora.entries()].sort(([a], [b]) => a.localeCompare(b));
+	}, [h.bloqueados, datas, horarios]);
+
+	/** Cartão de uma defesa (na grade ou na linha fora do padrão): abre o painel da defesa. */
+	const cartaoDefesa = (defesa: DefesaAgenda, key: string, compacto: boolean, style?: CSSProperties) => {
+		const inicio = defesa.hora.slice(0, 5);
+		const fim = addMinutesToTime(`${inicio}:00`, 60).slice(0, 5);
+		const orienta = papelNaDefesa(defesa, h.somenteLeitura ? h.docenteConsulta : null) === "orientador";
+		const papel = orienta ? "Orientação" : "Avaliação";
+		return (
+			<PlainButton
+				key={key}
+				className={`slot busy defense ${compacto ? "compact" : ""} ${orienta ? "own" : ""}`}
+				style={style}
+				onClick={() => setDefesaAberta(defesa)}
+				title={[`Defesa de ${defesa.estudante}`, defesa.titulo, defesa.local].filter(Boolean).join("\n")}
+				aria-label={`Defesa de ${defesa.estudante}, ${inicio} às ${fim}. Ver detalhes`}
+			>
+				<span className="defense-slot-head">
+					<Icon name="event" size={14} />
+					{`${inicio}–${fim} · ${defesa.fase_label}`}
+				</span>
+				<strong>{defesa.estudante || "Discente não informado"}</strong>
+				{defesa.titulo && <span className="defense-slot-title">{defesa.titulo}</span>}
+				<span className="defense-slot-meta">{[papel, defesa.local].filter(Boolean).join(" · ")}</span>
+			</PlainButton>
+		);
+	};
+
 	/** Horários do dia que ainda podem ser marcados (sem defesa e por vir). */
 	const elegiveisDoDia = (data: string) =>
 		horarios.filter((hora) => !h.bloqueados.has(`${data}-${hora}`) && !slotPassado(`${data}-${hora}`));
@@ -401,6 +449,20 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 								</PlainButton>
 							);
 						})}
+						{foraDoPadrao.length > 0 && (
+							<div className="fora-padrao" style={{ gridTemplateColumns: `70px repeat(${datas.length}, 1fr)` }}>
+								{foraDoPadrao.map(([hora, dias]) => [
+									<div className="time-cell fora-padrao-hora" key={`fora-${hora}`} title="Horário fora da grade padrão">
+										{hora.slice(0, 5)}
+									</div>,
+									...datas.map((data) => (
+										<div className="fora-padrao-dia" key={`fora-${hora}-${data}`}>
+											{(dias.get(data) ?? []).map((defesa) => cartaoDefesa(defesa, `fora-${defesa.id_tcc}-${defesa.fase}`, false))}
+										</div>
+									)),
+								])}
+							</div>
+						)}
 						{horarios.map((hora, i) => [
 							<div className="time-cell" key={`h-${hora}`}>
 								{hora.slice(0, 5)}
@@ -409,35 +471,16 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 								const chave = `${data}-${hora}`;
 								const bloqueio = h.bloqueados.get(chave);
 
-								if (bloqueio?.tipo === "banca" && bloqueio.defesa) {
+								// Defesa que começa fora da grade (ex.: 13:00) aparece na linha fora do padrão; o
+								// horário da grade que ela ocupa fica só como indisponível.
+								if (bloqueio?.tipo === "banca" && bloqueio.defesa && horarios.includes(horaCompleta(bloqueio.defesa.hora))) {
 									const defesa = bloqueio.defesa;
 									// O card ocupa as duas linhas da defesa (1 hora); a segunda não é desenhada.
 									const anterior = i > 0 ? h.bloqueados.get(`${data}-${horarios[i - 1]}`) : undefined;
 									if (!bloqueio.inicio && anterior?.inicio && anterior.defesa === defesa) return null;
 									const seguinte = h.bloqueados.get(`${data}-${horarios[i + 1]}`);
 									const ocupaDuas = Boolean(bloqueio.inicio && seguinte && !seguinte.inicio && seguinte.defesa === defesa);
-									const inicio = defesa.hora.slice(0, 5);
-									const fim = addMinutesToTime(`${inicio}:00`, 60).slice(0, 5);
-									const orienta = papelNaDefesa(defesa, h.somenteLeitura ? h.docenteConsulta : null) === "orientador";
-									const papel = orienta ? "Orientação" : "Avaliação";
-									return (
-										<PlainButton
-											key={chave}
-											className={`slot busy defense ${ocupaDuas ? "" : "compact"} ${orienta ? "own" : ""}`}
-											style={ocupaDuas ? { gridRow: "span 2" } : undefined}
-											onClick={() => setDefesaAberta(defesa)}
-											title={[`Defesa de ${defesa.estudante}`, defesa.titulo, defesa.local].filter(Boolean).join("\n")}
-											aria-label={`Defesa de ${defesa.estudante}, ${inicio} às ${fim}. Ver detalhes`}
-										>
-											<span className="defense-slot-head">
-												<Icon name="event" size={14} />
-												{`${inicio}–${fim} · ${defesa.fase_label}`}
-											</span>
-											<strong>{defesa.estudante || "Discente não informado"}</strong>
-											{defesa.titulo && <span className="defense-slot-title">{defesa.titulo}</span>}
-											<span className="defense-slot-meta">{[papel, defesa.local].filter(Boolean).join(" · ")}</span>
-										</PlainButton>
-									);
+									return cartaoDefesa(defesa, chave, !ocupaDuas, ocupaDuas ? { gridRow: "span 2" } : undefined);
 								}
 
 								if (bloqueio) {
@@ -446,9 +489,11 @@ const GradeDisponibilidade = forwardRef<GerenciarDisponibilidadeHandle>(function
 											key={chave}
 											className="slot blocked"
 											title={
-												bloqueio.defesa
-													? `Intervalo antes da defesa de ${bloqueio.defesa.estudante}`
-													: "Horário indisponível"
+												bloqueio.tipo === "banca" && bloqueio.defesa
+													? `Defesa de ${bloqueio.defesa.estudante} às ${bloqueio.defesa.hora.slice(0, 5)}`
+													: bloqueio.defesa
+														? `Intervalo antes da defesa de ${bloqueio.defesa.estudante}`
+														: "Horário indisponível"
 											}
 										>
 											<Icon name="block" size={14} />

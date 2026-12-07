@@ -5,6 +5,7 @@ import type { MarcoPrazo } from "../../types/calendario";
 import { progressoEtapa } from "../../utils/etapas";
 import { dataBr, diaMes } from "../../utils/formatos";
 import TccStepper, { type ContextoTcc } from "../modulo-dicente/TccStepper";
+import { dataDesistencia } from "../orientacoes/AcaoDesistencia";
 import { Icon, PlainButton, Surface } from "../ui";
 
 interface Passo {
@@ -101,7 +102,9 @@ export default function JornadaTcc({
 	// banca, defesa) e "Atrasado" com o prazo vencido (só no período atual e antes da aprovação).
 	// O "concluído" visual dos passos continua pela etapa. Nada é bloqueado.
 	const marcos = usePrazosTcc(contexto?.idTcc, contexto?.revisaoPrazos);
-	const marcoDo = (p: Passo | undefined) => (p?.marco && !p.aguardandoAceite ? marcos[p.marco] : undefined);
+	// TCC desistente: sem prazos nem atrasos.
+	const desistencia = contexto?.desistencia ?? null;
+	const marcoDo = (p: Passo | undefined) => (p?.marco && !p.aguardandoAceite && !desistencia ? marcos[p.marco] : undefined);
 	const prazoDo = (p: Passo | undefined) => marcoDo(p)?.data_limite ?? undefined;
 	const atrasado = (p: Passo | undefined) => Boolean(marcoDo(p)?.atrasado);
 	const emAberto = (p: Passo | undefined) => Boolean(prazoDo(p) && !marcoDo(p)?.cumprido);
@@ -143,6 +146,14 @@ export default function JornadaTcc({
 					</div>
 				</div>
 			</Surface>
+			{desistencia && (
+				<Alert severity="info" icon={<Icon name="person_off" size={20} />} sx={{ mb: 2 }}>
+					{consulta && !consultaPropria
+						? `TCC encerrado por desistência em ${dataDesistencia(desistencia.em)}.`
+						: `Seu TCC foi encerrado por desistência em ${dataDesistencia(desistencia.em)}. Não é possível alterar a jornada; se for um engano, fale com seu orientador ou com a coordenação.`}
+					{desistencia.motivo ? ` Motivo: ${desistencia.motivo}` : ""}
+				</Alert>
+			)}
 			{aviso}
 			<div className={`journey-layout ${semJornada ? "sem-passos" : ""}`}>
 				{/* O conteúdo mantém a mesma posição na árvore com ou sem a lista de passos (o stepper não é remontado). */}
