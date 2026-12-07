@@ -27,10 +27,17 @@ import {
 	useNotice,
 } from "../ui";
 
-type Aba = "pendentes" | "concluidas" | "todas";
+type Aba = "pendentes" | "concluidas" | "orientandos" | "todas";
 const LIMITE_PARECER = 1000;
 
 const completa = (d: DefesaAgenda) => d.membros.length > 0 && d.membros.every((m) => m.avaliacao !== null);
+const deOrientando = (d: DefesaAgenda) => d.papel_docente === "orientador";
+const FILTROS: Record<Aba, (d: DefesaAgenda) => boolean> = {
+	pendentes: (d) => !completa(d),
+	concluidas: completa,
+	orientandos: deOrientando,
+	todas: () => true,
+};
 const formatar = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const lerNota = (texto: string): number | null => {
 	const n = Number(texto.replace(",", "."));
@@ -81,10 +88,15 @@ export default function Avaliacoes() {
 	}, [codigo, escolha, filtro, recarregar, notificar]);
 
 	const contagem = useMemo(
-		() => ({ pendentes: defesas.filter((d) => !completa(d)).length, concluidas: defesas.filter(completa).length, todas: defesas.length }),
+		() => ({
+			pendentes: defesas.filter(FILTROS.pendentes).length,
+			concluidas: defesas.filter(FILTROS.concluidas).length,
+			orientandos: defesas.filter(FILTROS.orientandos).length,
+			todas: defesas.length,
+		}),
 		[defesas],
 	);
-	const visiveis = defesas.filter((d) => (aba === "todas" ? true : aba === "pendentes" ? !completa(d) : completa(d)));
+	const visiveis = defesas.filter(FILTROS[aba]);
 
 	if (aberta) {
 		return (
@@ -108,6 +120,7 @@ export default function Avaliacoes() {
 				<Tab value="pendentes" label={`Pendentes · ${contagem.pendentes}`} />
 				<Tab value="concluidas" label={`Concluídas · ${contagem.concluidas}`} />
 				<Tab value="todas" label={`Todas · ${contagem.todas}`} />
+				<Tab value="orientandos" label={`Meus orientandos · ${contagem.orientandos}`} />
 			</Tabs>
 			<div className="invite-list">
 				{visiveis.map((d) => (
@@ -137,8 +150,18 @@ export default function Avaliacoes() {
 					<Surface className="card">
 						<EmptyState
 							icon="fact_check"
-							title={aba === "concluidas" ? "Nenhuma avaliação concluída" : "Nenhuma avaliação pendente"}
-							text="As defesas do período selecionado em que você participa aparecem aqui."
+							title={
+								aba === "orientandos"
+									? "Nenhuma defesa de orientando"
+									: aba === "concluidas"
+										? "Nenhuma avaliação concluída"
+										: "Nenhuma avaliação pendente"
+							}
+							text={
+								aba === "orientandos"
+									? "As defesas dos seus orientandos no período selecionado aparecem aqui."
+									: "As defesas do período selecionado em que você participa aparecem aqui."
+							}
 						/>
 					</Surface>
 				)}
