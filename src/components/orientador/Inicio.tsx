@@ -16,6 +16,8 @@ import { getErrorMessage } from "../../utils/apiError";
 import AgendamentoDialog from "../defesas/AgendamentoDialog";
 import { chaveAvaliacao } from "../defesas/DefenseDetailDrawer";
 import DefenseList from "../defesas/DefenseList";
+import { useAgoraParede } from "../../hooks/useAgoraParede";
+import { horarioPassou } from "../../utils/prazos";
 import { Button, Card, Icon, KpiCard, PageHeader, PhaseChip, PlainButton, useNotice } from "../ui";
 import { GraficoConvites, GraficoEtapas } from "../visao-geral/graficos";
 
@@ -79,14 +81,16 @@ export default function Inicio() {
 		};
 	}, [filtros?.ano, filtros?.semestre, filtros?.codigo_docente, recarregar]); // eslint-disable-line react-hooks/exhaustive-deps
 
+	const agoraParede = useAgoraParede();
 	const agora = Date.now();
 	const pendentes = convites.filter((c) => c.data_feedback === null);
 	const pendentesAntigos = pendentes.filter((c) => agora - new Date(c.data_envio).getTime() > 5 * DIA);
-	const proximas = defesas.filter((d) => quando(d).getTime() >= agora - 2 * 60 * 60 * 1000 && quando(d).getTime() <= agora + 30 * DIA);
+	// A defesa sai das próximas assim que o horário dela passa (hora de Chapecó).
+	const proximas = defesas.filter((d) => !horarioPassou(d.data, d.hora, agoraParede) && quando(d).getTime() <= agora + 30 * DIA);
 	// Só o orientador registra as notas da banca: conta as defesas já realizadas que ele orienta e
 	// que ainda têm nota faltando (de qualquer membro). Como avaliador, a avaliação é só leitura.
 	const avaliacoesPendentes = defesas.filter(
-		(d) => d.papel_docente === "orientador" && quando(d).getTime() <= agora && d.membros.some((m) => m.avaliacao === null),
+		(d) => d.papel_docente === "orientador" && horarioPassou(d.data, d.hora, agoraParede) && d.membros.some((m) => m.avaliacao === null),
 	);
 	const vencemHoje = avaliacoesPendentes.filter((d) => d.data === new Date().toISOString().slice(0, 10)).length;
 	const emTccII = orientandos.filter((o) => o.fase === 2).length;

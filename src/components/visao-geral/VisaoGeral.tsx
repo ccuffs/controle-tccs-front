@@ -13,6 +13,8 @@ import { getErrorMessage } from "../../utils/apiError";
 import type { PorDocenteItem } from "../../types/dashboard";
 import { comSinal, nomeCurto, percentual } from "../../utils/formatos";
 import DefenseList from "../defesas/DefenseList";
+import { useAgoraParede } from "../../hooks/useAgoraParede";
+import { horarioPassou } from "../../utils/prazos";
 import {
 	ActionIconButton,
 	Button,
@@ -69,6 +71,7 @@ export default function VisaoGeral() {
 		: null;
 
 	const { dados, carregando, recarregar } = useVisaoGeral(filtros, (m) => notificar(m, "error"));
+	const agoraParede = useAgoraParede();
 	const pontosConvites = useConvitesNoPeriodo(filtros);
 
 	const limpar = () => {
@@ -268,7 +271,7 @@ export default function VisaoGeral() {
 			</div>
 
 			<DefenseList
-				defesas={dados.defesas}
+				defesas={dados.defesas.filter((d) => !horarioPassou(d.data, d.hora, agoraParede))}
 				limite={5}
 				carregando={carregando}
 				acao={

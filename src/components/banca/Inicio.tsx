@@ -11,6 +11,8 @@ import type { Convite } from "../../types/convite";
 import type { DefesaAgenda } from "../../types/dashboard";
 import { getErrorMessage } from "../../utils/apiError";
 import DefenseList from "../defesas/DefenseList";
+import { useAgoraParede } from "../../hooks/useAgoraParede";
+import { horarioPassou } from "../../utils/prazos";
 import { Button, Card, Icon, KpiCard, PageHeader, PhaseChip, PlainButton, useNotice } from "../ui";
 import { GraficoConvites } from "../visao-geral/graficos";
 
@@ -66,13 +68,15 @@ export default function Inicio() {
 		};
 	}, [filtros?.ano, filtros?.semestre, filtros?.codigo_docente]); // eslint-disable-line react-hooks/exhaustive-deps
 
+	const agoraParede = useAgoraParede();
 	const agora = Date.now();
 	const pendentes = convites.filter((c) => c.data_feedback === null);
 	const pendentesAntigos = pendentes.filter((c) => agora - new Date(c.data_envio).getTime() > 5 * DIA);
 	const respondidos = convites.filter((c) => c.data_feedback !== null);
 	const aceitos = respondidos.filter((c) => c.aceito);
-	const proximas = defesas.filter((d) => quando(d).getTime() >= agora - 2 * 60 * 60 * 1000 && quando(d).getTime() <= agora + 30 * DIA);
-	const realizadas = defesas.filter((d) => quando(d).getTime() < agora).length;
+	// A defesa sai das próximas assim que o horário dela passa (hora de Chapecó).
+	const proximas = defesas.filter((d) => !horarioPassou(d.data, d.hora, agoraParede) && quando(d).getTime() <= agora + 30 * DIA);
+	const realizadas = defesas.filter((d) => horarioPassou(d.data, d.hora, agoraParede)).length;
 	const proxima = proximas[0];
 
 	const acoes = [

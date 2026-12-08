@@ -15,6 +15,8 @@ import { getErrorMessage } from "../../utils/apiError";
 import AgendamentoDialog from "../defesas/AgendamentoDialog";
 import { chaveAvaliacao } from "../defesas/DefenseDetailDrawer";
 import DefenseList from "../defesas/DefenseList";
+import { useAgoraParede } from "../../hooks/useAgoraParede";
+import { horarioPassou } from "../../utils/prazos";
 import { Button, FilterBar, FilterField, Icon, PageHeader, Select, useNotice } from "../ui";
 
 type Quando = "proximas" | "realizadas" | "todas";
@@ -22,10 +24,6 @@ const TODOS = "__todos__";
 /** Lista vazia estável: o diálogo reinicia o formulário quando `trabalhos` muda. */
 const SEM_TRABALHOS: ItemAcompanhamento[] = [];
 
-/** Data/hora da defesa (horário local gravado como UTC) → instante local equivalente. */
-const instante = (d: DefesaAgenda) => new Date(`${d.data}T${d.hora}:00`).getTime();
-/** Mesma tolerância do Início: a defesa em andamento (até 2 horas) ainda conta como próxima. */
-const TOLERANCIA = 2 * 60 * 60 * 1000;
 
 const VAZIO_AGENDA: Record<Quando, { titulo: string; texto: string }> = {
 	proximas: { titulo: "Nenhuma próxima defesa", texto: "Não há defesas futuras agendadas no período selecionado." },
@@ -145,14 +143,16 @@ export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: b
 		[defesas, fase, papel, orientador],
 	);
 
-	const { proximas, realizadas } = useMemo(() => {
-		const limite = Date.now() - TOLERANCIA;
-		return {
+	// A defesa passa a "realizada" assim que o horário dela passa (hora de Chapecó), como no Início.
+	const agoraParede = useAgoraParede();
+	const { proximas, realizadas } = useMemo(
+		() => ({
 			// A API ordena por data crescente: próximas da mais cedo à mais tarde, realizadas da mais recente.
-			proximas: filtradas.filter((d) => instante(d) >= limite),
-			realizadas: filtradas.filter((d) => instante(d) < limite).reverse(),
-		};
-	}, [filtradas]);
+			proximas: filtradas.filter((d) => !horarioPassou(d.data, d.hora, agoraParede)),
+			realizadas: filtradas.filter((d) => horarioPassou(d.data, d.hora, agoraParede)).reverse(),
+		}),
+		[filtradas, agoraParede],
+	);
 
 	const visiveis = quando === "proximas" ? proximas : quando === "realizadas" ? realizadas : filtradas;
 	const contagem = (n: number) => (carregando ? "—" : n);
