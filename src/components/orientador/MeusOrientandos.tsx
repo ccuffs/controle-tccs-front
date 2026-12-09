@@ -234,10 +234,14 @@ export default function MeusOrientandos() {
 				{aberto && !edicao && (
 					<>
 						{aberto.desistente && (
-							<p className="cell-subtitle">
-								<StatusChip type="neutral">Desistente</StatusChip> desde {dataDesistencia(aberto.desistente_em)}
-								{aberto.motivo_desistencia ? ` · ${aberto.motivo_desistencia}` : ""}
-							</p>
+							// O chip é um <div>: não pode ficar dentro de <p>.
+							<div className="desistencia-resumo">
+								<StatusChip type="neutral">Desistente</StatusChip>
+								<span>
+									desde {dataDesistencia(aberto.desistente_em)}
+									{aberto.motivo_desistencia ? ` · ${aberto.motivo_desistencia}` : ""}
+								</span>
+							</div>
 						)}
 						<div className="orientation-dialog-data">
 							<div>

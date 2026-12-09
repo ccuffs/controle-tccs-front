@@ -81,6 +81,7 @@ export default function AcaoDesistencia({ idTcc, nome, desistente, onAlterado, c
 			<ConfirmDialog
 				open={aberto}
 				title={desistente ? "Desfazer desistência" : "Marcar como desistente"}
+				icon={desistente ? "undo" : "person_off"}
 				description={
 					desistente
 						? `Reativar o TCC de ${nome}? As bancas desmarcadas e os convites encerrados não voltam: o discente precisará convidar a banca e agendar a defesa novamente.`

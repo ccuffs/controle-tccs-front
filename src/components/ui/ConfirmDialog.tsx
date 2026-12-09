@@ -11,6 +11,8 @@ interface ConfirmDialogProps {
 	busy?: boolean;
 	onConfirm: () => void;
 	onClose: () => void;
+	/** Ícone do topo; o padrão é "delete" (danger) ou "help". */
+	icon?: string;
 	/** Conteúdo extra entre a descrição e as ações (ex.: opções, aviso de erro). */
 	children?: ReactNode;
 }
@@ -23,6 +25,7 @@ export function ConfirmDialog({
 	confirmLabel = "Confirmar",
 	danger = true,
 	busy = false,
+	icon,
 	onConfirm,
 	onClose,
 	children,
@@ -31,7 +34,7 @@ export function ConfirmDialog({
 		<ModalDialog
 			open={open}
 			onClose={onClose}
-			icon={danger ? "delete" : "help"}
+			icon={icon ?? (danger ? "delete" : "help")}
 			title={title}
 			description={description}
 			children={children}
