@@ -90,7 +90,9 @@ function datasNaoDefinidas(e: unknown): boolean {
  * "Agendar defesa" / "Editar agendamento": trabalho, orientador, avaliadores, data/hora e local.
  * Avaliadores vêm antes da data/hora; quando todos os três docentes estão selecionados
  * a interseção de disponibilidades é calculada e os horários em comum são exibidos para seleção.
- * Há opção de selecionar data/hora manualmente (com verificação de conflitos ao confirmar).
+ * Há opção de selecionar data/hora manualmente. Ao confirmar, manual ou não, o horário é conferido
+ * com as bancas já marcadas: cada banca dura 1 h, então duas do mesmo docente começam com 1 h ou mais de
+ * intervalo.
  */
 export default function AgendamentoDialog({
 	open,
@@ -156,7 +158,7 @@ export default function AgendamentoDialog({
 	const [erroHorarios, setErroHorarios] = useState("");
 	const [semDatas, setSemDatas] = useState(false);
 	const [horariosComuns, setHorariosComuns] = useState<Record<string, string[]>>({});
-	/** Grades brutas dos três docentes — usadas para verificar conflitos no modo manual. */
+	/** Grades brutas dos três docentes — fallback da verificação de conflitos. */
 	const [gradesDocentes, setGradesDocentes] = useState<GradeDocente[]>([]);
 	/** Dias do período de defesas da oferta (vêm da grade): fora deles, a data manual gera aviso. */
 	const [diasJanela, setDiasJanela] = useState<string[]>([]);
@@ -391,13 +393,25 @@ export default function AgendamentoDialog({
 	 * slots ocupados em vez de marcá-los como `disponivel: false`.
 	 *
 	 * Regra: se qualquer membro da banca aparece em outra defesa na mesma data, com
-	 * horário a menos de 2 horas do horário selecionado, há conflito.
+	 * horário a menos de 1 hora do horário selecionado (duração de uma banca), há conflito.
+	 *
+	 * Ao editar sem mudar data e hora, só bloqueia quem entra na banca agora: o conflito de um
+	 * docente que já estava nesta defesa, no mesmo horário, já existia e vira apenas aviso
+	 * (`existentes`). Com data ou hora alteradas, os três docentes bloqueiam.
 	 */
-	const verificarConflitosAgenda = async (): Promise<string[]> => {
-		if (!form.data || !form.hora || !oferta) return [];
+	const verificarConflitosAgenda = async (): Promise<{ bloqueantes: string[]; existentes: string[] }> => {
+		const nenhum = { bloqueantes: [], existentes: [] };
+		if (!form.data || !form.hora || !oferta) return nenhum;
 		const minutosAlvo = toMinutos(form.hora);
-		const JANELA_MINUTOS = 120;
+		const JANELA_MINUTOS = 60; // duração de uma banca
 		const codigosAlvo = [form.orientador, form.avaliador1, form.avaliador2].filter(Boolean);
+		const membrosAtuais = new Set(defesa && !mudouDataHora ? defesa.membros.map((m) => m.codigo) : []);
+		const separar = (conflitos: Map<string, string>) => {
+			const bloqueantes: string[] = [];
+			const existentes: string[] = [];
+			conflitos.forEach((nome, codigo) => (membrosAtuais.has(codigo) ? existentes : bloqueantes).push(nome));
+			return { bloqueantes, existentes };
+		};
 		try {
 			const { itens } = await visaoGeralService.defesas(
 				{
@@ -408,31 +422,32 @@ export default function AgendamentoDialog({
 				},
 				{ status: "agendada" },
 			);
-			const conflitantes = new Set<string>();
+			const conflitantes = new Map<string, string>();
 			for (const d of itens) {
 				if (defesa && d.id_tcc === defesa.id_tcc) continue; // ignora a própria defesa sendo editada
 				if (d.data !== form.data) continue;
 				if (Math.abs(toMinutos(d.hora) - minutosAlvo) >= JANELA_MINUTOS) continue;
 				for (const membro of d.membros) {
 					if (codigosAlvo.includes(membro.codigo)) {
-						conflitantes.add(membro.nome || nomeDocente(membro.codigo));
+						conflitantes.set(membro.codigo, membro.nome || nomeDocente(membro.codigo));
 					}
 				}
 			}
-			return [...conflitantes];
+			return separar(conflitantes);
 		} catch {
 			// Fallback: verifica por grades locais (disponivel: false dentro da janela)
-			if (gradesDocentes.length === 0) return [];
-			return gradesDocentes
-				.filter(({ disponibilidades }) =>
-					disponibilidades.some(
-						(d) =>
-							d.data_defesa === form.data &&
-							d.disponivel === false &&
-							Math.abs(toMinutos(d.hora_defesa) - minutosAlvo) < JANELA_MINUTOS,
-					),
-				)
-				.map(({ nome, codigo }) => nome || codigo);
+			if (gradesDocentes.length === 0) return nenhum;
+			const conflitantes = new Map<string, string>();
+			for (const { nome, codigo, disponibilidades } of gradesDocentes) {
+				const ocupado = disponibilidades.some(
+					(d) =>
+						d.data_defesa === form.data &&
+						d.disponivel === false &&
+						Math.abs(toMinutos(d.hora_defesa) - minutosAlvo) < JANELA_MINUTOS,
+				);
+				if (ocupado) conflitantes.set(codigo, nome || codigo);
+			}
+			return separar(conflitantes);
 		}
 	};
 
@@ -457,17 +472,16 @@ export default function AgendamentoDialog({
 		}
 		setSalvando(true);
 		try {
-			// Verificar conflitos quando a data foi escolhida manualmente (consulta defesas agendadas)
-			if (modoManual || (todosSelecionados && datasDisponiveis.length === 0)) {
-				const conflitos = await verificarConflitosAgenda();
-				if (conflitos.length > 0) {
-					const lista = conflitos.join(", ");
-					notificar(
-						`Conflito de agenda: ${lista} já ${conflitos.length === 1 ? "possui" : "possuem"} banca agendada em horário próximo (janela de 2 h). Escolha outro horário ou solicite ajuste de disponibilidade.`,
-						"error",
-					);
-					return;
-				}
+			// Verificar conflitos com as defesas agendadas, com horário manual ou escolhido nos horários em
+			// comum: a grade pode estar desatualizada (ex.: defesa marcada fora dela ou por outro caminho).
+			const { bloqueantes, existentes: conflitosExistentes } = await verificarConflitosAgenda();
+			if (bloqueantes.length > 0) {
+				const lista = bloqueantes.join(", ");
+				notificar(
+					`Conflito de agenda: ${lista} já ${bloqueantes.length === 1 ? "possui" : "possuem"} banca agendada a menos de 1 h deste horário (cada banca dura 1 h). Escolha outro horário ou solicite ajuste de disponibilidade.`,
+					"error",
+				);
+				return;
 			}
 			const aviso = await salvarAgendamento({
 				idTcc,
@@ -480,6 +494,12 @@ export default function AgendamentoDialog({
 			});
 			notificar(defesa ? "Agendamento atualizado com sucesso." : "Defesa agendada.");
 			if (aviso) notificar(aviso, "warning");
+			if (conflitosExistentes.length > 0) {
+				notificar(
+					`Atenção: ${conflitosExistentes.join(", ")} já ${conflitosExistentes.length === 1 ? "tem" : "têm"} outra banca a menos de 1 h deste horário.`,
+					"warning",
+				);
+			}
 			onSalvo();
 		} catch (e) {
 			notificar(getErrorMessage(e, "Não foi possível salvar o agendamento."), "error");
