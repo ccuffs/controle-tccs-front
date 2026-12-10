@@ -11,7 +11,9 @@ import { abrirAta } from "../../services/defesas-acoes";
 import visaoGeralService from "../../services/visao-geral-service";
 import type { ItemAcompanhamento } from "../../types/acompanhamento";
 import type { DefesaAgenda } from "../../types/dashboard";
+import type { Docente } from "../../types/docente";
 import { getErrorMessage } from "../../utils/apiError";
+import AgendaPublicaDialog from "../defesas/AgendaPublicaDialog";
 import AgendamentoDialog from "../defesas/AgendamentoDialog";
 import { chaveAvaliacao } from "../defesas/DefenseDetailDrawer";
 import DefenseList from "../defesas/DefenseList";
@@ -23,6 +25,7 @@ type Quando = "proximas" | "realizadas" | "todas";
 const TODOS = "__todos__";
 /** Lista vazia estável: o diálogo reinicia o formulário quando `trabalhos` muda. */
 const SEM_TRABALHOS: ItemAcompanhamento[] = [];
+const SEM_CURSOS: NonNullable<Docente["cursosAgenda"]> = [];
 
 
 const VAZIO_AGENDA: Record<Quando, { titulo: string; texto: string }> = {
@@ -72,6 +75,9 @@ export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: b
 	/** "Agendar defesa": orientandos do período sem defesa marcada (null = diálogo fechado). */
 	const [agendar, setAgendar] = useState<ItemAcompanhamento[] | null>(null);
 	const [abrindoAgendar, setAbrindoAgendar] = useState(false);
+	const [compartilhar, setCompartilhar] = useState(false);
+	/** Cursos do docente (orientador ou banca) para o link da agenda pública. */
+	const cursosAgenda = docente?.cursosAgenda ?? SEM_CURSOS;
 
 	/**
 	 * Abre o agendamento com os orientandos do período (o escolhido ou, com "Todos", o atual) que
@@ -181,6 +187,15 @@ export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: b
 									Ver agenda completa
 								</Button>
 							)}
+							<Button
+								variant="secondary"
+								icon="share"
+								onClick={() => setCompartilhar(true)}
+								disabled={cursosAgenda.length === 0}
+								title={cursosAgenda.length === 0 ? "Você não está vinculado a nenhum curso" : undefined}
+							>
+								Agenda pública
+							</Button>
 							<Button icon="calendar_add_on" onClick={abrirAgendar} disabled={abrindoAgendar || !codigo || !periodoEfetivo}>
 								Agendar defesa
 							</Button>
@@ -287,6 +302,8 @@ export default function MinhasDefesas({ agendaGeral = false }: { agendaGeral?: b
 					)
 				}
 			/>
+
+			{ehOrientador && <AgendaPublicaDialog open={compartilhar} onClose={() => setCompartilhar(false)} cursos={cursosAgenda} />}
 
 			{ehOrientador && (
 				<AgendamentoDialog
