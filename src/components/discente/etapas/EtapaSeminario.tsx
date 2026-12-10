@@ -1,3 +1,4 @@
+import { LIMITES_TEXTO } from "../../../utils/limites-texto";
 import { Icon, Textarea } from "../../ui";
 
 interface EtapaSeminarioProps {
@@ -35,7 +36,7 @@ export default function EtapaSeminario({ texto, onChange, projetoAprovado, somen
 					<Textarea
 						rows={10}
 						value={texto}
-						onChange={(e) => onChange(e.target.value)}
+						onChange={(e) => onChange(e.target.value.slice(0, LIMITES_TEXTO.seminario_andamento))}
 						placeholder={
 							somenteLeitura
 								? "Não preenchido"

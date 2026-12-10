@@ -18,6 +18,9 @@ COPY . .
 # Executa o build de produção
 RUN yarn build
 
+# Cabeçalhos de segurança do nginx: CSP com os hashes dos scripts inline deste build e a origem da API
+RUN node scripts/gerar-cabecalhos-nginx.mjs build/client/index.html nginx-seguranca.conf > seguranca.conf
+
 # Etapa 2: Servindo com Nginx
 FROM nginx:alpine
 
@@ -27,6 +30,7 @@ COPY --from=build /app/build/client /usr/share/nginx/html
 
 # Configuração com cache longo para /assets/ (nomes com hash) e index.html sempre revalidado
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/seguranca.conf /etc/nginx/seguranca.conf
 
 # Expõe a porta padrão do Nginx
 EXPOSE 80

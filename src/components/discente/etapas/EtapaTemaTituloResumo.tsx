@@ -1,3 +1,4 @@
+import { LIMITES_TEXTO } from "../../../utils/limites-texto";
 import { Icon, Input, Textarea } from "../../ui";
 
 interface Campos {
@@ -28,7 +29,7 @@ export default function EtapaTemaTituloResumo({ dados, onChange, somenteLeitura 
 				<Textarea
 					rows={3}
 					value={dados.tema}
-					onChange={(e) => onChange("tema", e.target.value)}
+					onChange={(e) => onChange("tema", e.target.value.slice(0, LIMITES_TEXTO.tema))}
 					placeholder="Descreva o tema do seu trabalho de conclusão de curso..."
 					helperText="Descreva de forma clara e objetiva o tema que será abordado no seu TCC."
 					{...leitura}
@@ -39,6 +40,7 @@ export default function EtapaTemaTituloResumo({ dados, onChange, somenteLeitura 
 				<Input
 					value={dados.titulo}
 					onChange={(e) => onChange("titulo", e.target.value)}
+					maxLength={LIMITES_TEXTO.titulo}
 					placeholder="Digite o título do seu trabalho de conclusão de curso..."
 					helperText="O título deve ser claro, conciso e representativo do conteúdo do trabalho."
 					readOnly={somenteLeitura}
@@ -50,7 +52,7 @@ export default function EtapaTemaTituloResumo({ dados, onChange, somenteLeitura 
 				<Textarea
 					rows={7}
 					value={dados.resumo}
-					onChange={(e) => onChange("resumo", e.target.value)}
+					onChange={(e) => onChange("resumo", e.target.value.slice(0, LIMITES_TEXTO.resumo))}
 					placeholder="Escreva um resumo do seu trabalho de conclusão de curso..."
 					helperText="Apresente objetivos, metodologia, resultados esperados e principais conclusões."
 					{...leitura}

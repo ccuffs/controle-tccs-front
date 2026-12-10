@@ -8,6 +8,7 @@ import type { ItemAcompanhamento } from "../../types/acompanhamento";
 import { getErrorMessage } from "../../utils/apiError";
 import { detalheAtrasos, textoAtrasos } from "../../utils/prazos";
 import { opcoesEtapa } from "../../utils/etapas";
+import { LIMITES_TEXTO } from "../../utils/limites-texto";
 import AcaoDesistencia, { ChipDesistente, dataDesistencia } from "../orientacoes/AcaoDesistencia";
 import {
 	Button,
@@ -288,11 +289,11 @@ export default function MeusOrientandos() {
 						</label>
 						<label>
 							<span>Tema</span>
-							<Input value={edicao.tema} onChange={(e) => setEdicao({ ...edicao, tema: e.target.value })} />
+							<Input value={edicao.tema} onChange={(e) => setEdicao({ ...edicao, tema: e.target.value })} maxLength={LIMITES_TEXTO.tema} />
 						</label>
 						<label>
 							<span>Título</span>
-							<Input value={edicao.titulo} onChange={(e) => setEdicao({ ...edicao, titulo: e.target.value })} />
+							<Input value={edicao.titulo} onChange={(e) => setEdicao({ ...edicao, titulo: e.target.value })} maxLength={LIMITES_TEXTO.titulo} />
 						</label>
 						<label>
 							<span>Resumo</span>
