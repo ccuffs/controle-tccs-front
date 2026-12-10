@@ -1,5 +1,5 @@
 import type { Convite } from "../../../types/convite";
-import { dataBr, fraseConviteRecusado } from "../../../utils/formatos";
+import { dataEvento, fraseConviteRecusado } from "../../../utils/formatos";
 import { Avatar, Button, Icon, PlainButton, StatusChip } from "../../ui";
 import CatalogoTemas from "../CatalogoTemas";
 import type { TemaSugerido } from "../../../types/tema-tcc";
@@ -53,8 +53,8 @@ export default function EtapaEscolherOrientador({
 			<div className="readonly-box success-box">
 				<Icon name="check_circle" />
 				<span>
-					{nome} aceitou {equipe ? "a" : "sua"} orientação{convite?.data_feedback ? ` em ${dataBr(convite.data_feedback)}` : ""}
-					{convite ? ` (convite enviado em ${dataBr(convite.data_envio)})` : ""}.
+					{nome} aceitou {equipe ? "a" : "sua"} orientação{convite?.data_feedback ? ` em ${dataEvento(convite.data_feedback)}` : ""}
+					{convite ? ` (convite enviado em ${dataEvento(convite.data_envio)})` : ""}.
 					{!somenteLeitura && " Continue para preencher tema, título e resumo."}
 				</span>
 			</div>
@@ -98,7 +98,7 @@ export default function EtapaEscolherOrientador({
 					<Avatar nome={nome} />
 					<div>
 						<strong>{nome}</strong>
-						<span>Orientador {equipe ? "convidado" : "escolhido"} · convite enviado em {dataBr(convite.data_envio)}</span>
+						<span>Orientador {equipe ? "convidado" : "escolhido"} · convite enviado em {dataEvento(convite.data_envio)}</span>
 					</div>
 				</div>
 				<StatusChip type="warning">Pendente</StatusChip>

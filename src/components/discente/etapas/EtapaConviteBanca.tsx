@@ -1,5 +1,5 @@
 import type { Convite } from "../../../types/convite";
-import { CONVITE_ENCERRADO_COORDENACAO, dataBr } from "../../../utils/formatos";
+import { dataEvento, motivoEncerramento, situacaoConvite, type SituacaoConvite } from "../../../utils/formatos";
 import { Avatar, Button, EmptyState, Icon, StatusChip, type StatusTone } from "../../ui";
 
 interface EtapaConviteBancaProps {
@@ -18,17 +18,10 @@ interface EtapaConviteBancaProps {
 
 const MEMBROS = 2;
 
-// "encerrado": convite sem resposta encerrado pela coordenação (não é recusa do docente; o discente
-// pode convidar o mesmo docente de novo).
-type Situacao = "aceito" | "pendente" | "recusado" | "encerrado";
-const situacao = (c: Convite): Situacao =>
-	c.aceito
-		? "aceito"
-		: !c.data_feedback
-			? "pendente"
-			: c.mensagem_feedback === CONVITE_ENCERRADO_COORDENACAO
-				? "encerrado"
-				: "recusado";
+// "encerrado": convite encerrado pela coordenação (sem resposta) ou pela desistência do TCC; não é
+// recusa do docente.
+type Situacao = SituacaoConvite;
+const situacao = situacaoConvite;
 const ORDEM: Record<Situacao, number> = { aceito: 0, pendente: 1, recusado: 2, encerrado: 3 };
 const CHIP: Record<Situacao, [StatusTone, string]> = {
 	aceito: ["success", "Aceito"],
@@ -47,11 +40,15 @@ export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], o
 	const aceitos = convites.filter((c) => situacao(c) === "aceito").length;
 	const pendentes = convites.filter((c) => situacao(c) === "pendente").length;
 	const recusados = convites.filter((c) => situacao(c) === "recusado").length;
-	const encerrados = convites.filter((c) => situacao(c) === "encerrado").length;
+	const encerrados = convites.filter((c) => situacao(c) === "encerrado");
+	const pelaCoordenacao = encerrados.filter((c) => motivoEncerramento(c) === "pela coordenação").length;
+	const pelaDesistencia = encerrados.length - pelaCoordenacao;
+	const convitesTexto = (n: number) => (n === 1 ? "Um convite foi encerrado" : `${n} convites foram encerrados`);
 	// Ex.: "Um docente recusou o convite. A coordenação encerrou 1 convite sem resposta."
 	const motivo = [
 		recusados > 0 ? `${recusados === 1 ? "Um docente recusou" : `${recusados} docentes recusaram`} o convite.` : "",
-		encerrados > 0 ? `A coordenação encerrou ${encerrados === 1 ? "1 convite" : `${encerrados} convites`} sem resposta.` : "",
+		pelaCoordenacao > 0 ? `A coordenação encerrou ${pelaCoordenacao === 1 ? "1 convite" : `${pelaCoordenacao} convites`} sem resposta.` : "",
+		pelaDesistencia > 0 ? `${convitesTexto(pelaDesistencia)} pela desistência do TCC.` : "",
 	]
 		.filter(Boolean)
 		.join(" ");
@@ -96,9 +93,9 @@ export default function EtapaConviteBanca({ fase, convites, bancaProjeto = [], o
 					{ordenados.map((c) => {
 						const s = situacao(c);
 						const [tom, rotulo] = CHIP[s];
-						const enviado = `Convite enviado em ${dataBr(c.data_envio)}`;
+						const enviado = `Convite enviado em ${dataEvento(c.data_envio)}`;
 						const quando =
-							s === "pendente" ? enviado : `${enviado} · ${s === "aceito" ? "Aceito" : s === "encerrado" ? "Encerrado pela coordenação" : "Recusado"} em ${dataBr(c.data_feedback)}`;
+							s === "pendente" ? enviado : `${enviado} · ${s === "aceito" ? "Aceito" : s === "encerrado" ? `Encerrado ${motivoEncerramento(c)}` : "Recusado"} em ${dataEvento(c.data_feedback)}`;
 						return (
 							<div className="defense-person" key={`${c.codigo_docente}-${c.data_envio}`}>
 								<Avatar nome={nomeDe(c)} size="small" />

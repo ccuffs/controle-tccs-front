@@ -392,6 +392,9 @@ export default function AgendamentoDialog({
 	 * Mais confiável do que inspecionar grades locais: o backend remove (ou não inclui)
 	 * slots ocupados em vez de marcá-los como `disponivel: false`.
 	 *
+	 * Busca as defesas de todas as fases do período (um docente pode estar em bancas de TCC I e TCC II).
+	 * É só um aviso antecipado: a API confere de novo, em qualquer curso, e responde 409.
+	 *
 	 * Regra: se qualquer membro da banca aparece em outra defesa na mesma data, com
 	 * horário a menos de 1 hora do horário selecionado (duração de uma banca), há conflito.
 	 *
@@ -418,7 +421,6 @@ export default function AgendamentoDialog({
 					ano: oferta.ano,
 					semestre: oferta.semestre,
 					id_curso: String(oferta.id_curso),
-					fase: String(oferta.fase),
 				},
 				{ status: "agendada" },
 			);

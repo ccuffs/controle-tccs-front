@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Convite } from "../../../types/convite";
-import { CONVITE_ENCERRADO_COORDENACAO, dataBr, fraseConviteRecusado } from "../../../utils/formatos";
+import { dataEvento, fraseConviteRecusado, motivoEncerramento, situacaoConvite, type SituacaoConvite } from "../../../utils/formatos";
 import { Avatar, ConfirmDialog, EmptyState, Icon, PlainButton, StatusChip, type StatusTone } from "../../ui";
 import type { OrientacaoRegistrada } from "./EtapaEscolherOrientador";
 
@@ -19,17 +19,10 @@ interface EtapaAguardarAceiteProps {
 	orientacao?: OrientacaoRegistrada | null;
 }
 
-// "encerrado": convite sem resposta encerrado pela coordenação (não é recusa do docente; o discente
-// pode convidar o mesmo docente de novo).
-type Situacao = "aceito" | "pendente" | "recusado" | "encerrado";
-const situacao = (c: Convite): Situacao =>
-	c.aceito
-		? "aceito"
-		: !c.data_feedback
-			? "pendente"
-			: c.mensagem_feedback === CONVITE_ENCERRADO_COORDENACAO
-				? "encerrado"
-				: "recusado";
+// "encerrado": convite encerrado pela coordenação (sem resposta) ou pela desistência do TCC; não é
+// recusa do docente.
+type Situacao = SituacaoConvite;
+const situacao = situacaoConvite;
 const CHIP: Record<Situacao, [StatusTone, string]> = {
 	aceito: ["success", "Aceito"],
 	pendente: ["warning", "Pendente"],
@@ -99,9 +92,9 @@ export default function EtapaAguardarAceite({
 					// Orientação já definida: um convite ainda pendente não vale mais.
 					const semEfeito = Boolean(orientacao) && s === "pendente";
 					const [tom, rotulo] = semEfeito ? (["neutral", "Sem efeito"] as [StatusTone, string]) : CHIP[s];
-					const enviado = `Convite enviado em ${dataBr(c.data_envio)}`;
+					const enviado = `Convite enviado em ${dataEvento(c.data_envio)}`;
 					const quando =
-						s === "pendente" ? enviado : `${enviado} · ${s === "aceito" ? "Aceito" : s === "encerrado" ? "Encerrado pela coordenação" : "Recusado"} em ${dataBr(c.data_feedback)}`;
+						s === "pendente" ? enviado : `${enviado} · ${s === "aceito" ? "Aceito" : s === "encerrado" ? `Encerrado ${motivoEncerramento(c)}` : "Recusado"} em ${dataEvento(c.data_feedback)}`;
 					return (
 						<div className="defense-person" key={`${c.codigo_docente}-${c.data_envio}`}>
 							<Avatar nome={nomeDe(c)} size="small" />

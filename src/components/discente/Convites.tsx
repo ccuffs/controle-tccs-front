@@ -5,7 +5,7 @@ import { useTccDiscente } from "../../hooks/useTccDiscente";
 import orientacaoService from "../../services/orientacao-service";
 import type { Convite } from "../../types/convite";
 import { getErrorMessage } from "../../utils/apiError";
-import { CONVITE_ENCERRADO_COORDENACAO, dataBr } from "../../utils/formatos";
+import { CONVITE_ENCERRADO_COORDENACAO, dataEvento, motivoEncerramento, situacaoConvite } from "../../utils/formatos";
 import { Avatar, Button, Card, ConfirmDialog, EmptyState, Icon, PageHeader, PhaseChip, StatusChip, Surface, useNotice } from "../ui";
 
 type Aba = "pendentes" | "respondidos" | "todos";
@@ -79,7 +79,7 @@ export default function ConvitesDiscente() {
 										<h2>{nome}</h2>
 										<span>{c.docente?.email ?? ""}</span>
 									</div>
-									<span className="invite-date">Enviado em {dataBr(c.data_envio)}</span>
+									<span className="invite-date">Enviado em {dataEvento(c.data_envio)}</span>
 								</div>
 								<div className="chips">
 									<StatusChip type="neutral">
@@ -97,11 +97,11 @@ export default function ConvitesDiscente() {
 									{pendente(c)
 										? "Aguardando resposta do docente"
 										: c.mensagem_feedback === CONVITE_ENCERRADO_COORDENACAO
-											? `Encerrado pela coordenação em ${dataBr(c.data_feedback)}, sem resposta do docente`
-											: `${c.aceito ? "Aceito" : "Recusado"} pelo docente em ${dataBr(c.data_feedback)}`}
-									{!pendente(c) && c.mensagem_feedback && c.mensagem_feedback !== CONVITE_ENCERRADO_COORDENACAO
-										? ` · ${c.mensagem_feedback}`
-										: ""}
+											? `Encerrado pela coordenação em ${dataEvento(c.data_feedback)}, sem resposta do docente`
+											: situacaoConvite(c) === "encerrado"
+												? `Encerrado ${motivoEncerramento(c)} em ${dataEvento(c.data_feedback)}`
+												: `${c.aceito ? "Aceito" : "Recusado"} pelo docente em ${dataEvento(c.data_feedback)}`}
+									{!pendente(c) && c.mensagem_feedback && !motivoEncerramento(c) ? ` · ${c.mensagem_feedback}` : ""}
 								</div>
 								{cancelavel(c) && (
 									<div className="invite-actions">

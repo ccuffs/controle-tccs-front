@@ -1,16 +1,13 @@
 import { useState } from "react";
 import { desfazerDesistencia, marcarDesistencia } from "../../services/trabalho-conclusao-service";
 import { getErrorMessage } from "../../utils/apiError";
+import { dataEvento } from "../../utils/formatos";
 import { Button, ConfirmDialog, StatusChip, Textarea, useNotice } from "../ui";
 
 const LIMITE_MOTIVO = 1000;
 
-/** Data da desistência (timestamp) no fuso do navegador: "07/12/2026". */
-export function dataDesistencia(iso: string | null | undefined): string {
-	if (!iso) return "—";
-	const d = new Date(iso);
-	return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("pt-BR");
-}
+/** Data da desistência (timestamp) no fuso de Chapecó: "07/12/2026". */
+export const dataDesistencia = dataEvento;
 
 /** Chip "Desistente" das listas (com a data e o motivo no título). */
 export function ChipDesistente({ desistenteEm, motivo }: { desistenteEm?: string | null; motivo?: string | null }) {

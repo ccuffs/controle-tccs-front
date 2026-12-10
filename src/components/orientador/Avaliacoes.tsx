@@ -324,13 +324,16 @@ function Detalhe({ defesa, podeEditar, origem, onVoltar, onSalvo }: DetalheProps
 				</aside>
 			</div>
 			<div className="form-footer">
-				<Button
-					variant="secondary"
-					icon="picture_as_pdf"
-					onClick={() => abrirAta(defesa.id_tcc, defesa.fase, defesa.local).catch((e) => notificar(getErrorMessage(e, "Erro ao gerar a ata."), "error"))}
-				>
-					Gerar ata
-				</Button>
+				{/* A ata é gerada pela equipe do TCC (a API recusa a banca): o botão fica só com o orientador. */}
+				{podeEditar && (
+					<Button
+						variant="secondary"
+						icon="picture_as_pdf"
+						onClick={() => abrirAta(defesa.id_tcc, defesa.fase, defesa.local).catch((e) => notificar(getErrorMessage(e, "Erro ao gerar a ata."), "error"))}
+					>
+						Gerar ata
+					</Button>
+				)}
 				{podeEditar && defesa.fase === 2 && (
 					<Button variant="secondary" onClick={aprovarTcc} disabled={ocupado || aprovado}>
 						{aprovado ? "TCC aprovado" : "Aprovar TCC"}

@@ -10,7 +10,7 @@ import type { OrientadorCurso } from "../../types/curso";
 import type { Defesa } from "../../types/defesa";
 import { getErrorMessage } from "../../utils/apiError";
 import { opcoesEtapa } from "../../utils/etapas";
-import { dataBr } from "../../utils/formatos";
+import { dataBr, dataEvento, motivoEncerramento, situacaoConvite } from "../../utils/formatos";
 import { Avatar, Button, Icon, Input, PhaseChip, Select, SideDrawer, StatusChip, Textarea, useNotice } from "../ui";
 import AcaoDesistencia, { dataDesistencia } from "./AcaoDesistencia";
 
@@ -33,12 +33,13 @@ interface OrientacaoDrawerProps {
 	origem?: EstadoComOrigem;
 }
 
-const statusConvite = (c: Convite) =>
-	c.data_feedback === null
-		? { rotulo: "Pendente", tom: "warning" as const }
-		: c.aceito
-			? { rotulo: "Aceito", tom: "success" as const }
-			: { rotulo: "Recusado", tom: "danger" as const };
+const STATUS_CONVITE = {
+	pendente: { rotulo: "Pendente", tom: "warning" as const },
+	aceito: { rotulo: "Aceito", tom: "success" as const },
+	recusado: { rotulo: "Recusado", tom: "danger" as const },
+	encerrado: { rotulo: "Encerrado", tom: "neutral" as const },
+};
+const statusConvite = (c: Convite) => STATUS_CONVITE[situacaoConvite(c)];
 
 /** Painel "Editar orientação" (imagem orientacoes.png). */
 export default function OrientacaoDrawer({ item, orientadores, onClose, onSalvo, origem }: OrientacaoDrawerProps) {
@@ -310,8 +311,13 @@ export default function OrientacaoDrawer({ item, orientadores, onClose, onSalvo,
 													<StatusChip type={st.tom}>{st.rotulo}</StatusChip>
 												</strong>
 												<small>
-													Enviado em {dataBr(c.data_envio)}
-													{c.data_feedback ? ` · respondido em ${dataBr(c.data_feedback)}` : ""} · fase {c.fase}
+													Enviado em {dataEvento(c.data_envio)}
+													{c.data_feedback
+														? motivoEncerramento(c) && !c.aceito
+															? ` · encerrado ${motivoEncerramento(c)} em ${dataEvento(c.data_feedback)}`
+															: ` · respondido em ${dataEvento(c.data_feedback)}`
+														: ""}{" "}
+													· fase {c.fase}
 												</small>
 											</span>
 										</div>

@@ -74,9 +74,15 @@ export async function cancelarDefesa(idTcc: number, fase: number): Promise<void>
 export async function abrirAta(idTcc: number, fase: number, local: string | null): Promise<void> {
 	const aba = window.open("", "_blank");
 	if (!aba) throw new Error("Permita pop-ups para visualizar a ata.");
-	const html = await gerarAtaDefesaHtml(idTcc, fase, local ?? "");
-	aba.document.write(html);
-	aba.document.close();
+	try {
+		const html = await gerarAtaDefesaHtml(idTcc, fase, local ?? "");
+		aba.document.write(html);
+		aba.document.close();
+	} catch (e) {
+		// Sem a ata (403, rede etc.), não deixa a aba em branco aberta: o erro segue para o aviso da tela.
+		aba.close();
+		throw e;
+	}
 }
 
 export interface EventoHistorico {

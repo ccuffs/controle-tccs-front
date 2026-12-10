@@ -5,7 +5,7 @@ import axiosInstance from "../../../auth/axios";
 import { getErrorMessage } from "../../../utils/apiError";
 import { horariosEmComum } from "../../../utils/dataDefesa";
 import { Avatar, DateTile, EmptyState, Icon, Input, StatusChip } from "../../ui";
-import EditarLocalDefesa from "./EditarLocalDefesa";
+import CartaoDefesaAgendada, { dataLonga } from "./CartaoDefesaAgendada";
 
 export interface Participante {
 	codigo: string;
@@ -54,11 +54,6 @@ interface EtapaAgendarDefesaProps {
 	somenteLeitura?: boolean;
 }
 
-/** "2026-12-07" → "Segunda-feira, 7 de dezembro". */
-const dataLonga = (iso: string) => {
-	const texto = new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-	return texto.charAt(0).toUpperCase() + texto.slice(1);
-};
 const hhmm = (hora: string) => hora.slice(0, 5);
 
 function datasNaoDefinidas(e: unknown): boolean {
@@ -134,19 +129,13 @@ export default function EtapaAgendarDefesa({
 		const banca = [...defesas].sort((a, b) => Number(Boolean(b.orientador)) - Number(Boolean(a.orientador)));
 		return (
 			<>
-				<div className="status-card defesa-agendada">
-					<DateTile data={iso.slice(0, 10)} />
-					<div>
-						<strong>{dataLonga(iso)}</strong>
-						<span>
-							<Icon name="schedule" size={14} />
-							{iso.slice(11, 16)} · <Icon name="location_on" size={14} />
-							{agendada.local || "Local a definir"}
-						</span>
-					</div>
-					<StatusChip type="success">Agendada</StatusChip>
-					<EditarLocalDefesa iso={iso} local={agendada.local} onSalvar={onSalvarLocal} somenteLeitura={somenteLeitura} />
-				</div>
+				<CartaoDefesaAgendada
+					iso={iso}
+					local={agendada.local}
+					chip={<StatusChip type="success">Agendada</StatusChip>}
+					onSalvarLocal={onSalvarLocal}
+					somenteLeitura={somenteLeitura}
+				/>
 				<div className="banca-membros">
 					<div className="banca-membros-head">
 						<h3>Banca</h3>

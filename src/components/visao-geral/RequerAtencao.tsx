@@ -14,7 +14,7 @@ import type { FiltrosPainel } from "../../services/visao-geral-service";
 import type { Convite } from "../../types/convite";
 import type { DocenteSemDisponibilidade, EstudantePendenteBanca, EtapaAtrasadaItem } from "../../types/dashboard";
 import { getErrorMessage } from "../../utils/apiError";
-import { CONVITE_ENCERRADO_COORDENACAO, dataBr, diaMes } from "../../utils/formatos";
+import { CONVITE_ENCERRADO_COORDENACAO, dataEvento, diaMes } from "../../utils/formatos";
 import {
 	ActionIconButton,
 	Avatar,
@@ -406,7 +406,7 @@ export default function RequerAtencao({
 										</span>
 										<small>
 											<Icon name="schedule" size={13} />
-											{`Enviado em ${dataBr(c.data_envio)} · parado há ${diasParado(c)} ${diasParado(c) === 1 ? "dia" : "dias"}`}
+											{`Enviado em ${dataEvento(c.data_envio)} · parado há ${diasParado(c)} ${diasParado(c) === 1 ? "dia" : "dias"}`}
 										</small>
 									</div>
 									<PhaseChip fase={c.fase} />

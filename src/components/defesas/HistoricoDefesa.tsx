@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { historicoDefesa, type EventoHistorico } from "../../services/defesas-acoes";
 import type { DefesaAgenda } from "../../types/dashboard";
-import { dataBr } from "../../utils/formatos";
+import { dataEvento } from "../../utils/formatos";
 
 /** Histórico exibido no painel da defesa (carregado ao abrir). */
 export default function HistoricoDefesa({ defesa }: { defesa: DefesaAgenda }) {
@@ -30,7 +30,7 @@ export default function HistoricoDefesa({ defesa }: { defesa: DefesaAgenda }) {
 							<span>
 								<strong>{e.titulo}</strong>
 								<small>
-									{dataBr(e.data)}
+									{dataEvento(e.data)}
 									{e.detalhe ? ` · ${e.detalhe}` : ""}
 								</small>
 							</span>

@@ -11,7 +11,7 @@ import type { TemaTcc } from "../../types/tema-tcc";
 import { textoVagas, vagasDoTema } from "../../utils/vagas";
 import type { Convite } from "../../types/convite";
 import { getErrorMessage } from "../../utils/apiError";
-import { dataBr } from "../../utils/formatos";
+import { dataEvento, motivoEncerramento, situacaoConvite } from "../../utils/formatos";
 import {
 	Avatar,
 	Button,
@@ -59,6 +59,8 @@ function Tipo({ convite }: { convite: Convite }) {
 
 function Resposta({ convite }: { convite: Convite }) {
 	if (pendente(convite)) return <StatusChip type="warning">Pendente</StatusChip>;
+	// Encerrado pela coordenação ou pela desistência do TCC: não é resposta do docente.
+	if (situacaoConvite(convite) === "encerrado") return <StatusChip type="neutral">Encerrado</StatusChip>;
 	return convite.aceito ? <StatusChip type="success">Aceito</StatusChip> : <StatusChip type="danger">Recusado</StatusChip>;
 }
 
@@ -304,15 +306,26 @@ export default function Convites() {
 						<div className="invite-detail-message" style={{ marginTop: 14 }}>
 							<span>MENSAGEM DO DISCENTE</span>
 							<p>“{detalhe.mensagem_envio || "Sem mensagem."}”</p>
-							<small className="invite-detail-date">Convite enviado em {dataBr(detalhe.data_envio)}</small>
+							<small className="invite-detail-date">Convite enviado em {dataEvento(detalhe.data_envio)}</small>
 						</div>
 						{!pendente(detalhe) && (
 							<div className="invite-detail-message" style={{ marginTop: 10 }}>
-								<span>SUA RESPOSTA</span>
-								{detalhe.mensagem_feedback && <p>{detalhe.mensagem_feedback}</p>}
-								<small className="invite-detail-date">
-									{detalhe.aceito ? "Aceito" : "Recusado"} em {dataBr(detalhe.data_feedback)}
-								</small>
+								{situacaoConvite(detalhe) === "encerrado" ? (
+									<>
+										<span>ENCERRAMENTO</span>
+										<small className="invite-detail-date">
+											Encerrado {motivoEncerramento(detalhe)} em {dataEvento(detalhe.data_feedback)}
+										</small>
+									</>
+								) : (
+									<>
+										<span>SUA RESPOSTA</span>
+										{detalhe.mensagem_feedback && <p>{detalhe.mensagem_feedback}</p>}
+										<small className="invite-detail-date">
+											{detalhe.aceito ? "Aceito" : "Recusado"} em {dataEvento(detalhe.data_feedback)}
+										</small>
+									</>
+								)}
 							</div>
 						)}
 					</>

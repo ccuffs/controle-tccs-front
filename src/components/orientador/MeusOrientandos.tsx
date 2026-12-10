@@ -210,7 +210,8 @@ export default function MeusOrientandos() {
 						</>
 					) : (
 						<>
-							{aberto && !aberto.aprovado && (
+							{/* Só o orientador principal marca a desistência (a API recusa o coorientador). */}
+							{aberto && !aberto.aprovado && aberto.orientador?.codigo === codigo && (
 								<AcaoDesistencia
 									idTcc={aberto.id_tcc}
 									nome={aberto.nome}

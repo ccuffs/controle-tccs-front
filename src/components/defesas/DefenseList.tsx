@@ -73,7 +73,7 @@ export default function DefenseList({
 						</div>
 						<div className="defense-place">
 							<strong>{defesa.hora}</strong>
-							<span>{defesa.local || "Local a definir"}</span>
+							<span title={defesa.local || undefined}>{defesa.local || "Local a definir"}</span>
 						</div>
 						<ActionIconButton
 							className="icon-button"
