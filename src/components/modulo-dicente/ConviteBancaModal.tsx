@@ -16,7 +16,7 @@ interface ConviteBancaModalProps {
 	docentesPreSelecionados?: string[];
 }
 
-/** convite.mensagem_envio é varchar(255) na API. */
+/** Limite da tela, menor que o da API (LIMITES_TEXTO.mensagem_envio = 5000). */
 const LIMITE_MENSAGEM = 255;
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
