@@ -58,7 +58,7 @@ export default function EtapaTemaTituloResumo({ dados, onChange, somenteLeitura 
 					{...leitura}
 				/>
 			</label>
-			<span className="autosave" style={{ color: preenchidos === 3 ? "var(--success)" : "var(--muted)" }}>
+			<span className="autosave" style={{ color: preenchidos === 3 ? "var(--success-fg)" : "var(--muted)" }}>
 				<Icon name={preenchidos === 3 ? "task_alt" : "edit_note"} size={16} />
 				{somenteLeitura
 					? `${preenchidos} de 3 campos preenchidos.`

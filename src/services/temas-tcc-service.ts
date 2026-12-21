@@ -83,13 +83,32 @@ export interface PeriodoVagas {
 const queryPeriodo = (periodo?: PeriodoVagas | null) =>
 	periodo ? `?ano=${periodo.ano}&semestre=${periodo.semestre}` : "";
 
+/**
+ * Cache em memória do catálogo de temas por curso e período. A tela mostra o que está aqui na hora e busca
+ * de novo em segundo plano (stale-while-revalidate), então as vagas continuam atualizadas. Qualquer alteração
+ * de tema, área ou vagas feita por este serviço limpa o cache; o logout também.
+ */
+const cacheTemasPorCurso = new Map<string, TemaTcc[]>();
+const chaveTemas = (idCurso: number, periodo?: PeriodoVagas | null) => `${idCurso}${queryPeriodo(periodo)}`;
+
+/** Temas já carregados para o curso e o período, se houver. */
+export function temasEmCache(idCurso: number, periodo?: PeriodoVagas | null): TemaTcc[] | undefined {
+	return cacheTemasPorCurso.get(chaveTemas(idCurso, periodo));
+}
+
+export function limparCacheTemas(): void {
+	cacheTemasPorCurso.clear();
+}
+
 // GET - Buscar temas por curso (vagas do período informado)
 export async function getTemasPorCurso(idCurso: number, periodo?: PeriodoVagas | null): Promise<TemaTcc[]> {
 	try {
 		const response = await axiosInstance.get<TemaTcc[]>(
 			`/temas-tcc/curso/${idCurso}${queryPeriodo(periodo)}`,
 		);
-		return response || [];
+		const lista = response || [];
+		cacheTemasPorCurso.set(chaveTemas(idCurso, periodo), lista);
+		return lista;
 	} catch (error) {
 		console.error("Erro ao buscar temas TCC:", error);
 		throw new Error(getErrorMessage(error, "Erro ao buscar temas TCC"));
@@ -122,6 +141,7 @@ export async function criarTemaTcc(data: TemaTccPayload): Promise<unknown> {
 			"/temas-tcc",
 			data,
 		);
+		limparCacheTemas();
 		return response.data;
 	} catch (error) {
 		console.error("Erro ao criar tema TCC:", error);
@@ -136,6 +156,7 @@ export async function criarAreaTcc(data: AreaTccPayload): Promise<unknown> {
 			"/areas-tcc",
 			{ formData: data },
 		);
+		limparCacheTemas();
 		return response.data;
 	} catch (error) {
 		console.error("Erro ao criar área TCC:", error);
@@ -153,6 +174,7 @@ export async function atualizarTemaTcc(
 			"/temas-tcc",
 			{ id, ativo },
 		);
+		limparCacheTemas();
 		return response.data;
 	} catch (error) {
 		console.error("Erro ao atualizar tema TCC:", error);
@@ -181,6 +203,7 @@ export async function atualizarVagasOferta(
 			`/temas-tcc/docente/${codigoDocente}/curso/${idCurso}/vagas`,
 			periodo ? { ...corpo, ano: periodo.ano, semestre: periodo.semestre } : corpo,
 		);
+		limparCacheTemas();
 		return response.data;
 	} catch (error) {
 		console.error("Erro ao atualizar vagas da oferta:", error);
@@ -196,6 +219,7 @@ export async function deletarTemaTcc(id: number): Promise<unknown> {
 		const response = await axiosInstance.delete<{ data: unknown }>(
 			`/temas-tcc/${id}`,
 		);
+		limparCacheTemas();
 		return response.data;
 	} catch (error) {
 		console.error("Erro ao deletar tema TCC:", error);
@@ -213,7 +237,9 @@ export interface TemaTccCompleto {
 // POST - Criar tema já com status (retorna o tema criado)
 export async function criarTemaCompleto(data: TemaTccCompleto): Promise<TemaTcc> {
 	try {
-		return await axiosInstance.post<TemaTcc>("/temas-tcc", data);
+		const criado = await axiosInstance.post<TemaTcc>("/temas-tcc", data);
+		limparCacheTemas();
+		return criado;
 	} catch (error) {
 		throw new Error(getErrorMessage(error, "Erro ao criar tema TCC"));
 	}
@@ -223,6 +249,7 @@ export async function criarTemaCompleto(data: TemaTccCompleto): Promise<TemaTcc>
 export async function editarTemaCompleto(id: number, data: TemaTccCompleto): Promise<void> {
 	try {
 		await axiosInstance.put("/temas-tcc", { id, ...data });
+		limparCacheTemas();
 	} catch (error) {
 		throw new Error(getErrorMessage(error, "Erro ao atualizar tema TCC"));
 	}
@@ -249,6 +276,8 @@ const temasTccService = {
 	getDocentesOrientadoresPorCurso,
 	getAreasTccPorDocente,
 	getTemasPorCurso,
+	temasEmCache,
+	limparCacheTemas,
 	getTemasPorCursoOrientador,
 	criarTemaTcc,
 	criarAreaTcc,

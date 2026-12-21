@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Outlet, useLocation, useMatch, useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotificacoes } from "../../contexts/NotificacoesContext";
@@ -8,8 +8,9 @@ import { BottomNav } from "./BottomNav";
 import { SeletorDiscente } from "./SeletorDiscente";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
-import { useNotice } from "../ui";
+import { useNotice, MenuAbaixoContext } from "../ui";
 import { destinoAoTrocarPerfil, itensVisiveis, perfilDaUrl, PERFIS, perfisDoUsuario, tituloDaSubtela, type Perfil } from "./navegacao";
+import { useRolagemDosPopups } from "../../hooks/useRolagemDosPopups";
 
 const CHAVE_RECOLHIDO = "menu_recolhido";
 
@@ -46,6 +47,10 @@ export default function AppLayout() {
 	const jornada = useMatch("/:perfil/:tela/tcc/:idTcc");
 	const idTccJornada = Number(jornada?.params.idTcc);
 
+	// Área que rola abaixo do cabeçalho (no Discente, a página em si não rola; nos outros perfis ela só envolve o conteúdo).
+	const areaRolagem = useRef<HTMLDivElement>(null);
+	const [larguraRolagem, setLarguraRolagem] = useState(0);
+
 	const navegar = useCallback(
 		(caminho: string) => {
 			navigate(caminho);
@@ -81,54 +86,89 @@ export default function AppLayout() {
 		);
 	};
 
+	// Layout de conta na barra lateral: por enquanto só para o perfil Discente.
+	const contaNaBarra = perfil === "discente";
+	useRolagemDosPopups(contaNaBarra);
+
+	// Discente: a área de conteúdo rola sozinha; ao trocar de página ela volta ao topo (o ScrollRestoration
+	// só cuida da rolagem da página). E a largura da barra dela alinha o cabeçalho ao conteúdo (--rolagem).
+	useLayoutEffect(() => {
+		if (contaNaBarra) areaRolagem.current?.scrollTo({ top: 0 });
+	}, [pathname, contaNaBarra]);
+	useLayoutEffect(() => {
+		const area = areaRolagem.current;
+		if (!contaNaBarra || !area) return;
+		const medir = () => setLarguraRolagem(area.offsetWidth - area.clientWidth);
+		medir();
+		const observador = new ResizeObserver(medir);
+		observador.observe(area);
+		return () => observador.disconnect();
+	}, [contaNaBarra]);
+
 	return (
-		<div className="app">
-			{perfil && (
-				<Sidebar
-					perfil={perfil}
-					itens={itens}
-					itemAtivo={itemAtivo?.id ?? null}
-					recolhido={recolhido}
-					abertoMobile={abertoMobile}
-					onNavegar={navegar}
-					onFecharMobile={() => setAbertoMobile(false)}
-					onAlternarRecolhido={alternarRecolhido}
-					badges={convites_pendentes ? { convites: convites_pendentes } : undefined}
-					onSair={logout}
-				/>
-			)}
-			{abertoMobile && <div className="mobile-scrim" onClick={() => setAbertoMobile(false)} />}
-			<div className="app-main" style={perfil ? undefined : { marginLeft: 0 }}>
-				<Topbar
-					tituloPagina={
-						tituloDaSubtela(pathname) ?? itemAtivo?.rotulo ?? (segmento === "notificacoes" ? "Notificações" : "Gestão de TCCs")
-					}
-					nomeUsuario={usuario?.nome ?? usuario?.id ?? ""}
-					perfil={perfil}
-					perfisDisponiveis={perfis}
-					periodos={periodos}
-					periodoSelecionado={escolha}
-					permiteTodos={permiteTodos}
-					seletorExtra={
-						perfil && perfis.includes(perfil) && jornada?.params.tela && Number.isInteger(idTccJornada) ? (
-							<SeletorDiscente perfil={perfil} tela={jornada.params.tela} idTcc={idTccJornada} />
-						) : undefined
-					}
-					escuro={mode === "dark"}
-					onAbrirMenu={() => (ehTelaEstreita() ? setAbertoMobile(true) : alternarRecolhido())}
-					onSelecionarPeriodo={selecionar}
-					onAlternarTema={toggleTheme}
-					onTrocarPerfil={trocarPerfil}
-					onSair={logout}
-				/>
-				<main className="content">
-					{/* Trocar de perfil remonta a tela: telas compartilhadas (ex.: Disponibilidade) não herdam o estado do perfil anterior. */}
-					<Outlet key={perfil ?? ""} />
-				</main>
+		<MenuAbaixoContext.Provider value={contaNaBarra}>
+			<div className="app">
+				{perfil && (
+					<Sidebar
+						perfil={perfil}
+						contaNaBarra={contaNaBarra}
+						nomeUsuario={usuario?.nome ?? usuario?.id ?? ""}
+						perfisDisponiveis={perfis}
+						onTrocarPerfil={trocarPerfil}
+						itens={itens}
+						itemAtivo={itemAtivo?.id ?? null}
+						recolhido={recolhido}
+						abertoMobile={abertoMobile}
+						onNavegar={navegar}
+						onFecharMobile={() => setAbertoMobile(false)}
+						onAlternarRecolhido={alternarRecolhido}
+						badges={convites_pendentes ? { convites: convites_pendentes } : undefined}
+						onSair={logout}
+					/>
+				)}
+				<div
+					className="app-main"
+					style={{
+						...(perfil ? {} : { marginLeft: 0 }),
+						...(contaNaBarra ? ({ "--rolagem": `${larguraRolagem}px` } as CSSProperties) : {}),
+					}}
+				>
+					<Topbar
+						tituloPagina={
+							tituloDaSubtela(pathname) ?? itemAtivo?.rotulo ?? (segmento === "notificacoes" ? "Notificações" : "Gestão de TCCs")
+						}
+						nomeUsuario={usuario?.nome ?? usuario?.id ?? ""}
+						perfil={perfil}
+						perfisDisponiveis={perfis}
+						periodos={periodos}
+						periodoSelecionado={escolha}
+						permiteTodos={permiteTodos}
+						seletorExtra={
+							perfil && perfis.includes(perfil) && jornada?.params.tela && Number.isInteger(idTccJornada) ? (
+								<SeletorDiscente perfil={perfil} tela={jornada.params.tela} idTcc={idTccJornada} />
+							) : undefined
+						}
+						escuro={mode === "dark"}
+						onAbrirMenu={() => (ehTelaEstreita() ? setAbertoMobile(true) : alternarRecolhido())}
+						onSelecionarPeriodo={selecionar}
+						onAlternarTema={toggleTheme}
+						onTrocarPerfil={trocarPerfil}
+						onSair={logout}
+						contaNaBarra={contaNaBarra}
+					/>
+					<div className="area-rolagem" ref={areaRolagem}>
+						<main className="content">
+							{/* Trocar de perfil remonta a tela: telas compartilhadas (ex.: Disponibilidade) não herdam o estado do perfil anterior. */}
+							<Outlet key={perfil ?? ""} />
+						</main>
+					</div>
+				</div>
+				{perfil === "discente" && (
+					<BottomNav perfil={perfil} itens={itens} itemAtivo={itemAtivo?.id ?? null} onNavegar={navegar} />
+				)}
+				{/* Depois do conteúdo: entre a barra e o .app-main, quebrava as regras `.sidebar.conta+.app-main` com a gaveta aberta. */}
+				{abertoMobile && <div className="mobile-scrim" onClick={() => setAbertoMobile(false)} />}
 			</div>
-			{perfil === "discente" && (
-				<BottomNav perfil={perfil} itens={itens} itemAtivo={itemAtivo?.id ?? null} onNavegar={navegar} />
-			)}
-		</div>
+		</MenuAbaixoContext.Provider>
 	);
 }

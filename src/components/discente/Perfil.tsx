@@ -1,8 +1,55 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import { useAuth } from "../../contexts/AuthContext";
 import { atualizarEmailDicente, getMeuPerfil } from "../../services/perfil-dicente-service";
 import type { Dicente } from "../../types/dicente";
 import { getErrorMessage } from "../../utils/apiError";
-import { Avatar, Button, Card, Input, PageHeader, useNotice } from "../ui";
+import { SeletorAparencia } from "../customs/SeletorAparencia";
+import { destinoAoTrocarPerfil, PERFIS, perfisDoUsuario, type Perfil } from "../layout/navegacao";
+import { Avatar, Button, Card, Icon, Input, PageHeader, PlainButton, Select, useNotice } from "../ui";
+
+/**
+ * Aparência, troca de perfil e Sair no celular (até 520 px): ali a navegação é só a bandeja inferior, sem a
+ * barra lateral onde essas opções ficam. Nas telas maiores o CSS esconde este cartão.
+ */
+function ConfiguracoesCelular() {
+	const { gruposUsuario, logout } = useAuth();
+	const navigate = useNavigate();
+	const notificar = useNotice();
+	const perfis = perfisDoUsuario(gruposUsuario);
+
+	const trocarPerfil = (novo: Perfil) => {
+		const destino = destinoAoTrocarPerfil("discente", novo, "perfil", gruposUsuario);
+		if (novo === "discente" || !destino) return;
+		navigate(destino.caminho);
+		notificar(`Agora você está no perfil ${PERFIS[novo].rotulo}.`, "info");
+	};
+
+	return (
+		<Card className="card config-celular">
+			<section>
+				<h2>Aparência</h2>
+				<SeletorAparencia />
+			</section>
+			{perfis.length > 1 && (
+				<section>
+					<h2>Perfil</h2>
+					<Select value="discente" inputProps={{ "aria-label": "Trocar de perfil" }} onChange={(e) => trocarPerfil(e.target.value as Perfil)}>
+						{perfis.map((opcao) => (
+							<option key={opcao} value={opcao}>
+								{PERFIS[opcao].rotulo}
+							</option>
+						))}
+					</Select>
+				</section>
+			)}
+			<PlainButton className="config-celular-sair" onClick={logout}>
+				<Icon name="logout" size={20} />
+				Sair
+			</PlainButton>
+		</Card>
+	);
+}
 
 /** Perfil do discente: nome e matrícula só leitura, e-mail editável. */
 export default function PerfilDiscente() {
@@ -68,6 +115,7 @@ export default function PerfilDiscente() {
 					</Button>
 				</div>
 			</Card>
+			<ConfiguracoesCelular />
 		</>
 	);
 }

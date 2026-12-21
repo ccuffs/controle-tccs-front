@@ -1,16 +1,13 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode, useLayoutEffect } from "react";
 import { Tooltip } from "@mui/material";
 import type { DefesaAgendaPublica } from "../../types/dashboard";
 import {
-	AdvancedFilters,
 	Card,
 	EmptyState,
-	FilterField,
 	Icon,
 	PageHeader,
 	PlainButton,
 	Select,
-	Surface,
 	TableToolbar,
 } from "../ui";
 
@@ -21,10 +18,6 @@ const TODAS = "__todas__";
 /** Altura de uma linha de 30 minutos (a mesma da grade de disponibilidade). */
 const LINHA = 57;
 const DURACAO = 60;
-/** Faixa padrão da grade (13:30–22:00), ampliada se houver defesa fora dela. */
-const INICIO_PADRAO = 13 * 60 + 30;
-const FIM_PADRAO = 22 * 60;
-
 /** Tooltip dentro da janela: vira para a esquerda/cima/baixo quando não cabe à direita (ex.: celular). */
 const MODIFICADORES_TOOLTIP = [
 	{ name: "flip", options: { boundary: "viewport", fallbackPlacements: ["left", "bottom", "top"] } },
@@ -134,7 +127,6 @@ export default function GradeAgendaDefesas({
 	ferramentas,
 	textoVazio,
 }: GradeAgendaDefesasProps) {
-	const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 	const [semana, setSemana] = useState(0);
 
 	// Semanas com defesas: dias úteis, mais sábado/domingo só se houver defesa neles.
@@ -152,8 +144,9 @@ export default function GradeAgendaDefesas({
 		});
 	}, [defesas]);
 
-	// Abre na semana de hoje ou na próxima com defesas (senão, na última).
-	useEffect(() => {
+	// Abre na semana de hoje ou na próxima com defesas (senão, na última). Antes do desenho (layout effect):
+	// com useEffect, por um quadro aparecia a primeira semana e o rótulo pulava para a certa.
+	useLayoutEffect(() => {
 		const hoje = inicioDaSemana(isoDe(new Date()));
 		const indice = semanas.findIndex((dias) => (dias[0] ?? "") >= hoje);
 		setSemana(indice === -1 ? Math.max(0, semanas.length - 1) : indice);
@@ -161,19 +154,41 @@ export default function GradeAgendaDefesas({
 
 	const datas = semanas[Math.min(semana, semanas.length - 1)] ?? [];
 
-	// Faixa de horários comum a todas as semanas (a grade não muda de altura ao trocar de semana).
-	const { inicioGrade, linhas } = useMemo(() => {
-		const inicios = defesas.map((d) => minutos(d.hora));
-		const inicio = Math.min(INICIO_PADRAO, ...inicios.map((m) => m - (m % 30)));
-		const fim = Math.max(FIM_PADRAO, ...inicios.map((m) => m + DURACAO));
-		return { inicioGrade: inicio, linhas: Math.ceil((fim - inicio) / 30) };
+	// "Sua defesa" fica na legenda depois que aparece uma vez: trocar o filtro de fase não a tira e põe de volta.
+	const [temSuaDefesa, setTemSuaDefesa] = useState(false);
+	useLayoutEffect(() => {
+		if (defesas.some((d) => d.propria)) setTemSuaDefesa(true);
 	}, [defesas]);
+	// Ao trocar o filtro, o total anterior fica até chegar o novo ("Carregando…" só na primeira carga).
+	const [carregouUmaVez, setCarregouUmaVez] = useState(false);
+	useLayoutEffect(() => {
+		if (!carregando) setCarregouUmaVez(true);
+	}, [carregando]);
 
 	const porDia = useMemo(() => {
 		const mapa = new Map<string, Posicionada[]>();
 		for (const data of datas) mapa.set(data, posicionar(defesas.filter((d) => d.data === data)));
 		return mapa;
 	}, [datas, defesas]);
+
+	// Só as meias horas com defesa na semana viram linhas: as vazias somem. Cada defesa ocupa as meias horas que
+	// cobre (são seguidas), e a posição vertical vem da ordem da linha, não do horário absoluto.
+	const linhasSemana = useMemo(() => {
+		const ocupadas = new Set<number>();
+		for (const data of datas) {
+			for (const { inicio } of porDia.get(data) ?? []) {
+				for (let s = inicio - (inicio % 30); s < inicio + DURACAO; s += 30) ocupadas.add(s);
+			}
+		}
+		return [...ocupadas].sort((a, b) => a - b);
+	}, [datas, porDia]);
+	const indiceLinha = useMemo(() => new Map(linhasSemana.map((s, k) => [s, k])), [linhasSemana]);
+	// Linhas que vêm depois de um salto de horário: recebem um traço em toda a largura da grade.
+	const saltos = linhasSemana.flatMap((s, k) => (k > 0 && s - (linhasSemana[k - 1] ?? s) > 30 ? [k] : []));
+	const topoDe = (minuto: number) => {
+		const s = minuto - (minuto % 30);
+		return (indiceLinha.get(s) ?? 0) * LINHA + ((minuto - s) / 30) * LINHA;
+	};
 
 	const hoje = isoDe(new Date());
 
@@ -183,15 +198,17 @@ export default function GradeAgendaDefesas({
 				title="Agenda de defesas"
 				description={descricao}
 				action={
-					semanas.length > 0 && (
+					// Enquanto carrega, o seletor já ocupa o lugar (setas desabilitadas, rótulo em branco): sem isso ele
+					// surgia quando os dados chegavam e o cabeçalho crescia, empurrando a página.
+					(carregando || semanas.length > 0) && (
 						<div className="week-nav">
-							<PlainButton onClick={() => setSemana((s) => Math.max(0, s - 1))} disabled={semana === 0} aria-label="Semana anterior">
+							<PlainButton onClick={() => setSemana((s) => Math.max(0, s - 1))} disabled={carregando || semana === 0} aria-label="Semana anterior">
 								<Icon name="chevron_left" />
 							</PlainButton>
-							<strong>{rotuloSemana(datas)}</strong>
+							<strong>{datas.length > 0 ? rotuloSemana(datas) : "\u00a0"}</strong>
 							<PlainButton
 								onClick={() => setSemana((s) => Math.min(semanas.length - 1, s + 1))}
-								disabled={semana >= semanas.length - 1}
+								disabled={carregando || semana >= semanas.length - 1}
 								aria-label="Próxima semana"
 							>
 								<Icon name="chevron_right" />
@@ -200,38 +217,36 @@ export default function GradeAgendaDefesas({
 					)
 				}
 			/>
-			<TableToolbar filterCount={fase ? 1 : 0} filtersOpen={filtrosAbertos} onToggleFilters={() => setFiltrosAbertos((x) => !x)}>
+			{/* Filtro de fase e legenda sempre visíveis numa barra só: antes a fase ficava atrás de um botão "Filtros" e
+			    a legenda num cartão à parte, e a grade começava bem abaixo da dobra. */}
+			<TableToolbar>
 				{ferramentas}
+				<Select
+					className="agenda-fase"
+					inputProps={{ "aria-label": "Fase" }}
+					value={fase || TODAS}
+					onChange={(e) => onFase(e.target.value === TODAS ? "" : e.target.value)}
+				>
+					<option value={TODAS}>Todas as fases</option>
+					<option value="1">Projeto (TCC I)</option>
+					<option value="2">TCC (TCC II)</option>
+				</Select>
+				<span className="agenda-legenda" aria-label="Legenda">
+					<span>
+						<i className="busy-swatch" />
+						Defesa agendada
+					</span>
+					{temSuaDefesa && (
+						<span>
+							<i className="busy-swatch own" />
+							Sua defesa
+						</span>
+					)}
+				</span>
 				<span className="agenda-total">
-					{carregando ? "Carregando…" : `${defesas.length} ${defesas.length === 1 ? "defesa" : "defesas"} no período`}
+					{carregando && !carregouUmaVez ? "Carregando…" : `${defesas.length} ${defesas.length === 1 ? "defesa" : "defesas"} no período`}
 				</span>
 			</TableToolbar>
-			{filtrosAbertos && (
-				<AdvancedFilters>
-					<FilterField label="Fase">
-						<Select value={fase || TODAS} onChange={(e) => onFase(e.target.value === TODAS ? "" : e.target.value)}>
-							<option value={TODAS}>Todas as fases</option>
-							<option value="1">Projeto (TCC I)</option>
-							<option value="2">TCC (TCC II)</option>
-						</Select>
-					</FilterField>
-				</AdvancedFilters>
-			)}
-			<Surface className="calendar-legend card">
-				<span>
-					<i className="busy-swatch" />
-					Defesa agendada
-				</span>
-				{defesas.some((d) => d.propria) && (
-					<span>
-						<i className="busy-swatch own" />
-						Sua defesa
-					</span>
-				)}
-				<small>
-					<Icon name="info" size={16} /> Passe o mouse para ver a banca
-				</small>
-			</Surface>
 			{datas.length === 0 ? (
 				<Card className="card">
 					<EmptyState
@@ -255,14 +270,18 @@ export default function GradeAgendaDefesas({
 							);
 						})}
 						<div className="agenda-times">
-							{Array.from({ length: linhas }, (_, i) => (
-								<div className="time-cell" key={i}>
-									{hhmm(inicioGrade + i * 30)}
+							{linhasSemana.map((s, k) => (
+								// Depois de um salto de horário (linhas vazias removidas), a linha leva um traço.
+								<div className={`time-cell ${saltos.includes(k) ? "salto" : ""}`} key={s}>
+									{hhmm(s)}
 								</div>
 							))}
 						</div>
 						{datas.map((data) => (
-							<div className={`agenda-day ${data === hoje ? "hoje" : ""}`} key={data} style={{ height: linhas * LINHA }}>
+							<div className={`agenda-day ${data === hoje ? "hoje" : ""}`} key={data} style={{ height: linhasSemana.length * LINHA }}>
+								{saltos.map((k) => (
+									<i className="agenda-salto" key={k} style={{ top: k * LINHA }} aria-hidden="true" />
+								))}
 								{(porDia.get(data) ?? []).map(({ defesa, inicio, faixa, faixas }) => (
 									<Tooltip
 										key={defesa.chave}
@@ -282,7 +301,7 @@ export default function GradeAgendaDefesas({
 											tabIndex={0}
 											aria-label={`Defesa de ${defesa.estudante}, ${defesa.hora}. Orientador: ${defesa.orientador || "não informado"}. Avaliadores: ${defesa.avaliadores.join(", ") || "a definir"}.`}
 											style={{
-												top: ((inicio - inicioGrade) / 30) * LINHA + 4,
+												top: topoDe(inicio) + 4,
 												height: (DURACAO / 30) * LINHA - 8,
 												left: `calc(${(faixa / faixas) * 100}% + 4px)`,
 												width: `calc(${100 / faixas}% - 8px)`,

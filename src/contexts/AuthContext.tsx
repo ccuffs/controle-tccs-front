@@ -6,6 +6,8 @@ import {
 	type ReactNode,
 } from "react";
 import authService from "../services/authService";
+import { limparCacheTemas } from "../services/temas-tcc-service";
+import { limparCacheConvites } from "../services/orientacao-service";
 import type { Grupo, Permissao, Usuario } from "../types/usuario";
 
 interface AuthState {
@@ -143,6 +145,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	const logout = () => {
 		const token = localStorage.getItem("auth_token");
 		localStorage.removeItem("auth_token");
+		limparCacheTemas();
+		limparCacheConvites();
 		dispatch({ type: "LOGOUT" });
 		// Revoga o token na API (sem esperar): sair invalida também uma cópia do token que tenha vazado.
 		if (token) void authService.logout(token);

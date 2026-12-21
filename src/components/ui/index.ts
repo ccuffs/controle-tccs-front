@@ -1,6 +1,6 @@
 export { Icon } from "./Icon";
 export { Button, ActionIconButton, PlainButton, type ButtonVariant } from "./Button";
-export { Input, Textarea, Select } from "./fields";
+export { Input, Textarea, Select, MenuAbaixoContext } from "./fields";
 export { Card, Surface } from "./Card";
 export { PageHeader } from "./PageHeader";
 export { BotaoVoltar } from "./BotaoVoltar";

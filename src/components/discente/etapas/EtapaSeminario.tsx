@@ -45,7 +45,7 @@ export default function EtapaSeminario({ texto, onChange, projetoAprovado, somen
 						slotProps={somenteLeitura ? { htmlInput: { readOnly: true } } : undefined}
 					/>
 				</label>
-				<span className="autosave" style={{ color: preenchido ? "var(--success)" : "var(--muted)" }}>
+				<span className="autosave" style={{ color: preenchido ? "var(--success-fg)" : "var(--muted)" }}>
 					<Icon name={preenchido ? "task_alt" : "edit_note"} size={16} />
 					{somenteLeitura
 						? preenchido

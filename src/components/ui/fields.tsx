@@ -1,4 +1,4 @@
-import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, useRef, useState, type ReactElement, type ReactNode, type SyntheticEvent } from "react";
 import { MenuItem, Select as MuiSelect, TextField, type SelectProps, type TextFieldProps } from "@mui/material";
 
 type InputProps = Omit<TextFieldProps, "variant" | "size"> & {
@@ -33,13 +33,43 @@ type OptionElement = ReactElement<{ value?: string | number; children?: ReactNod
  * Select do design. Aceita `<option>` como filhos (como no protótipo) e os converte
  * em `MenuItem`; sem `value`/`defaultValue`, começa na primeira opção.
  */
+/**
+ * Seletores no estilo de lista suspensa: o menu abre abaixo do campo, a 4 px, em vez de por
+ * cima dele. Ligado pelo AppLayout só onde a conta fica na barra lateral (perfil Discente); o visual está em
+ * `.menu-select` (index.css).
+ */
+export const MenuAbaixoContext = createContext(false);
+
 export function Select({ children, ...props }: Omit<SelectProps<string>, "size"> & { children: ReactNode }) {
+	const abaixo = useContext(MenuAbaixoContext);
+	const campo = useRef<HTMLDivElement>(null);
+	// Altura do menu = espaço livre abaixo do campo: a lista rola ali dentro, em vez de o menu
+	// subir e cobrir o campo quando não cabe.
+	const [alturaMenu, setAlturaMenu] = useState<number | undefined>(undefined);
+	const aoAbrir = (evento: SyntheticEvent) => {
+		if (abaixo && campo.current) {
+			const espaco = window.innerHeight - campo.current.getBoundingClientRect().bottom - 4 - 16;
+			setAlturaMenu(Math.max(160, espaco));
+		}
+		props.onOpen?.(evento);
+	};
 	const options = Children.toArray(children).filter(isValidElement) as OptionElement[];
 	const valorDe = (option: OptionElement) => String(option.props.value ?? option.props.children ?? "");
 	const fallback = options[0] ? valorDe(options[0]) : "";
 	return (
 		<MuiSelect
+			{...(abaixo
+				? {
+						MenuProps: {
+							anchorOrigin: { vertical: "bottom", horizontal: "left" },
+							transformOrigin: { vertical: "top", horizontal: "left" },
+							slotProps: { paper: { className: "menu-select", style: { maxHeight: alturaMenu } } },
+						},
+					}
+				: {})}
 			{...props}
+			ref={campo}
+			onOpen={aoAbrir}
 			size="small"
 			defaultValue={props.defaultValue ?? (props.value === undefined ? fallback : undefined)}
 		>

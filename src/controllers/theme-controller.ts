@@ -1,4 +1,4 @@
-import type { ThemeMode } from "../services/theme-service";
+import type { ThemeMode, ThemePreference } from "../services/theme-service";
 
 /**
  * Controller para processar e validar dados relacionados ao tema
@@ -7,21 +7,21 @@ import type { ThemeMode } from "../services/theme-service";
 /**
  * Valida se o modo é válido
  */
-export function isValidThemeMode(mode: string | null): mode is ThemeMode {
-	return mode === "light" || mode === "dark";
+export function isValidThemeMode(mode: string | null): mode is ThemePreference {
+	return mode === "light" || mode === "dark" || mode === "system";
 }
 
 /**
- * Obtém o modo padrão do tema
+ * Preferência padrão de quem nunca escolheu: a do aparelho
  */
-export function getDefaultThemeMode(): ThemeMode {
-	return "light";
+export function getDefaultThemeMode(): ThemePreference {
+	return "system";
 }
 
 /**
  * Processa e valida o tema recuperado do storage
  */
-export function processStoredTheme(storedTheme: string | null): ThemeMode {
+export function processStoredTheme(storedTheme: string | null): ThemePreference {
 	if (storedTheme && isValidThemeMode(storedTheme)) {
 		return storedTheme;
 	}
