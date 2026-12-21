@@ -29,18 +29,22 @@ Sistema frontend para controle e gestão de TCCs, oferecendo interfaces para doc
 yarn install
 ```
 
-ou
+O repositório usa `yarn.lock`, então prefira o yarn. Com npm, a instalação falha por conflito de peer dependencies (`typescript@7` x `@react-router/dev`); use:
 
 ```bash
-npm install
+npm install --legacy-peer-deps
 ```
 
 ## Configuração
 
-1. Configure a URL da API backend editando o arquivo de configuração do Axios em `src/auth/axios.js`:
+1. Crie um arquivo `.env` na raiz a partir do modelo `.env.example` e informe a URL da API backend, **incluindo o prefixo `/api`**:
 
-```javascript
-const API_BASE_URL = 'http://localhost:3010/api';
+```bash
+cp .env.example .env
+```
+
+```env
+VITE_APP_API_URL=http://localhost:5001/api
 ```
 
 2. Certifique-se de que a API backend está rodando e acessível.
