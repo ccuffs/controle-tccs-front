@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Tab, Tabs } from "@mui/material";
 import { rotuloPeriodo, usePeriodo } from "../../contexts/PeriodoContext";
+import { useNotificacoes } from "../../contexts/NotificacoesContext";
 import { useTccDiscente } from "../../hooks/useTccDiscente";
 import orientacaoService from "../../services/orientacao-service";
 import type { Convite } from "../../types/convite";
@@ -10,6 +11,7 @@ import { Avatar, Button, Card, ConfirmDialog, EmptyState, Icon, PageHeader, Phas
 
 type Aba = "pendentes" | "respondidos" | "todos";
 const pendente = (c: Convite) => c.data_feedback === null;
+const maisRecentesPrimeiro = (lista: Convite[]) => [...lista].sort((a, b) => b.data_envio.localeCompare(a.data_envio));
 
 /** Convites enviados pelo discente (protótipo: Invites com `student` em design/App.tsx). */
 export default function ConvitesDiscente() {
@@ -21,6 +23,20 @@ export default function ConvitesDiscente() {
 	const [cancelar, setCancelar] = useState<Convite | null>(null);
 	const [ocupado, setOcupado] = useState(false);
 	const [recarregar, setRecarregar] = useState(0);
+	// Quando um docente aceita ou recusa um convite, a API cria uma notificação para o discente: a mudança na
+	// contagem de não lidas (consultada a cada 60 s) dispara uma nova busca, mesmo com a página aberta.
+	const { nao_lidas } = useNotificacoes();
+	// Voltar para a aba (ou para a janela) também busca de novo.
+	const [voltouParaAba, setVoltouParaAba] = useState(0);
+	useEffect(() => {
+		const aoVoltar = () => document.visibilityState === "visible" && setVoltouParaAba((x) => x + 1);
+		document.addEventListener("visibilitychange", aoVoltar);
+		window.addEventListener("focus", aoVoltar);
+		return () => {
+			document.removeEventListener("visibilitychange", aoVoltar);
+			window.removeEventListener("focus", aoVoltar);
+		};
+	}, []);
 
 	// Só convites sem resposta do TCC atual (fora do modo consulta) podem ser cancelados.
 	const cancelavel = (c: Convite) => pendente(c) && !consulta && Boolean(tcc) && c.id_tcc === tcc?.id;
@@ -47,14 +63,29 @@ export default function ConvitesDiscente() {
 			return;
 		}
 		let ativo = true;
+		const filtro = todos ? {} : { id_tcc: tcc?.id };
+		// Mostra o que já está em cache na hora; a busca abaixo roda sempre e corrige o que tiver mudado.
+		const emCache = orientacaoService.convitesEmCache(filtro);
+		if (emCache) setConvites(maisRecentesPrimeiro(emCache));
 		orientacaoService
-			.getConvites(todos ? {} : { id_tcc: tcc?.id })
-			.then((lista) => ativo && setConvites([...lista].sort((a, b) => b.data_envio.localeCompare(a.data_envio))))
+			.getConvites(filtro)
+			.then((lista) => ativo && setConvites(maisRecentesPrimeiro(lista)))
 			.catch((e) => ativo && notificar(getErrorMessage(e, "Erro ao carregar seus convites"), "error"));
 		return () => {
 			ativo = false;
 		};
-	}, [tcc, todos, notificar, recarregar]);
+	}, [tcc, todos, notificar, recarregar, nao_lidas, voltouParaAba]);
+
+	// Com convite aguardando resposta, busca de novo a cada 60 s (só com a página visível). Não depende das
+	// notificações: elas podem já ter sido lidas em outro lugar (outra aba, celular) e não mudar a contagem.
+	const temPendente = convites.some(pendente);
+	useEffect(() => {
+		if (!temPendente) return;
+		const intervalo = window.setInterval(() => {
+			if (document.visibilityState === "visible") setVoltouParaAba((x) => x + 1);
+		}, 60_000);
+		return () => window.clearInterval(intervalo);
+	}, [temPendente]);
 
 	const contagem = { pendentes: convites.filter(pendente).length, respondidos: convites.filter((c) => !pendente(c)).length, todos: convites.length };
 	const visiveis = convites.filter((c) => (aba === "todos" ? true : aba === "pendentes" ? pendente(c) : !pendente(c)));

@@ -27,7 +27,13 @@ export function useMuiTheme(mode: ThemeMode): Theme {
 			components: {
 				MuiButton: {
 					defaultProps: { disableRipple: false },
-					styleOverrides: { root: { minHeight: 40, borderRadius: 8, boxShadow: "none" } },
+					styleOverrides: {
+						root: { minHeight: 40, borderRadius: 8, boxShadow: "none" },
+						// Botões sem fundo (texto e contornado) usam a cor de texto/ícone, clara no tema escuro:
+						// primary.main (#20707c) só tem 2,9:1 sobre as superfícies escuras.
+						textPrimary: { color: "var(--primary-fg)" },
+						outlinedPrimary: { color: "var(--primary-fg)" },
+					},
 				},
 				MuiChip: {
 					styleOverrides: { root: { borderRadius: 999, fontWeight: 700 }, label: { paddingLeft: 8, paddingRight: 8 } },
@@ -55,7 +61,7 @@ export function useMuiTheme(mode: ThemeMode): Theme {
 							lineHeight: 1.4,
 							margin: "5px 0 0",
 							color: "var(--subtle)",
-							"&.Mui-error": { color: "var(--danger)" },
+							"&.Mui-error": { color: "var(--danger-fg)" },
 						},
 					},
 				},

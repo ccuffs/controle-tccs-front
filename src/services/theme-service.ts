@@ -4,10 +4,13 @@
 
 export type ThemeMode = "light" | "dark";
 
+/** O que a pessoa escolheu: um tema fixo ou o do aparelho. */
+export type ThemePreference = ThemeMode | "system";
+
 /**
  * Salva a preferência de tema do usuário no localStorage
  */
-export function saveThemeToStorage(mode: ThemeMode): { success: true } {
+export function saveThemeToStorage(mode: ThemePreference): { success: true } {
 	try {
 		localStorage.setItem("theme", mode);
 		return { success: true };

@@ -45,8 +45,21 @@ const axiosInstance = axios.create({
 	},
 });
 
+/** Chamados antes de cada requisição que altera dados (POST/PUT/PATCH/DELETE), com a URL. Servem para invalidar caches. */
+const ouvintesAlteracao = new Set<(url: string) => void>();
+
+/** Registra um ouvinte de alterações; devolve a função que o remove. */
+export function aoAlterarDados(ouvinte: (url: string) => void): () => void {
+	ouvintesAlteracao.add(ouvinte);
+	return () => ouvintesAlteracao.delete(ouvinte);
+}
+
 // Função para tratar requisições de saída
 function onFulfilledRequest(config: InternalAxiosRequestConfig) {
+	if (config.method && config.method.toLowerCase() !== "get") {
+		ouvintesAlteracao.forEach((ouvinte) => ouvinte(config.url ?? ""));
+	}
+
 	const token = authService.getToken();
 
 	if (token) {

@@ -25,8 +25,11 @@ export default function CatalogoTemas({ idCurso, bloqueado = false, onConvidar }
 	const notificar = useNotice();
 	// Vagas do período do topo ("todos" → atual); a jornada do discente sempre está no período atual.
 	const { periodoEfetivo } = usePeriodo();
-	const [temas, setTemas] = useState<TemaTcc[]>([]);
-	const [carregando, setCarregando] = useState(true);
+	// Com os temas já em cache, a lista aparece na hora; a busca abaixo atualiza em segundo plano.
+	const [temas, setTemas] = useState<TemaTcc[]>(() =>
+		(idCurso ? (temasTccService.temasEmCache(idCurso, periodoEfetivo) ?? []) : []).filter((t) => t.ativo),
+	);
+	const [carregando, setCarregando] = useState(() => !idCurso || !temasTccService.temasEmCache(idCurso, periodoEfetivo));
 	const [busca, setBusca] = useState("");
 	const [area, setArea] = useState(TODOS);
 	const [docente, setDocente] = useState(TODOS);
@@ -37,7 +40,13 @@ export default function CatalogoTemas({ idCurso, bloqueado = false, onConvidar }
 			return;
 		}
 		let ativo = true;
-		setCarregando(true);
+		const emCache = temasTccService.temasEmCache(idCurso, periodoEfetivo);
+		if (emCache) {
+			setTemas(emCache.filter((t) => t.ativo));
+			setCarregando(false);
+		} else {
+			setCarregando(true);
+		}
 		temasTccService
 			.getTemasPorCurso(idCurso, periodoEfetivo)
 			.then((lista) => ativo && setTemas(lista.filter((t) => t.ativo)))

@@ -1,4 +1,4 @@
-import axiosInstance from "../auth/axios";
+import axiosInstance, { aoAlterarDados } from "../auth/axios";
 import { getErrorMessage } from "../utils/apiError";
 import type { Curso, OrientadorCurso } from "../types/curso";
 import type { Docente } from "../types/docente";
@@ -181,6 +181,27 @@ export async function getDefesasPorTcc(idTcc: number): Promise<Defesa[]> {
 }
 
 // GET - Buscar convites
+/**
+ * Cache em memória dos convites, por filtro. As telas mostram o que está aqui na hora e SEMPRE buscam de novo
+ * (stale-while-revalidate): o cache só evita a tela vazia. Qualquer alteração em /convites (criar, responder,
+ * cancelar), feita por qualquer serviço, limpa o cache; o logout também.
+ */
+const cacheConvites = new Map<string, Convite[]>();
+const chaveConvites = (params?: Record<string, unknown>) => JSON.stringify(params ?? {});
+
+/** Convites já carregados para o filtro, se houver. */
+export function convitesEmCache(params?: Record<string, unknown>): Convite[] | undefined {
+	return cacheConvites.get(chaveConvites(params));
+}
+
+export function limparCacheConvites(): void {
+	cacheConvites.clear();
+}
+
+aoAlterarDados((url) => {
+	if (/^\/?convites(\/|\?|$)/.test(url)) limparCacheConvites();
+});
+
 export async function getConvites(
 	params?: Record<string, unknown>,
 ): Promise<Convite[]> {
@@ -189,7 +210,9 @@ export async function getConvites(
 			data?: { convites?: Convite[] };
 			convites?: Convite[];
 		}>("/convites", { params });
-		return response.data?.convites || response.convites || [];
+		const lista = response.data?.convites || response.convites || [];
+		cacheConvites.set(chaveConvites(params), lista);
+		return lista;
 	} catch (error) {
 		console.error("Erro ao buscar convites:", error);
 		throw new Error(getErrorMessage(error, "Erro ao buscar convites"));
@@ -339,6 +362,8 @@ const orientacaoService = {
 	getAreasTcc,
 	getDefesasPorTcc,
 	getConvites,
+	convitesEmCache,
+	limparCacheConvites,
 	atualizarTrabalhoConclusao,
 	deletarOrientacao,
 	deletarConvite,

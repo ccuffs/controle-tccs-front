@@ -14,31 +14,34 @@ import CatalogoTemas from "./CatalogoTemas";
 /** Catálogo de temas do curso do discente (protótipo: Catalog em design/App.tsx). */
 export default function TemasDisponiveis() {
 	const notificar = useNotice();
-	const { tcc, recarregar, consulta } = useTccDiscente();
+	const { tcc, recarregar, consulta, carregando } = useTccDiscente();
 	usePeriodoUnico();
 	const [convites, setConvites] = useState<Convite[]>([]);
 	const [convidar, setConvidar] = useState<string | null>(null);
 	const [temaConvite, setTemaConvite] = useState<TemaSugerido | null>(null);
 	/** Orientador cadastrado no TCC (inclusive sem convite, ex.: registrado pela coordenação). */
 	const [orientadorRegistrado, setOrientadorRegistrado] = useState<string | null>(null);
+	/** Id do TCC cujos convites e orientações já foram consultados (as duas buscas terminaram, com ou sem erro). */
+	const [verificadoTcc, setVerificadoTcc] = useState<number | null>(null);
 
 	useEffect(() => {
 		if (!tcc) return;
 		let ativo = true;
-		orientacaoService
+		const buscaConvites = orientacaoService
 			.getConvites({ id_tcc: tcc.id })
 			.then((listaConvites) => {
 				if (ativo) setConvites(listaConvites);
 			})
 			.catch((e) => ativo && notificar(getErrorMessage(e, "Erro ao carregar os temas"), "error"));
 		// O TCC do discente vem sem as orientações: busca-as pelo id, como a jornada do Meu TCC.
-		axiosInstance
+		const buscaOrientacoes = axiosInstance
 			.get<{ trabalho?: TrabalhoConclusao }>(`/trabalho-conclusao/${tcc.id}`)
 			.then((resp) => {
 				const principal = (resp?.trabalho?.orientacoes ?? resp?.trabalho?.Orientacoes ?? []).find((o) => o.orientador);
 				if (ativo) setOrientadorRegistrado(principal ? (principal.docente?.nome ?? principal.codigo_docente) : null);
 			})
 			.catch(() => ativo && setOrientadorRegistrado(null));
+		void Promise.allSettled([buscaConvites, buscaOrientacoes]).then(() => ativo && setVerificadoTcc(tcc.id));
 		return () => {
 			ativo = false;
 		};
@@ -48,10 +51,15 @@ export default function TemasDisponiveis() {
 	// Orientador cadastrado prevalece sobre um convite pendente (mesma regra do Meu TCC).
 	const orientador = orientadorRegistrado ?? (conviteOrientacao?.aceito ? (conviteOrientacao.docente?.nome ?? conviteOrientacao.codigo_docente) : null);
 
+	// O aviso do orientador e o catálogo aparecem juntos, depois das buscas: se o aviso chegasse depois,
+	// empurraria o catálogo para baixo.
+	const pronto = !carregando && (!tcc || verificadoTcc === tcc.id);
+
 	return (
 		<>
 			<PageHeader
-				eyebrow={tcc ? (tcc.fase === 2 ? "TCC (TCC II)" : "PROJETO (TCC I)") : undefined}
+				// Enquanto o TCC carrega, a linha fica reservada (espaço em branco): sem isso o título descia quando ela chegava.
+				eyebrow={tcc ? (tcc.fase === 2 ? "TCC (TCC II)" : "PROJETO (TCC I)") : "\u00a0"}
 				title="Escolha um tema"
 				description="Encontre uma área de interesse e convide o docente para sua orientação."
 			/>
@@ -64,7 +72,7 @@ export default function TemasDisponiveis() {
 					</span>
 				</div>
 			)}
-			{(orientador || conviteOrientacao) && (
+			{pronto && (orientador || conviteOrientacao) && (
 				<Surface className="card" style={{ padding: 14, marginBottom: 14 }}>
 					<span className="meta-line" style={{ marginTop: 0 }}>
 						<Icon name={orientador ? "check_circle" : "hourglass_top"} size={16} />
@@ -74,14 +82,16 @@ export default function TemasDisponiveis() {
 					</span>
 				</Surface>
 			)}
-			<CatalogoTemas
-				idCurso={tcc?.id_curso ?? null}
-				bloqueado={Boolean(orientador) || Boolean(conviteOrientacao) || !tcc || Boolean(consulta)}
-				onConvidar={(codigo, tema) => {
-					setTemaConvite(tema);
-					setConvidar(codigo);
-				}}
-			/>
+			{pronto && (
+				<CatalogoTemas
+					idCurso={tcc?.id_curso ?? null}
+					bloqueado={Boolean(orientador) || Boolean(conviteOrientacao) || !tcc || Boolean(consulta)}
+					onConvidar={(codigo, tema) => {
+						setTemaConvite(tema);
+						setConvidar(codigo);
+					}}
+				/>
+			)}
 			{tcc && (
 				<ConviteOrientadorModal
 					open={Boolean(convidar)}

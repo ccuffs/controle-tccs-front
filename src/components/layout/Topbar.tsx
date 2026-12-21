@@ -23,6 +23,8 @@ interface TopbarProps {
 	onAlternarTema: () => void;
 	onTrocarPerfil: (perfil: Perfil) => void;
 	onSair: () => void;
+	/** Perfil Discente: conta e tema ficam na barra lateral, então somem daqui. */
+	contaNaBarra?: boolean;
 }
 
 export function Topbar({
@@ -40,12 +42,13 @@ export function Topbar({
 	onAlternarTema,
 	onTrocarPerfil,
 	onSair,
+	contaNaBarra = false,
 }: TopbarProps) {
 	const [ancoraPeriodo, setAncoraPeriodo] = useState<HTMLElement | null>(null);
 	const [ancoraPerfil, setAncoraPerfil] = useState<HTMLElement | null>(null);
 
 	return (
-		<header className="topbar">
+		<header className={`topbar ${contaNaBarra ? "conta-na-barra" : ""}`}>
 			<div className="topbar-left">
 				<PlainButton className="icon-button hamburger" onClick={onAbrirMenu} aria-label="Abrir menu">
 					<Icon name="menu" />
@@ -113,59 +116,63 @@ export function Topbar({
 
 				<SinoNotificacoes perfil={perfil} />
 
-				<PlainButton className="icon-button theme-toggle" onClick={onAlternarTema} aria-label="Alternar tema">
-					<Icon name={escuro ? "light_mode" : "dark_mode"} />
-				</PlainButton>
+				{!contaNaBarra && (
+					<>
+						<PlainButton className="icon-button theme-toggle" onClick={onAlternarTema} aria-label="Alternar tema">
+							<Icon name={escuro ? "light_mode" : "dark_mode"} />
+						</PlainButton>
 
-				<PlainButton
-					className="profile-menu"
-					onClick={(event: MouseEvent<HTMLElement>) => setAncoraPerfil(event.currentTarget)}
-					aria-label="Menu do usuário"
-					sx={{ color: "inherit" }}
-				>
-					<Avatar nome={nomeUsuario} />
-					<span>
-						<strong>{nomeUsuario}</strong>
-						<small>{perfil ? PERFIS[perfil].rotulo : ""}</small>
-					</span>
-					<Icon name="expand_more" size={18} />
-				</PlainButton>
-				<Menu
-					anchorEl={ancoraPerfil}
-					open={Boolean(ancoraPerfil)}
-					onClose={() => setAncoraPerfil(null)}
-					anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-					transformOrigin={{ vertical: "top", horizontal: "right" }}
-				>
-					{perfisDisponiveis.length > 1 &&
-						perfisDisponiveis.map((opcao) => (
+						<PlainButton
+							className="profile-menu"
+							onClick={(event: MouseEvent<HTMLElement>) => setAncoraPerfil(event.currentTarget)}
+							aria-label="Menu do usuário"
+							sx={{ color: "inherit" }}
+						>
+							<Avatar nome={nomeUsuario} />
+							<span>
+								<strong>{nomeUsuario}</strong>
+								<small>{perfil ? PERFIS[perfil].rotulo : ""}</small>
+							</span>
+							<Icon name="expand_more" size={18} />
+						</PlainButton>
+						<Menu
+							anchorEl={ancoraPerfil}
+							open={Boolean(ancoraPerfil)}
+							onClose={() => setAncoraPerfil(null)}
+							anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+							transformOrigin={{ vertical: "top", horizontal: "right" }}
+						>
+							{perfisDisponiveis.length > 1 &&
+								perfisDisponiveis.map((opcao) => (
+									<MenuItem
+										key={opcao}
+										selected={opcao === perfil}
+										onClick={() => {
+											setAncoraPerfil(null);
+											onTrocarPerfil(opcao);
+										}}
+									>
+										<ListItemIcon>
+											<Icon name={opcao === perfil ? "radio_button_checked" : "radio_button_unchecked"} size={18} />
+										</ListItemIcon>
+										{PERFIS[opcao].rotulo}
+									</MenuItem>
+								))}
+							{perfisDisponiveis.length > 1 && <Divider />}
 							<MenuItem
-								key={opcao}
-								selected={opcao === perfil}
 								onClick={() => {
 									setAncoraPerfil(null);
-									onTrocarPerfil(opcao);
+									onSair();
 								}}
 							>
 								<ListItemIcon>
-									<Icon name={opcao === perfil ? "radio_button_checked" : "radio_button_unchecked"} size={18} />
+									<Icon name="logout" size={18} />
 								</ListItemIcon>
-								{PERFIS[opcao].rotulo}
+								Sair
 							</MenuItem>
-						))}
-					{perfisDisponiveis.length > 1 && <Divider />}
-					<MenuItem
-						onClick={() => {
-							setAncoraPerfil(null);
-							onSair();
-						}}
-					>
-						<ListItemIcon>
-							<Icon name="logout" size={18} />
-						</ListItemIcon>
-						Sair
-					</MenuItem>
-				</Menu>
+						</Menu>
+					</>
+				)}
 			</div>
 		</header>
 	);
